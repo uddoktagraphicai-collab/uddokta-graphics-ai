@@ -1462,7 +1462,7 @@ declare
   v_today date; v_today_rev numeric := 0; v_today_sales int := 0; v_today_new_members int := 0;
   v_eps_total_rev numeric := 0; v_manual_total_rev numeric := 0; v_eps_withdrawn numeric := 0; v_total_withdrawn numeric := 0; v_expiring jsonb;
 begin
-  if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন'); end if;
   v_today := (now() at time zone 'Asia/Dhaka')::date;
   select coalesce(sum(amount), 0), count(*) into v_today_rev, v_today_sales from public.payments where status in ('success', 'সফল', 'paid', 'পেইড') and (coalesce(done_at, created_at) at time zone 'Asia/Dhaka')::date = v_today;
   select count(*) into v_today_new_members from public.members where joined = v_today;
@@ -1477,7 +1477,7 @@ create or replace function public.admin_get_withdrawals(p_tok text)
 returns jsonb language plpgsql security definer as $$
 declare v_list jsonb; v_eps_rev numeric := 0; v_manual_rev numeric := 0; v_eps_wd numeric := 0; v_manual_wd numeric := 0;
 begin
-  if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন'); end if;
   select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb) into v_list from (select id, created_at, withdrawn_date, amount, source, method, reference, note from public.withdrawals order by withdrawn_date desc, created_at desc limit 300) t;
   select coalesce(sum(case when upper(coalesce(method, '')) like '%EPS%' then amount else 0 end), 0), coalesce(sum(case when upper(coalesce(method, '')) not like '%EPS%' then amount else 0 end), 0) into v_eps_rev, v_manual_rev from public.payments where status in ('success', 'সফল', 'paid', 'পেইড');
   select coalesce(sum(case when upper(coalesce(source, 'EPS')) = 'EPS' then amount else 0 end), 0), coalesce(sum(case when upper(coalesce(source, 'EPS')) <> 'EPS' then amount else 0 end), 0) into v_eps_wd, v_manual_wd from public.withdrawals;
@@ -1489,7 +1489,7 @@ create or replace function public.admin_add_withdrawal(p_tok text, p_amount nume
 returns jsonb language plpgsql security definer as $$
 declare v_id text; v_dt date; v_src text;
 begin
-  if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন'); end if;
   if p_amount is null or p_amount <= 0 then return jsonb_build_object('ok', false, 'err', 'সঠিক টাকার পরিমাণ দিন'); end if;
   v_id := 'wd' || extract(epoch from now())::bigint::text || floor(random() * 900 + 100)::int::text;
   v_dt := coalesce(nullif(trim(p_date), '')::date, (now() at time zone 'Asia/Dhaka')::date);
@@ -1504,7 +1504,7 @@ create or replace function public.admin_delete_withdrawal(p_tok text, p_id text)
 returns jsonb language plpgsql security definer as $$
 declare v_row record;
 begin
-  if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন'); end if;
   select * into v_row from public.withdrawals where id = p_id;
   if not found then return jsonb_build_object('ok', false, 'err', 'উইথড্র রেকর্ড পাওয়া যায়নি'); end if;
   delete from public.withdrawals where id = p_id;
@@ -1517,7 +1517,7 @@ create or replace function public.admin_reset_test_data(p_tok text)
 returns jsonb language plpgsql security definer as $$
 declare v_del_pays int := 0; v_del_mems int := 0; v_del_otps int := 0; v_del_wds int := 0; v_del_hist int := 0; v_del_sms int := 0;
 begin
-  if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন'); end if;
   with p as (delete from public.payments where id is not null returning 1) select count(*) into v_del_pays from p;
   with w as (delete from public.withdrawals where id is not null returning 1) select count(*) into v_del_wds from w;
   with h as (delete from public.design_history where id is not null returning 1) select count(*) into v_del_hist from h;
@@ -1775,26 +1775,28 @@ begin
 
   v_today := (now() at time zone 'Asia/Dhaka')::date;
 
-  select coalesce(sum(amount), 0), count(*)
-  into v_today_rev, v_today_sales
-  from public.payments
-  where status in ('success', 'সফল', 'paid', 'পেইড')
-    and (coalesce(done_at, created_at) at time zone 'Asia/Dhaka')::date = v_today;
+  if (p_tok like 'sup_%') then
+    select coalesce(sum(amount), 0), count(*)
+    into v_today_rev, v_today_sales
+    from public.payments
+    where status in ('success', 'সফল', 'paid', 'পেইড')
+      and (coalesce(done_at, created_at) at time zone 'Asia/Dhaka')::date = v_today;
+
+    select
+      coalesce(sum(case when not (coalesce(by, '') = 'admin' or coalesce(trx, '') like 'MANUAL-%' or coalesce(method, '') like '%ম্যানু%' or coalesce(method, '') like '%উপহার%') then amount else 0 end), 0),
+      coalesce(sum(case when (coalesce(by, '') = 'admin' or coalesce(trx, '') like 'MANUAL-%' or coalesce(method, '') like '%ম্যানু%' or coalesce(method, '') like '%উপহার%') then amount else 0 end), 0)
+    into v_eps_total_rev, v_manual_total_rev
+    from public.payments
+    where status in ('success', 'সফল', 'paid', 'পেইড');
+
+    select
+      coalesce(sum(case when upper(coalesce(source, 'EPS')) = 'EPS' then amount else 0 end), 0),
+      coalesce(sum(amount), 0)
+    into v_eps_withdrawn, v_total_withdrawn
+    from public.withdrawals;
+  end if;
 
   select count(*) into v_today_new_members from public.members where joined = v_today;
-
-  select
-    coalesce(sum(case when not (coalesce(by, '') = 'admin' or coalesce(trx, '') like 'MANUAL-%' or coalesce(method, '') like '%ম্যানু%' or coalesce(method, '') like '%উপহার%') then amount else 0 end), 0),
-    coalesce(sum(case when (coalesce(by, '') = 'admin' or coalesce(trx, '') like 'MANUAL-%' or coalesce(method, '') like '%ম্যানু%' or coalesce(method, '') like '%উপহার%') then amount else 0 end), 0)
-  into v_eps_total_rev, v_manual_total_rev
-  from public.payments
-  where status in ('success', 'সফল', 'paid', 'পেইড');
-
-  select
-    coalesce(sum(case when upper(coalesce(source, 'EPS')) = 'EPS' then amount else 0 end), 0),
-    coalesce(sum(amount), 0)
-  into v_eps_withdrawn, v_total_withdrawn
-  from public.withdrawals;
 
   select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb)
   into v_expiring
@@ -1838,8 +1840,8 @@ declare
   v_eps_wd numeric := 0;
   v_manual_wd numeric := 0;
 begin
-  if not public.is_valid_admin_token(p_tok) then
-    return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়');
+  if not public.is_valid_admin_token(p_tok) or not (p_tok like 'sup_%') then
+    return jsonb_build_object('ok', false, 'auth', false, 'err', 'এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত');
   end if;
 
   select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb)

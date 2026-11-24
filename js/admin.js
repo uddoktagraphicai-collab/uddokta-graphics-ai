@@ -39,7 +39,10 @@ function normLogoPos(v) {
   return 'top-left';
 }
 var PLACE = ['product', 'brand', 'tagline', 'mood', 'color1', 'color2', 'color3', 'colors', 'logo_position', 'logo_size', 'font_head', 'font_body', 'style', 'texts'];
-var A = { tok: '', page: '', arg: '', data: {}, dirty: false, edit: null };
+var A = { tok: '', role: '', page: '', arg: '', data: {}, dirty: false, edit: null };
+function isSuperAdmin() {
+  return A.role === 'super_admin' || (A.tok && A.tok.startsWith('sup_'));
+}
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
@@ -418,9 +421,20 @@ var OWNER = { member: 'members', style: 'styles' };
 function closeNav() { document.body.classList.remove('navon'); }
 function side() {
   var cur = OWNER[A.page] || A.page;
-  return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm">অ্যাডমিন প্যানেল</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
-    NAV.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
-    '</nav><div class="sfoot"><a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a><div class="me"><div class="av" style="background:var(--or);color:#16110A">অ</div><div>অ্যাডমিন<small><a href="/app" target="_blank" style="color:var(--ink2)">অ্যাপ দেখুন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
+  var isSup = isSuperAdmin();
+  var filteredNav = NAV.filter(function (n) {
+    if (n[0] === 'grp') return true;
+    if (!isSup && (n[0] === 'payments' || n[0] === 'withdraws' || n[0] === 'settings')) return false;
+    return true;
+  });
+  var roleLabel = isSup ? 'সুপার অ্যাডমিন' : 'অ্যাডমিন';
+  var roleAv = isSup ? 'সু' : 'অ';
+  var roleBg = isSup ? 'var(--or)' : '#6366f1';
+  var roleColor = isSup ? '#16110A' : '#ffffff';
+
+  return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm" style="' + (isSup ? '' : 'background:rgba(99,102,241,0.15);color:#818cf8;border-color:rgba(99,102,241,0.3)') + '">' + roleLabel + '</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
+    filteredNav.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending && isSup ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
+    '</nav><div class="sfoot"><a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a><div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app" target="_blank" style="color:var(--ink2)">অ্যাপ দেখুন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
 }
 function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b></div>'; }
 document.addEventListener('keydown', function (e) {
@@ -455,6 +469,9 @@ function getAdminRoute() {
 }
 function nav(p, arg) {
   if (A.dirty) return confirmBox('সেভ না করে চলে যাবেন?', 'এই পেজে যে পরিবর্তন করেছেন, সেটা সেভ হয়নি।', 'সেভ ছাড়াই যান', function () { A.dirty = false; nav(p, arg); }, 1);
+  if (!isSuperAdmin() && (p === 'payments' || p === 'withdraws' || p === 'settings')) {
+    return toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
+  }
   history.pushState({ p: p, a: arg }, '', routeAdmin(p, arg));
   render(p, arg);
 }
@@ -467,6 +484,11 @@ window.addEventListener('popstate', function (e) {
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
   if (!A.tok) p = 'login';
+  if (p !== 'login' && !isSuperAdmin() && (p === 'payments' || p === 'withdraws' || p === 'settings')) {
+    toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
+    p = 'dash';
+    history.replaceState({ p: 'dash', a: '' }, '', routeAdmin('dash'));
+  }
   A.page = p; A.arg = arg || ''; A.dirty = false;
   document.body.className = p === 'login' ? 'adm bare' : 'adm';
   var fn = P[p] || P.dash;
@@ -551,7 +573,7 @@ var P = {}, AF = {};
 // --- ৬. অ্যাডমিন অথেনটিকেশন ও লগইন ---
 P.login = function () {
   return '<div class="alog"><div class="abox2"><img src="' + LOGO + '" alt="" style="width:54px;height:54px;object-fit:contain"><h1>অ্যাডমিন প্যানেল</h1><p>উদ্যোক্তা গ্রাফিক্স AI</p>' +
-    '<div class="fl"><label><span>পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="apass" type="password" autocomplete="current-password" placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন" onkeydown="if(event.key===\'Enter\')doLogin()"><button type="button" class="eye-btn" onclick="togglePass(\'apass\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+    '<div class="fl"><label><span>পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="apass" type="password" autocomplete="current-password" placeholder="অ্যাডমিন বা সুপার অ্যাডমিন পাসওয়ার্ড লিখুন" onkeydown="if(event.key===\'Enter\')doLogin()"><button type="button" class="eye-btn" onclick="togglePass(\'apass\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
     '<a class="btn" onclick="doLogin()" style="margin-top:18px">লগইন করুন</a></div></div>';
 };
 function doLogin() {
@@ -559,16 +581,22 @@ function doLogin() {
   busy(1, 'লগইন হচ্ছে…');
   api('a_login', { pass: p }).then(function (r) {
     busy(0); if (!r.ok) return toast(r.err, 1);
-    A.tok = r.tok; LSs('ug_adm', r.tok);
+    A.tok = r.tok;
+    A.role = r.role || (r.tok.startsWith('sup_') ? 'super_admin' : 'admin');
+    LSs('ug_adm', r.tok);
+    LSs('ug_adm_role', A.role);
     var h = getAdminRoute();
     var p0 = h.p && h.p !== 'login' ? h.p : 'dash';
+    if (!isSuperAdmin() && (p0 === 'payments' || p0 === 'withdraws' || p0 === 'settings')) {
+      p0 = 'dash';
+    }
     history.replaceState({ p: p0, a: h.a || '' }, '', routeAdmin(p0, h.a));
     render(p0, h.a || '');
   }).catch(function (e) { busy(0); toast(e.message || 'সার্ভারে পৌঁছানো যাচ্ছে না', 1); });
 }
 function logout() {
   api('a_logout').catch(function () {});
-  A.tok = ''; A.data = {}; LSs('ug_adm', null);
+  A.tok = ''; A.role = ''; A.data = {}; LSs('ug_adm', null); LSs('ug_adm_role', null);
   history.replaceState({ p: 'login', a: '' }, '', routeAdmin('login'));
   render('login');
 }
@@ -617,6 +645,8 @@ P.dash = function () {
     var sett = kv('settings');
     var hCache = A.health || null;
 
+    var isSup = isSuperAdmin();
+
     // ১. কুইক অ্যাকশন টুলবার
     var waHelpNum = (sett.whatsapp || '').replace(/\D/g, '');
     var waChatUrl = waHelpNum ? ('https://wa.me/' + (waHelpNum.startsWith('0') ? '88' + waHelpNum : waHelpNum)) : 'https://web.whatsapp.com';
@@ -624,13 +654,13 @@ P.dash = function () {
     var quickBar = '<div class="dash-quick-bar">' +
       '<a class="dash-qbtn primary" onclick="addMember()">' + I.plus + '<span>মেম্বার যোগ</span></a>' +
       '<a class="dash-qbtn" data-go="style" data-arg="new">' + I.grid + '<span>নতুন স্টাইল</span></a>' +
-      '<a class="dash-qbtn" data-go="payments">' + I.pay + '<span>পেমেন্ট চেক' + (d.pending ? ' (' + BN(d.pending) + ')' : '') + '</span></a>' +
+      (isSup ? '<a class="dash-qbtn" data-go="payments">' + I.pay + '<span>পেমেন্ট চেক' + (d.pending ? ' (' + BN(d.pending) + ')' : '') + '</span></a>' : '') +
       '<a class="dash-qbtn wa" href="' + esc(waChatUrl) + '" target="_blank" rel="noopener">' + I.wa + '<span>WhatsApp চ্যাট</span></a>' +
       '</div>';
 
     // ২. গেটওয়ে ও সিস্টেম সংযোগ হেলথ স্ট্রিপ (লাইভ ব্যালেন্স ও পিং সহ)
     var epsStatusHtml = epsCfg.ready ?
-      '<span class="gw-dot ok" id="gw-eps-dot"></span><span id="gw-eps"><strong>EPS গেটওয়ে:</strong> ' + (epsCfg.mode === 'live' ? 'লাইভ' : 'স্যান্ডবক্স') + ' · ব্যালেন্স <b class="gw-val">৳' + BN(epsBalance.toLocaleString('en-IN')) + '</b></span>' :
+      '<span class="gw-dot ok" id="gw-eps-dot"></span><span id="gw-eps"><strong>EPS গেটওয়ে:</strong> ' + (epsCfg.mode === 'live' ? 'লাইভ' : 'স্যান্ডবক্স') + (isSup ? (' · ব্যালেন্স <b class="gw-val">৳' + BN(epsBalance.toLocaleString('en-IN')) + '</b>') : '') + '</span>' :
       '<span class="gw-dot warn" id="gw-eps-dot"></span><span id="gw-eps"><strong>EPS গেটওয়ে:</strong> সেটআপ প্রয়োজন</span>';
 
     var smsInit = formatSmsHealthHtml(hCache && hCache.sms, smsCfg, !hCache);
@@ -638,11 +668,11 @@ P.dash = function () {
     var supaMsTxt = (supaMs != null) ? ('অনলাইন (<b class="gw-val">' + BN(supaMs) + 'ms</b>)') : 'ক্লাউড অনলাইন';
 
     var gwStrip = '<div class="gw-strip">' +
-      '<div class="gw-item" data-go="withdraws" style="cursor:pointer" title="EPS ব্যালেন্স ও উইথড্র হিস্ট্রি দেখুন">' + epsStatusHtml + '</div>' +
+      '<div class="gw-item"' + (isSup ? ' data-go="withdraws" style="cursor:pointer" title="EPS ব্যালেন্স ও উইথড্র হিস্ট্রি দেখুন"' : '') + '>' + epsStatusHtml + '</div>' +
       '<div class="gw-sep"></div>' +
       '<div class="gw-item" onclick="openSmsStatsModal()" style="cursor:pointer" title="BulkSMSBD লাইভ ব্যালেন্স, বাকি ও ব্যবহৃত SMS বিস্তারিত দেখুন">' + smsInit + '</div>' +
       '<div class="gw-sep"></div>' +
-      '<div class="gw-item" data-go="settings" style="cursor:pointer" title="Cloudinary স্টোরেজ ও সেটিংস">' + cldInit + '</div>' +
+      '<div class="gw-item"' + (isSup ? ' data-go="settings" style="cursor:pointer" title="Cloudinary স্টোরেজ ও সেটিংস"' : '') + '>' + cldInit + '</div>' +
       '<div class="gw-sep"></div>' +
       '<div class="gw-item"><span class="gw-dot ok" id="gw-supa-dot"></span><span id="gw-supa"><strong>Supabase:</strong> ' + supaMsTxt + '</span></div>' +
       '<button type="button" class="gw-ref" id="gw-ref-btn" onclick="loadDashHealth(true)" title="লাইভ ব্যালেন্স ও স্ট্যাটাস রিফ্রেশ করুন" aria-label="রিফ্রেশ করুন">↻</button>' +
@@ -653,16 +683,21 @@ P.dash = function () {
       return '<div class="kpi"' + (go ? ' data-go="' + go + '" style="cursor:pointer"' : '') + '><small>' + l + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><em class="n">' + e + '</em></div>';
     };
 
-    // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড (আজকের আয়, চলতি মাসের আয়, মেম্বারশিপ, ডিজাইন কমান্ড)
-    var kpisHtml = '<div class="kpis">' +
+    // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড (সুপার অ্যাডমিনের জন্য আয়, সাধারণ অ্যাডমিনের জন্য অপারেশনাল)
+    var kpisHtml = isSup ? ('<div class="kpis">' +
       kpi('আজকের আয়', '৳' + BN(todayRev.toLocaleString('en-IN')), 'আজকের সেলস ' + BN(todaySales) + 'টা · নতুন ' + BN(todayNewMem) + ' জন', 'orc', 'payments') +
       kpi('এই মাসের আয়', '৳' + BN(d.revMonth.toLocaleString('en-IN')), 'সর্বমোট আয় ৳' + BN(d.revTotal.toLocaleString('en-IN')), '', 'payments') +
       kpi('চালু মেম্বারশিপ', BN(d.paid), (d.soon ? '১৫ দিনের মধ্যে শেষ হবে ' + BN(d.soon) + 'টা' : 'সব মেম্বার অ্যাক্টিভ'), 'okc', 'members') +
       kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'মোট মেম্বার ' + BN(d.members) + ' জন', '', 'members') +
-      '</div>';
+      '</div>') : ('<div class="kpis">' +
+      kpi('মোট মেম্বার', BN(d.members) + ' জন', 'আজকে নতুন ' + BN(todayNewMem) + ' জন', 'orc', 'members') +
+      kpi('চালু মেম্বারশিপ', BN(d.paid), (d.soon ? '১৫ দিনের মধ্যে শেষ হবে ' + BN(d.soon) + 'টা' : 'সব মেম্বার অ্যাক্টিভ'), 'okc', 'members') +
+      kpi('মেয়াদ শেষের পথে', BN(d.soon) + ' জন', '১৫ দিনের মধ্যে রিনিউয়াল ফলো-আপ', (d.soon ? 'badc' : 'okc'), 'members') +
+      kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'সব মেম্বারদের মোট আউটপুট', '', 'members') +
+      '</div>');
 
-    // ৩.৫ EPS গেটওয়ে ব্যালেন্স ও উইথড্র সামারি বার
-    var balBarHtml = '<div class="bal-bar">' +
+    // ৩.৫ EPS গেটওয়ে ব্যালেন্স ও উইথড্র সামারি বার (শুধুমাত্র সুপার অ্যাডমিন)
+    var balBarHtml = isSup ? ('<div class="bal-bar">' +
       '<div class="bal-item" data-go="withdraws" style="cursor:pointer">' +
         '<small>EPS গেটওয়ে অবশিষ্ট ব্যালেন্স</small>' +
         '<b class="' + (epsBalance < 0 ? 'badc' : 'okc') + '">৳' + BN(epsBalance.toLocaleString('en-IN')) + '</b>' +
@@ -684,7 +719,7 @@ P.dash = function () {
         '<a class="btn sm" onclick="openWithdrawModal(' + epsBalance + ')">' + I.plus + 'উইথড্র রেকর্ড</a>' +
         '<a class="btn sm sec" data-go="withdraws">হিস্ট্রি</a>' +
       '</div>' +
-    '</div>';
+    '</div>') : '';
 
     // ৪. মেয়াদ শেষের পথে রিনিউয়াল ফলো-আপ টেবিল
     var expHtml = '';
@@ -709,13 +744,13 @@ P.dash = function () {
         '</tbody></table></div></div>';
     }
 
-    // ৫. সাম্প্রতিক পেমেন্ট (ইনলাইন EPS যাচাই সহ)
-    var recentPaymentsHtml = '<div class="pn"><h3>সাম্প্রতিক পেমেন্ট <a data-go="payments">সব দেখুন</a></h3>' +
+    // ৫. সাম্প্রতিক পেমেন্ট (ইনলাইন EPS যাচাই সহ - শুধুমাত্র সুপার অ্যাডমিন)
+    var recentPaymentsHtml = isSup ? ('<div class="pn"><h3>সাম্প্রতিক পেমেন্ট <a data-go="payments">সব দেখুন</a></h3>' +
       (d.recent.length ? '<table class="tbl"><tbody>' + d.recent.map(function (p) {
         var inlineBtn = (p.status === 'অপেক্ষায়') ?
           ' <a class="btn sm sec inline-pay-btn" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '';
         return '<tr><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td>' + payst(p.status) + inlineBtn + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>';
+      }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>') : '';
 
     // ৬. শীর্ষ জনপ্রিয় স্টাইল
     var topStylesHtml = '<div class="pn"><h3>সবচেয়ে বেশি ব্যবহার হওয়া স্টাইল <a data-go="styles">সব স্টাইল</a></h3><div class="hbars">' +
@@ -723,14 +758,16 @@ P.dash = function () {
         return '<div><span>' + esc(s.name) + '</span><i><b style="width:' + Math.max(2, Math.round(s.used / max * 100)) + '%"></b></i><em>' + BN(s.used) + '</em></div>';
       }).join('') : '<div class="empty">এখনো কোনো ডেটা নেই</div>') + '</div></div>';
 
+    var bottomHtml = isSup ? ('<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>') : ('<div>' + topStylesHtml + '</div>');
+
     return ah('ড্যাশবোর্ড', 'আজকের লাইভ অবস্থা ও সার্বিক মনিটরিং') +
       quickBar +
       gwStrip +
-      (d.pending ? '<div class="lock" data-go="payments" style="cursor:pointer;margin-bottom:20px">' + I.pay + '<div style="flex:1"><b style="color:var(--ink)">' + BN(d.pending) + 'টা পেমেন্ট যাচাইয়ের অপেক্ষায়</b> · TrxID মিলিয়ে অ্যাপ্রুভ বা EPS চেক করুন</div><span class="ghost">দেখুন</span></div>' : '') +
+      (d.pending && isSup ? '<div class="lock" data-go="payments" style="cursor:pointer;margin-bottom:20px">' + I.pay + '<div style="flex:1"><b style="color:var(--ink)">' + BN(d.pending) + 'টা পেমেন্ট যাচাইয়ের অপেক্ষায়</b> · TrxID মিলিয়ে অ্যাপ্রুভ বা EPS চেক করুন</div><span class="ghost">দেখুন</span></div>' : '') +
       kpisHtml +
       balBarHtml +
       expHtml +
-      '<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>';
+      bottomHtml;
   });
 };
 var _dashHealthTimer = null;
@@ -1251,7 +1288,13 @@ function doAddMember() {
   });
 }
 P.member = function (ph) {
-  return Promise.all([api('a_members'), api('a_payments'), rpc('check_member_auth', { p_phone: ph }), load(['biz', 'settings'])]).then(function (rs) {
+  var isSup = isSuperAdmin();
+  return Promise.all([
+    api('a_members'),
+    (isSup ? api('a_payments') : Promise.resolve({ ok: true, list: [] })),
+    rpc('check_member_auth', { p_phone: ph }),
+    load(['biz', 'settings'])
+  ]).then(function (rs) {
     var m = (rs[0].list || []).filter(function (x) { return x.phone === ph; })[0]; if (!m) return ah('মেম্বার পাওয়া যায়নি', '', '', ['members', 'সব মেম্বার']);
     var authInfo = rs[2] || {};
     m.verified = (authInfo.verified != null) ? authInfo.verified : false;
@@ -1343,7 +1386,7 @@ P.member = function (ph) {
       '</div></div>' +
       savebar('saveMember()', '<a class="btn sm red" onclick="delMember(\'' + esc(m.phone) + '\')">মেম্বার মুছে ফেলুন</a>') + '</div><div><div class="pn"><h3>ব্যবহার</h3><ul class="ls"><li>মোট কাস্টমাইজড কমান্ড<b>' + BN(m.made || 0) + '</b></li><li>শেষ ব্যবহার<b>' + dt(m.last) + '</b></li><li>বাকি দিন<b>' + (m.paid ? ('<span style="color:' + (m.daysLeft <= 15 ? 'var(--or)' : 'var(--ok)') + '">' + BN(m.daysLeft) + ' দিন</span>') : (m.expired ? '<span style="color:#F0606A">মেয়াদ শেষ</span>' : (m.status === 'বন্ধ' ? '<span style="color:var(--mut)">অ্যাকাউন্ট বন্ধ</span>' : '<span style="color:var(--mut)">আনপেইড</span>'))) + '</b></li></ul></div>' +
       '<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>তৈরি করা ডিজাইন হিস্ট্রি</h3><small id="amhist-count" style="color:var(--mut)"></small></div><div id="amhist-list" style="margin-top:12px"><div class="empty">হিস্ট্রি লোড হচ্ছে…</div></div></div>' +
-      '<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>পেমেন্ট</h3><a class="btn sm sec" style="height:30px;font-size:12px;padding:0 10px" onclick="addManualPayForMember(\'' + esc(m.phone) + '\')">' + I.plus + 'ম্যানুয়াল পেমেন্ট</a></div>' + (pays.length ? '<ul class="ls">' + pays.map(function (p) { return '<li style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div>৳' + BN(p.amount) + ' · ' + esc(p.method) + '<small>' + dt(p.time) + ' · ' + esc(p.trx || '—') + '</small></div><div style="display:flex;align-items:center;gap:8px">' + payst(p.status) + (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:26px;font-size:11.5px;padding:0 8px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\',\'' + esc(m.phone) + '\')">অনুমোদন</a>' : '') + '<a class="ghost dng" style="font-size:12px;color:var(--bad);cursor:pointer;padding:2px 8px;border-color:rgba(240,96,106,0.35)" onclick="delPay(\'' + esc(p.id) + '\',\'' + esc(m.phone) + '\')">মুছুন</a></div></li>'; }).join('') + '</ul>' : '<div class="empty">কোনো পেমেন্ট নেই</div>') + '</div></div></div>';
+      (isSup ? ('<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>পেমেন্ট</h3><a class="btn sm sec" style="height:30px;font-size:12px;padding:0 10px" onclick="addManualPayForMember(\'' + esc(m.phone) + '\')">' + I.plus + 'ম্যানুয়াল পেমেন্ট</a></div>' + (pays.length ? '<ul class="ls">' + pays.map(function (p) { return '<li style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div>৳' + BN(p.amount) + ' · ' + esc(p.method) + '<small>' + dt(p.time) + ' · ' + esc(p.trx || '—') + '</small></div><div style="display:flex;align-items:center;gap:8px">' + payst(p.status) + (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:26px;font-size:11.5px;padding:0 8px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\',\'' + esc(m.phone) + '\')">অনুমোদন</a>' : '') + '<a class="ghost dng" style="font-size:12px;color:var(--bad);cursor:pointer;padding:2px 8px;border-color:rgba(240,96,106,0.35)" onclick="delPay(\'' + esc(p.id) + '\',\'' + esc(m.phone) + '\')">মুছুন</a></div></li>'; }).join('') + '</ul>' : '<div class="empty">কোনো পেমেন্ট নেই</div>') + '</div>') : '') + '</div></div>';
   });
 };
 AF.member = function () {
@@ -4238,14 +4281,31 @@ P.settings = function () {
         '<p class="hint2">ল্যান্ডিং পেজ ও কাস্টমার অ্যাপে স্বয়ংক্রিয়ভাবে চলবে। অ্যাডমিন প্যানেলে লোড হবে না, যাতে অ্যাড ডেটা নষ্ট না হয়।</p></div>' +
       '</div>' +
 
-      // Row 4: অ্যাডমিন পাসওয়ার্ড বদলান
+      // Row 4: পাসওয়ার্ড ব্যবস্থাপনা (সুপার অ্যাডমিন ও সাধারণ অ্যাডমিন)
       '<div class="g2b" style="margin-top:16px">' +
-        '<div class="pn"><h3>অ্যাডমিন পাসওয়ার্ড বদলান</h3>' +
-        '<div class="fl"><label><span>বর্তমান পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="po" type="password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><button type="button" class="eye-btn" onclick="togglePass(\'po\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-        '<div class="fl"><label><span>নতুন পাসওয়ার্ড</span><small>কমপক্ষে ৮ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৮ অক্ষর)"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-        '<div class="tacts"><a class="btn sm" onclick="savePass()">পাসওয়ার্ড বদলান</a></div></div>' +
-        '<div class="pn"><h3>সিস্টেম ও সাপোর্ট ইনফো</h3>' +
-        '<p style="font-size:13px;color:var(--ink2);line-height:1.6">উদ্যোক্তা গ্রাফিক্স AI প্ল্যাটফর্মের সকল এপিআই, ক্লাউড স্টোরেজ, এসএমএস ও ইমেইল গেটওয়ে এই প্যানেল থেকে লাইভ কনফিগার করা যায়। কোনো সমস্যা হলে সার্ভার লগ ও ড্যাশবোর্ড অডিট চেক করুন।</p>' +
+        // Card 1: সুপার অ্যাডমিন পাসওয়ার্ড
+        '<div class="pn">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+            '<span class="badge" style="background:var(--or);color:#16110A;font-weight:700">সুপার অ্যাডমিন</span>' +
+            '<h3 style="margin:0">সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন</h3>' +
+          '</div>' +
+          '<p class="hint2" style="margin:4px 0 14px">সুপার অ্যাডমিন হিসেবে লগইন করার মাস্টার পাসওয়ার্ড। সেটিংস, পেমেন্ট ও উইথড্র সহ সব ফিচারের পূর্ণ নিয়ন্ত্রণ থাকবে (ডিফল্ট: <code>super1234</code>)।</p>' +
+          '<div class="fl"><label><span>বর্তমান সুপার অ্যাডমিন পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="po" type="password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><button type="button" class="eye-btn" onclick="togglePass(\'po\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div class="fl"><label><span>নতুন সুপার অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৮ অক্ষর (স্টাফ পাসওয়ার্ডের চেয়ে ভিন্ন হতে হবে)</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৮ অক্ষর)"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="savePass()">সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন</a></div>' +
+        '</div>' +
+        // Card 2: সাধারণ অ্যাডমিন পাসওয়ার্ড
+        '<div class="pn">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+            '<span class="badge" style="background:#6366f1;color:#fff;font-weight:700">সাধারণ অ্যাডমিন</span>' +
+            '<h3 style="margin:0">সাধারণ অ্যাডমিন পাসওয়ার্ড সেট/পরিবর্তন</h3>' +
+          '</div>' +
+          '<p class="hint2" style="margin:4px 0 14px">স্টাফ বা সাধারণ অ্যাডমিনদের জন্য পাসওয়ার্ড। এই পাসওয়ার্ড দিয়ে লগইন করলে <b>সেটিংস</b> ও <b>পেমেন্ট/উইথড্র</b> দেখতে পাবে না, বাকি সব ম্যানেজ করতে পারবে (ডিফল্ট: <code>admin1234</code>)।</p>' +
+          '<div class="fl"><label><span>নতুন সাধারণ অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর (সুপার অ্যাডমিন পাসওয়ার্ডের চেয়ে ভিন্ন হতে হবে)</small></label><div class="pass-wrap"><input class="in" id="staff_pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: admin1234)"><button type="button" class="eye-btn" onclick="togglePass(\'staff_pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div style="font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:12px;line-height:1.55">' +
+            '<b style="color:#6366f1">নিরাপত্তা নীতি:</b> সুপার অ্যাডমিন ও সাধারণ অ্যাডমিন পাসওয়ার্ড কখনোই এক হতে পারবে না। স্টাফরা মেম্বার, স্টাইল, ওয়েবসাইট কন্টেন্ট ও কমান্ড পরিচালনা করতে পারবে কিন্তু আর্থিক আয়, পেমেন্ট, উইথড্র ও সেটিংসে কোনো অ্যাক্সেস থাকবে না।' +
+          '</div>' +
+          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="saveStaffPass()">সাধারণ অ্যাডমিন পাসওয়ার্ড সেভ করুন</a></div>' +
         '</div>' +
       '</div>' +
 
@@ -4310,7 +4370,14 @@ function saveEps() {
   if (e.mode === 'live' && !(A.eps && A.eps.mode === 'live')) confirmBox('লাইভ মোড চালু করবেন?', 'এরপর কাস্টমারের আসল টাকা কাটবে। আগে টেস্ট মোডে একবার পুরো পেমেন্ট করে দেখে নিয়েছেন তো?', 'হ্যাঁ, লাইভ করুন', go); else go();
 }
 function testEps() { call('a_eps_test', {}, 'EPS-এর সাথে সংযোগ ঠিক আছে ✓').catch(function () {}); }
-function savePass() { call('a_pass', { old: $('po').value, pass: $('pn1').value }, 'পাসওয়ার্ড বদলানো হয়েছে ✓').then(function () { $('po').value = ''; $('pn1').value = ''; }).catch(function () {}); }
+function savePass() { call('a_pass', { old: $('po').value, pass: $('pn1').value }, 'সুপার অ্যাডমিন পাসওয়ার্ড বদলানো হয়েছে ✓').then(function () { $('po').value = ''; $('pn1').value = ''; }).catch(function () {}); }
+function saveStaffPass() {
+  var p = ($('staff_pn1') && $('staff_pn1').value || '').trim();
+  if (p.length < 6) return toast('সাধারণ অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন', 1);
+  call('a_staff_pass', { pass: p }, 'সাধারণ অ্যাডমিন পাসওয়ার্ড সংরক্ষিত হয়েছে ✓').then(function () {
+    if ($('staff_pn1')) $('staff_pn1').value = '';
+  }).catch(function () {});
+}
 function saveMetaPixel() {
   var raw = ($('fb_pixel_id') && $('fb_pixel_id').value || '').trim();
   if (raw && !/^\d{8,20}$/.test(raw)) {
@@ -4444,11 +4511,22 @@ P.log = function () {
 // --- ১৮. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---
 (function () {
   A.tok = LSg('ug_adm') || '';
+  A.role = LSg('ug_adm_role') || (A.tok.startsWith('sup_') ? 'super_admin' : (A.tok.startsWith('adm_') ? 'admin' : 'super_admin'));
   var h = getAdminRoute();
   var p0 = h.p || 'dash';
+  if (!isSuperAdmin() && (p0 === 'payments' || p0 === 'withdraws' || p0 === 'settings')) {
+    p0 = 'dash';
+  }
   history.replaceState({ p: p0, a: h.a || '' }, '', routeAdmin(p0, h.a));
   render(p0, h.a || '');
-  if (A.tok) api('a_dash').then(function (d) { if (d.ok && d.pending !== A.pending) { A.pending = d.pending; var n = document.querySelector('.aside'); if (n) n.outerHTML = side(); } }).catch(function () {});
+  if (A.tok) api('a_dash').then(function (d) {
+    if (d.ok) {
+      if (d.role) { A.role = d.role; LSs('ug_adm_role', d.role); }
+      if (d.pending !== A.pending) { A.pending = d.pending; }
+      var n = document.querySelector('.aside');
+      if (n) n.outerHTML = side();
+    }
+  }).catch(function () {});
   rpc('get_public_pay_settings').then(function (r) {
     if (r && r.ok) {
       applyAdminLogo(r.site_logo);

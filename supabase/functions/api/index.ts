@@ -163,6 +163,8 @@ async function fetchAllRows(
 
 const SECRET_SETTING_KEYS = new Set([
   'admin_password',
+  'super_admin_password',
+  'staff_admin_password',
   'eps_password',
   'eps_hash_key',
   'cloudinary_api_secret',
@@ -1319,54 +1321,110 @@ Deno.serve(async (req: Request) => {
           return json({ ok: false, err: 'অতিরিক্ত ভুল অ্যাডমিন লগইন চেষ্টা! ১৫ মিনিট পর আবার চেষ্টা করুন।' }, 429);
         }
 
-        const pass = String(q.pass || '');
+        const pass = String(q.pass || '').trim();
         if (!pass) return json({ ok: false, err: 'পাসওয়ার্ড দিন' });
 
-        const { data: pRow } = await supabase.from('settings').select('value').eq('key', 'admin_password').single();
-        const dbPass = String(pRow?.value || '').trim();
+        // সুপার অ্যাডমিন ও সাধারণ অ্যাডমিন উভয়ের পাসওয়ার্ড লোড করা
+        const { data: stRows } = await supabase
+          .from('settings')
+          .select('key, value')
+          .in('key', ['admin_password', 'super_admin_password', 'staff_admin_password']);
+
+        const stMap: Record<string, string> = {};
+        (stRows || []).forEach((r: any) => { stMap[r.key] = String(r.value || '').trim(); });
+
+        const dbSuperPass = stMap['super_admin_password'] || stMap['admin_password'] || '';
+        const dbStaffPass = stMap['staff_admin_password'] || '';
         const envPass = String(Deno.env.get('ADMIN_PASSWORD') || '').trim();
         const envHash = String(Deno.env.get('ADMIN_PASSWORD_HASH') || '').trim();
 
-        let isValid = false;
-        let shouldUpgradeDbPass = false;
+        let isSuperValid = false;
+        let shouldUpgradeDbSuperPass = false;
 
-        // DB-তে পাসওয়ার্ড সেট করা থাকলে শুধুমাত্র সেটিই যাচাই হবে (স্থায়ী env ব্যাকডোর বন্ধ)
-        if (dbPass) {
-          const ver = await verifyPasswordStored(pass, dbPass);
-          isValid = ver.ok;
-          shouldUpgradeDbPass = ver.ok && ver.needsUpgrade;
+        // ১. প্রথমে সুপার অ্যাডমিন পাসওয়ার্ড পরীক্ষা করা
+        if (dbSuperPass) {
+          const ver = await verifyPasswordStored(pass, dbSuperPass);
+          isSuperValid = ver.ok;
+          shouldUpgradeDbSuperPass = ver.ok && ver.needsUpgrade;
         } else if (envPass) {
           const ver = await verifyPasswordStored(pass, envPass);
-          isValid = ver.ok;
+          isSuperValid = ver.ok;
         } else if (envHash) {
           const passHash = await sha256Hex(pass);
-          isValid = timingSafeEqual(passHash, envHash.toLowerCase());
+          isSuperValid = timingSafeEqual(passHash, envHash.toLowerCase());
         } else {
-          return json({ ok: false, err: 'অ্যাডমিন পাসওয়ার্ড কনফিগার করা নেই' });
+          // ডিফল্ট সুপার অ্যাডমিন পাসওয়ার্ড 'super1234'
+          if (pass === 'super1234') {
+            isSuperValid = true;
+            try {
+              const upgraded = await hashPasswordPbkdf2('super1234');
+              await supabase.from('settings').upsert({ key: 'admin_password', value: upgraded }, { onConflict: 'key' });
+              await supabase.from('settings').upsert({ key: 'super_admin_password', value: upgraded }, { onConflict: 'key' });
+            } catch {}
+          }
         }
 
-        if (isValid) {
-          if (shouldUpgradeDbPass) {
+        if (isSuperValid) {
+          if (shouldUpgradeDbSuperPass) {
             try {
               const upgraded = await hashPasswordPbkdf2(pass);
               await supabase.from('settings').upsert({ key: 'admin_password', value: upgraded }, { onConflict: 'key' });
+              await supabase.from('settings').upsert({ key: 'super_admin_password', value: upgraded }, { onConflict: 'key' });
             } catch {}
           }
           // মেয়াদোত্তীর্ণ পুরোনো অ্যাডমিন সেশন পরিষ্কার
+          await supabase.from('admin_sessions').delete().lt('expires_at', new Date().toISOString());
+          const tok = `sup_${crypto.randomUUID().replace(/-/g, '')}`;
+          await supabase.from('admin_sessions').insert({
+            token: tok,
+            expires_at: new Date(Date.now() + 6 * 3600 * 1000).toISOString()
+          });
+          await logActivity(supabase, 'সুপার অ্যাডমিন লগইন', 'সুপার অ্যাডমিন হিসেবে সফলভাবে লগইন করা হয়েছে');
+          return json({ ok: true, tok, role: 'super_admin' });
+        }
+
+        // ২. যদি সুপার অ্যাডমিন না মিলে, তবে সাধারণ অ্যাডমিন (Staff Admin) পাসওয়ার্ড পরীক্ষা করা
+        let isStaffValid = false;
+        let shouldUpgradeDbStaffPass = false;
+
+        if (dbStaffPass) {
+          const ver = await verifyPasswordStored(pass, dbStaffPass);
+          isStaffValid = ver.ok;
+          shouldUpgradeDbStaffPass = ver.ok && ver.needsUpgrade;
+        } else {
+          // ডিফল্ট সাধারণ অ্যাডমিন পাসওয়ার্ড 'admin1234'
+          if (pass === 'admin1234') {
+            isStaffValid = true;
+            // ভবিষ্যতে নিরাপদ ভেরিফিকেশনের জন্য ডিফল্ট পাসওয়ার্ডটি হ্যাশ করে সেভ করে রাখা
+            try {
+              const hashedStaff = await hashPasswordPbkdf2('admin1234');
+              await supabase.from('settings').upsert({ key: 'staff_admin_password', value: hashedStaff }, { onConflict: 'key' });
+            } catch {}
+          }
+        }
+
+        if (isStaffValid) {
+          if (shouldUpgradeDbStaffPass) {
+            try {
+              const upgraded = await hashPasswordPbkdf2(pass);
+              await supabase.from('settings').upsert({ key: 'staff_admin_password', value: upgraded }, { onConflict: 'key' });
+            } catch {}
+          }
           await supabase.from('admin_sessions').delete().lt('expires_at', new Date().toISOString());
           const tok = `adm_${crypto.randomUUID().replace(/-/g, '')}`;
           await supabase.from('admin_sessions').insert({
             token: tok,
             expires_at: new Date(Date.now() + 6 * 3600 * 1000).toISOString()
           });
-          await logActivity(supabase, 'অ্যাডমিন লগইন', 'অ্যাডমিন প্যানেলে সফলভাবে লগইন করা হয়েছে');
-          return json({ ok: true, tok });
+          await logActivity(supabase, 'সাধারণ অ্যাডমিন লগইন', 'সাধারণ অ্যাডমিন হিসেবে সফলভাবে লগইন করা হয়েছে');
+          return json({ ok: true, tok, role: 'admin' });
         }
+
         return json({ ok: false, err: 'ভুল অ্যাডমিন পাসওয়ার্ড' }, 401);
       }
 
       // টোকেন ভ্যালিডেশন
-      const tok = q.tok;
+      const tok = String(q.tok || '').trim();
       const { data: sess } = await supabase
         .from('admin_sessions')
         .select('*')
@@ -1376,6 +1434,9 @@ Deno.serve(async (req: Request) => {
       if (!sess || new Date(sess.expires_at).getTime() < Date.now()) {
         return json({ ok: false, auth: false, err: 'লগইনের মেয়াদ শেষ, আবার লগইন করুন' });
       }
+
+      const isSuperAdmin = tok.startsWith('sup_');
+      const role = isSuperAdmin ? 'super_admin' : 'admin';
 
       if (action === 'a_logout') {
         await supabase.from('admin_sessions').delete().eq('token', tok);
@@ -1425,21 +1486,23 @@ Deno.serve(async (req: Request) => {
         });
         const monthRev = curMonthPays.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
 
-        const recent = (payList || []).slice(0, 6).map((p: any) => ({
+        const recent = isSuperAdmin ? (payList || []).slice(0, 6).map((p: any) => ({
           ...formatAdminPayment(p),
           brand: brandOf[p.phone] || ''
-        }));
+        })) : [];
 
         return json({
           ok: true,
+          role,
+          isSuperAdmin,
           members: mCount || 0,
           paid: paidCount,
           soon: soonCount,
           newWeek: newWeekCount,
           made: totalMade,
-          pending: pendingCount,
-          revMonth: monthRev,
-          revTotal: totalRev,
+          pending: isSuperAdmin ? pendingCount : 0,
+          revMonth: isSuperAdmin ? monthRev : 0,
+          revTotal: isSuperAdmin ? totalRev : 0,
           top: stList || [],
           recent
         });
@@ -1776,17 +1839,22 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_payments') {
+        if (!isSuperAdmin) {
+          return json({ ok: false, err: 'পেমেন্ট সেকশন শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত' }, 403);
+        }
         const list = await fetchAllRows(supabase, 'payments', 'created_at', false);
         return json({ ok: true, list: (list || []).map(formatAdminPayment) });
       }
 
       if (action === 'a_pay_check') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const res = await verifyPayment(supabase, q.id);
         return json(res);
       }
 
       // পেমেন্ট ম্যানুয়াল অনুমোদন (অপেক্ষায় থাকা পেমেন্ট ম্যানুয়ালি পেইড ও মেম্বারশিপ সক্রিয় করা)
       if (action === 'a_pay_approve') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const payId = String(q.id || '').trim();
         if (!payId) return json({ ok: false, err: 'পেমেন্ট আইডি দিন' });
 
@@ -1832,6 +1900,7 @@ Deno.serve(async (req: Request) => {
 
       // মেম্বারের জন্য সরাসরি ম্যানুয়াল পেমেন্ট/অর্ডার এন্ট্রি
       if (action === 'a_pay_add') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const ph = normPhone(q.phone);
         if (!ph) return json({ ok: false, err: '১১ সংখ্যার সঠিক মোবাইল নম্বর দিন' });
 
@@ -1882,6 +1951,7 @@ Deno.serve(async (req: Request) => {
 
       // পেমেন্ট/অর্ডার রেকর্ড ডিলিট (ড্যাশবোর্ড আয় রিক্যালকুলেট হবে)
       if (action === 'a_pay_del') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const payId = String(q.id || '').trim();
         if (!payId) return json({ ok: false, err: 'পেমেন্ট আইডি দিন' });
 
@@ -1905,8 +1975,12 @@ Deno.serve(async (req: Request) => {
 
         for (const t of tabs) {
           if (t === 'settings') {
-            // সংবেদনশীল সিক্রেট কী কখনোই ব্রাউজারে প্লেইনটেক্সটে পাঠানো হবে না
-            out.settings = (stList || []).filter((r: any) => !SECRET_SETTING_KEYS.has(String(r.key || '')));
+            if (!isSuperAdmin) {
+              out.settings = [];
+            } else {
+              // সংবেদনশীল সিক্রেট কী কখনোই ব্রাউজারে প্লেইনটেক্সটে পাঠানো হবে না
+              out.settings = (stList || []).filter((r: any) => !SECRET_SETTING_KEYS.has(String(r.key || '')));
+            }
           } else if (t === 'styles') {
             const { data: styles } = await supabase.from('styles').select('*').order('sort');
             out.styles = (styles || []).map((s: any) => ({
@@ -2034,6 +2108,9 @@ Deno.serve(async (req: Request) => {
         const rows = q.rows || [];
 
         if (tab === 'settings') {
+          if (!isSuperAdmin) {
+            return json({ ok: false, err: 'সেটিংস পরিবর্তনের জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
+          }
           const brandAssetKeys = new Set(['site_logo', 'eps_checkout_banner', 'eps_footer_desktop', 'eps_footer_mobile']);
           const hasBrandAssetUpdate = rows.some((r: any) => r && brandAssetKeys.has(String(r.key || '')));
           let prevSettingsMap: Record<string, string> = {};
@@ -2474,6 +2551,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_eps') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const e = q.eps || {};
         const map: Record<string, string> = {
           merchantId: 'eps_merchant_id',
@@ -2496,6 +2574,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_eps_test') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const { data: stList } = await supabase.from('settings').select('*');
         const stMap: Record<string, string> = {};
         (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
@@ -2513,6 +2592,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_cloudinary') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const c = q.cloudinary || {};
         const map: Record<string, string> = {
           cloudName: 'cloudinary_cloud_name',
@@ -2532,6 +2612,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_cloudinary_test') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const { data: stList } = await supabase.from('settings').select('*');
         const stMap: Record<string, string> = {};
         (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
@@ -2551,6 +2632,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_sms') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const s = q.sms || {};
         const map: Record<string, string> = {
           token: 'sms_api_token',
@@ -2570,6 +2652,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_sms_test') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const { data: stList } = await supabase.from('settings').select('*');
         const stMap: Record<string, string> = {};
         (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
@@ -2605,6 +2688,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_brevo') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const b = q.brevo || {};
         const map: Record<string, string> = {
           apiKey: 'brevo_api_key',
@@ -2623,6 +2707,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_email_test') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
         const { data: stList } = await supabase.from('settings').select('*');
         const stMap: Record<string, string> = {};
         (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
@@ -2638,10 +2723,26 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_pass') {
+        if (!isSuperAdmin) {
+          return json({ ok: false, err: 'শুধুমাত্র সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন করতে পারেন' }, 403);
+        }
         const oldPass = String(q.old || '');
         const newPass = String(q.pass || '');
         if (newPass.length < 8) {
           return json({ ok: false, err: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের দিন' });
+        }
+
+        // ভ্যালিডেশন: সুপার অ্যাডমিনের পাসওয়ার্ড সাধারণ অ্যাডমিন পাসওয়ার্ডের সমান হতে পারবে না
+        const { data: staffRow } = await supabase.from('settings').select('value').eq('key', 'staff_admin_password').single();
+        const currentStaffPass = String(staffRow?.value || '').trim();
+        let isSameAsStaff = false;
+        if (currentStaffPass) {
+          isSameAsStaff = (await verifyPasswordStored(newPass, currentStaffPass)).ok;
+        } else {
+          isSameAsStaff = (newPass === 'admin1234');
+        }
+        if (isSameAsStaff) {
+          return json({ ok: false, err: 'সুপার অ্যাডমিন পাসওয়ার্ড সাধারণ অ্যাডমিন পাসওয়ার্ডের সমান রাখা যাবে না! ভিন্ন পাসওয়ার্ড দিন।' });
         }
 
         const { data: pRow } = await supabase.from('settings').select('value').eq('key', 'admin_password').single();
@@ -2666,9 +2767,52 @@ Deno.serve(async (req: Request) => {
         const hashedNew = await hashPasswordPbkdf2(newPass);
         const { error: pErr } = await supabase.from('settings').upsert({ key: 'admin_password', value: hashedNew }, { onConflict: 'key' });
         if (pErr) return json({ ok: false, err: 'পাসওয়ার্ড পরিবর্তন ব্যর্থ: ' + pErr.message });
-        // বর্তমান সেশন ছাড়া বাকি সব পুরোনো অ্যাডমিন সেশন বাতিল করা
+        await supabase.from('settings').upsert({ key: 'super_admin_password', value: hashedNew }, { onConflict: 'key' });
+        // বর্তমান সেশন ছাড়া বাকি সব পুরোনো সেশন বাতিল করা
         await supabase.from('admin_sessions').delete().neq('token', tok);
-        await logActivity(supabase, 'অ্যাডমিন পাসওয়ার্ড পরিবর্তন', 'অ্যাডমিন প্যানেলের পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে');
+        await logActivity(supabase, 'সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন', 'সুপার অ্যাডমিন পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে');
+        return json({ ok: true });
+      }
+
+      if (action === 'a_staff_pass') {
+        if (!isSuperAdmin) {
+          return json({ ok: false, err: 'শুধুমাত্র সুপার অ্যাডমিন সাধারণ অ্যাডমিন পাসওয়ার্ড পরিবর্তন করতে পারেন' }, 403);
+        }
+        const newPass = String(q.pass || '').trim();
+        if (newPass.length < 6) {
+          return json({ ok: false, err: 'সাধারণ অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন' });
+        }
+
+        // ভ্যালিডেশন: সাধারণ অ্যাডমিনের পাসওয়ার্ড সুপার অ্যাডমিন পাসওয়ার্ডের সমান হতে পারবে না
+        const { data: superRows } = await supabase.from('settings').select('value').in('key', ['super_admin_password', 'admin_password']);
+        let superStoredPass = '';
+        (superRows || []).forEach((r: any) => { if (r.value) superStoredPass = String(r.value).trim(); });
+        const superEnvPass = String(Deno.env.get('ADMIN_PASSWORD') || '').trim();
+
+        let isSameAsSuper = false;
+        if (superStoredPass) {
+          isSameAsSuper = (await verifyPasswordStored(newPass, superStoredPass)).ok;
+        } else if (superEnvPass) {
+          isSameAsSuper = (await verifyPasswordStored(newPass, superEnvPass)).ok;
+        } else {
+          isSameAsSuper = (newPass === 'super1234');
+        }
+
+        if (isSameAsSuper) {
+          return json({ ok: false, err: 'সাধারণ অ্যাডমিন পাসওয়ার্ড সুপার অ্যাডমিন পাসওয়ার্ডের সমান হতে পারবে না! ভিন্ন পাসওয়ার্ড দিন।' });
+        }
+
+        const hashedNew = await hashPasswordPbkdf2(newPass);
+        const { error: pErr } = await supabase.from('settings').upsert({ key: 'staff_admin_password', value: hashedNew }, { onConflict: 'key' });
+        if (pErr) return json({ ok: false, err: 'পাসওয়ার্ড পরিবর্তন ব্যর্থ: ' + pErr.message });
+
+        // সব সাধারণ অ্যাডমিন সেশন বাতিল করা (যাতে নতুন পাসওয়ার্ড দিয়ে ঢুকতে হয়)
+        const { data: allStaffSess } = await supabase.from('admin_sessions').select('token');
+        const staffTokens = (allStaffSess || []).filter((s: any) => s.token && s.token.startsWith('adm_')).map((s: any) => s.token);
+        if (staffTokens.length > 0) {
+          await supabase.from('admin_sessions').delete().in('token', staffTokens);
+        }
+        await logActivity(supabase, 'সাধারণ অ্যাডমিন পাসওয়ার্ড পরিবর্তন', 'সুপার অ্যাডমিন কর্তৃক সাধারণ অ্যাডমিন পাসওয়ার্ড পরিবর্তন করা হয়েছে');
         return json({ ok: true });
       }
 
@@ -2699,6 +2843,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_reset_test_data') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'শুধুমাত্র সুপার অ্যাডমিন টেস্ট ডেটা রিসেট করতে পারেন' }, 403);
         const { data, error } = await supabase.rpc('admin_reset_test_data', { p_tok: tok });
         if (error) return json({ ok: false, err: error.message });
         return json(data || { ok: true, message: 'সব টেস্ট ডেটা সফলভাবে মুছে সিস্টেম ফ্রেশ করা হয়েছে' });
