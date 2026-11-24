@@ -209,8 +209,9 @@ body.adm{padding-left:248px;font-size:15px}
 .srch svg{width:18px;height:18px}
 .adme{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2)}
 .adme i{width:34px;height:34px;border-radius:8px;background:var(--or);color:#16110A;display:grid;place-items:center;font-style:normal;font-weight:700}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.kpi:hover{border-color:rgba(243,146,0,.3);transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .kpi small{font-size:13.5px;color:var(--mut)}
 .kpi b{display:block;font-size:30px;font-weight:700;margin-top:4px;line-height:1.2}
 .kpi em{font-style:normal;font-size:13px;color:var(--ok)}
@@ -1026,8 +1027,7 @@ a, [data-go], [onclick], button, .btn, label[for], .chip, .chips2 .chip, .bulk a
   border: 1px solid rgba(245,158,11,.3);
   border-radius: 12px;
   padding: 18px;
-  margin-top: 16px;
-  margin-bottom: 16px;
+  margin: 0 0 20px;
 }
 .exp-box h3 {
   display: flex;
@@ -1092,7 +1092,7 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
 
 /* --- EPS ব্যালেন্স ও উইথড্র সামারি বার --- */
 .badc,.kpi b.badc{color:#F0606A}
-.bal-bar{display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0 0}
+.bal-bar{display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 20px}
 .bal-item{flex:1 1 170px;min-width:160px;padding:4px 8px;margin:-4px -8px;border-radius:8px;transition:background .15s ease}
 @media(hover:hover){.bal-item:hover{background:rgba(255,255,255,.03)}}
 .bal-item small{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}

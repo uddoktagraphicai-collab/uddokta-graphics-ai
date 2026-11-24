@@ -2726,10 +2726,9 @@ Deno.serve(async (req: Request) => {
         if (!isSuperAdmin) {
           return json({ ok: false, err: 'শুধুমাত্র সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন করতে পারেন' }, 403);
         }
-        const oldPass = String(q.old || '');
-        const newPass = String(q.pass || '');
-        if (newPass.length < 8) {
-          return json({ ok: false, err: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের দিন' });
+        const newPass = String(q.pass || '').trim();
+        if (newPass.length < 6) {
+          return json({ ok: false, err: 'সুপার অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন' });
         }
 
         // ভ্যালিডেশন: সুপার অ্যাডমিনের পাসওয়ার্ড সাধারণ অ্যাডমিন পাসওয়ার্ডের সমান হতে পারবে না
@@ -2743,25 +2742,6 @@ Deno.serve(async (req: Request) => {
         }
         if (isSameAsStaff) {
           return json({ ok: false, err: 'সুপার অ্যাডমিন পাসওয়ার্ড সাধারণ অ্যাডমিন পাসওয়ার্ডের সমান রাখা যাবে না! ভিন্ন পাসওয়ার্ড দিন।' });
-        }
-
-        const { data: pRow } = await supabase.from('settings').select('value').eq('key', 'admin_password').single();
-        const dbPass = String(pRow?.value || '').trim();
-        const envPass = String(Deno.env.get('ADMIN_PASSWORD') || '').trim();
-        const envHash = String(Deno.env.get('ADMIN_PASSWORD_HASH') || '').trim();
-
-        let oldMatches = false;
-        if (dbPass) {
-          oldMatches = (await verifyPasswordStored(oldPass, dbPass)).ok;
-        } else if (envPass) {
-          oldMatches = (await verifyPasswordStored(oldPass, envPass)).ok;
-        } else if (envHash) {
-          const oldHash = await sha256Hex(oldPass);
-          oldMatches = timingSafeEqual(oldHash, envHash.toLowerCase());
-        }
-
-        if (!oldMatches) {
-          return json({ ok: false, err: 'বর্তমান পাসওয়ার্ড মেলেনি' });
         }
 
         const hashedNew = await hashPasswordPbkdf2(newPass);

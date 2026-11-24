@@ -758,7 +758,7 @@ P.dash = function () {
         return '<div><span>' + esc(s.name) + '</span><i><b style="width:' + Math.max(2, Math.round(s.used / max * 100)) + '%"></b></i><em>' + BN(s.used) + '</em></div>';
       }).join('') : '<div class="empty">এখনো কোনো ডেটা নেই</div>') + '</div></div>';
 
-    var bottomHtml = isSup ? ('<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>') : ('<div>' + topStylesHtml + '</div>');
+    var bottomHtml = isSup ? ('<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>') : ('<div style="margin-top:20px">' + topStylesHtml + '</div>');
 
     return ah('ড্যাশবোর্ড', 'আজকের লাইভ অবস্থা ও সার্বিক মনিটরিং') +
       quickBar +
@@ -4285,26 +4285,28 @@ P.settings = function () {
       '<div class="g2b" style="margin-top:16px">' +
         // Card 1: সুপার অ্যাডমিন পাসওয়ার্ড
         '<div class="pn">' +
-          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-            '<span class="badge" style="background:var(--or);color:#16110A;font-weight:700">সুপার অ্যাডমিন</span>' +
-            '<h3 style="margin:0">সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন</h3>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+            '<h3 style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px">' +
+              '<span class="badge" style="background:var(--or);color:#16110A;font-weight:700">সুপার অ্যাডমিন</span>' +
+              'পাসওয়ার্ড পরিবর্তন' +
+            '</h3>' +
+            '<span style="font-size:11.5px;color:var(--mut);background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">পূর্ণ নিয়ন্ত্রণ</span>' +
           '</div>' +
-          '<p class="hint2" style="margin:4px 0 14px">সুপার অ্যাডমিন হিসেবে লগইন করার মাস্টার পাসওয়ার্ড। সেটিংস, পেমেন্ট ও উইথড্র সহ সব ফিচারের পূর্ণ নিয়ন্ত্রণ থাকবে (ডিফল্ট: <code>super1234</code>)।</p>' +
-          '<div class="fl"><label><span>বর্তমান সুপার অ্যাডমিন পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="po" type="password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><button type="button" class="eye-btn" onclick="togglePass(\'po\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-          '<div class="fl"><label><span>নতুন সুপার অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৮ অক্ষর (স্টাফ পাসওয়ার্ডের চেয়ে ভিন্ন হতে হবে)</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৮ অক্ষর)"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="savePass()">সুপার অ্যাডমিন পাসওয়ার্ড পরিবর্তন</a></div>' +
+          '<p class="hint2" style="margin:0 0 14px;font-size:13px;line-height:1.5">সব ফিচার, সেটিংস ও পেমেন্ট অ্যাক্সেসের মাস্টার পাসওয়ার্ড (ডিফল্ট: <code>super1234</code>)।</p>' +
+          '<div class="fl"><label><span>নতুন সুপার অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: super1234)"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="savePass()">সুপার অ্যাডমিন পাসওয়ার্ড সেভ করুন</a></div>' +
         '</div>' +
         // Card 2: সাধারণ অ্যাডমিন পাসওয়ার্ড
         '<div class="pn">' +
-          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-            '<span class="badge" style="background:#6366f1;color:#fff;font-weight:700">সাধারণ অ্যাডমিন</span>' +
-            '<h3 style="margin:0">সাধারণ অ্যাডমিন পাসওয়ার্ড সেট/পরিবর্তন</h3>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+            '<h3 style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px">' +
+              '<span class="badge" style="background:#6366f1;color:#fff;font-weight:700">সাধারণ অ্যাডমিন</span>' +
+              'পাসওয়ার্ড পরিবর্তন' +
+            '</h3>' +
+            '<span style="font-size:11.5px;color:var(--mut);background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">স্টাফ অ্যাক্সেস</span>' +
           '</div>' +
-          '<p class="hint2" style="margin:4px 0 14px">স্টাফ বা সাধারণ অ্যাডমিনদের জন্য পাসওয়ার্ড। এই পাসওয়ার্ড দিয়ে লগইন করলে <b>সেটিংস</b> ও <b>পেমেন্ট/উইথড্র</b> দেখতে পাবে না, বাকি সব ম্যানেজ করতে পারবে (ডিফল্ট: <code>admin1234</code>)।</p>' +
-          '<div class="fl"><label><span>নতুন সাধারণ অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর (সুপার অ্যাডমিন পাসওয়ার্ডের চেয়ে ভিন্ন হতে হবে)</small></label><div class="pass-wrap"><input class="in" id="staff_pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: admin1234)"><button type="button" class="eye-btn" onclick="togglePass(\'staff_pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-          '<div style="font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:12px;line-height:1.55">' +
-            '<b style="color:#6366f1">নিরাপত্তা নীতি:</b> সুপার অ্যাডমিন ও সাধারণ অ্যাডমিন পাসওয়ার্ড কখনোই এক হতে পারবে না। স্টাফরা মেম্বার, স্টাইল, ওয়েবসাইট কন্টেন্ট ও কমান্ড পরিচালনা করতে পারবে কিন্তু আর্থিক আয়, পেমেন্ট, উইথড্র ও সেটিংসে কোনো অ্যাক্সেস থাকবে না।' +
-          '</div>' +
+          '<p class="hint2" style="margin:0 0 14px;font-size:13px;line-height:1.5">স্টাফদের জন্য পাসওয়ার্ড। সেটিংস ও পেমেন্ট বাদে বাকি সব অ্যাক্সেস পাবে (ডিফল্ট: <code>admin1234</code>)।</p>' +
+          '<div class="fl"><label><span>নতুন সাধারণ অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="staff_pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: admin1234)"><button type="button" class="eye-btn" onclick="togglePass(\'staff_pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
           '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="saveStaffPass()">সাধারণ অ্যাডমিন পাসওয়ার্ড সেভ করুন</a></div>' +
         '</div>' +
       '</div>' +
@@ -4370,7 +4372,13 @@ function saveEps() {
   if (e.mode === 'live' && !(A.eps && A.eps.mode === 'live')) confirmBox('লাইভ মোড চালু করবেন?', 'এরপর কাস্টমারের আসল টাকা কাটবে। আগে টেস্ট মোডে একবার পুরো পেমেন্ট করে দেখে নিয়েছেন তো?', 'হ্যাঁ, লাইভ করুন', go); else go();
 }
 function testEps() { call('a_eps_test', {}, 'EPS-এর সাথে সংযোগ ঠিক আছে ✓').catch(function () {}); }
-function savePass() { call('a_pass', { old: $('po').value, pass: $('pn1').value }, 'সুপার অ্যাডমিন পাসওয়ার্ড বদলানো হয়েছে ✓').then(function () { $('po').value = ''; $('pn1').value = ''; }).catch(function () {}); }
+function savePass() {
+  var p = ($('pn1') && $('pn1').value || '').trim();
+  if (p.length < 6) return toast('সুপার অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন', 1);
+  call('a_pass', { pass: p }, 'সুপার অ্যাডমিন পাসওয়ার্ড সংরক্ষিত হয়েছে ✓').then(function () {
+    if ($('pn1')) $('pn1').value = '';
+  }).catch(function () {});
+}
 function saveStaffPass() {
   var p = ($('staff_pn1') && $('staff_pn1').value || '').trim();
   if (p.length < 6) return toast('সাধারণ অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন', 1);
