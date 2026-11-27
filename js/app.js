@@ -518,8 +518,8 @@ V.login = function () {
       '<p class="terms" style="margin-top:18px"><a onclick="doForgotPassword()" style="color:var(--or);font-weight:600;cursor:pointer">পাসওয়ার্ড ভুলে গেছেন? ওটিপি দিয়ে রিসেট করুন</a></p>' +
       '<p class="terms" style="margin-top:8px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
   } else {
-    formBody = '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + (T('tb2052257', 'ফিরে যান') + '</a><div class="h1">মোবাইল বা ইমেইল <em>দিন</em></div><div class="sub">যে নম্বর বা ইমেইল দিয়ে মেম্বারশিপ নেবেন, সেটা দিন (প্রবাসী কাস্টমাররা ইমেইল এড্রেস দিয়ে লগইন করতে পারবেন)।</div>') +
-      ('<div class="fl"><label><span>মোবাইল নম্বর অথবা ইমেইল</span><small>যেমন: 017... অথবা name@gmail.com</small></label><input class="in" id="lphone" type="text" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল এড্রেস" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:22px"></div>') +
+    formBody = '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + (T('tb2052257', 'ফিরে যান') + '</a><div class="h1">লগইন বা <em>শুরু করুন</em></div><div class="sub">আপনার মোবাইল নম্বর বা ইমেইল এড্রেস লিখুন।</div>') +
+      ('<div class="fl"><label><span>মোবাইল বা ইমেইল</span></label><input class="in" id="lphone" type="text" placeholder="017xxxxxxxx বা name@gmail.com" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:20px"></div>') +
       ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
   }
 

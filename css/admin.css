@@ -1211,3 +1211,129 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
   .bal-acts .btn{flex:1}
   .sms-stat-grid{grid-template-columns:1fr}
 }
+
+/* --- স্ট্যান্ডার্ড এন্টারপ্রাইজ পেজিনেশন কম্পোনেন্ট --- */
+.pag-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 0 0 12px 12px;
+}
+.pag-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.pag-count strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pag-perpage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.pag-select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s ease;
+}
+.pag-select:focus {
+  border-color: var(--or);
+}
+.pag-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pag-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s ease;
+  user-select: none;
+  text-decoration: none;
+}
+.pag-btn svg, .pag-btn .i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+@media(max-width:640px){
+  .pag-btn span {
+    display: none;
+  }
+  .pag-btn {
+    padding: 0 7px;
+  }
+}
+.pag-btn:hover:not(:disabled):not(.on) {
+  border-color: var(--or);
+  color: var(--ink);
+  background: rgba(243,146,0,.08);
+}
+.pag-btn.on {
+  background: var(--or);
+  border-color: var(--or);
+  color: #16110A;
+  font-weight: 700;
+}
+.pag-btn:disabled, .pag-btn[disabled] {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--mut);
+}
+.pag-dots {
+  padding: 0 4px;
+  color: var(--mut);
+  font-size: 13px;
+  user-select: none;
+}
+@media(max-width:760px){
+  .pag-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .pag-left {
+    justify-content: space-between;
+  }
+  .pag-right {
+    justify-content: center;
+  }
+}

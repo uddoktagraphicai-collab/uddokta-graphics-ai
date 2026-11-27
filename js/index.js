@@ -345,10 +345,22 @@ function handlePublicPayData(d) {
     eps_footer_desktop: String(d.eps_footer_desktop || '').trim(),
     eps_footer_mobile: String(d.eps_footer_mobile || '').trim()
   };
+  var routeMode = String(d.home_route_mode || 'landing').trim();
   try {
     localStorage.setItem('ug_meta_pixel_id', pid);
     localStorage.setItem('ug_brand_assets', JSON.stringify(assets));
+    localStorage.setItem('ug_home_route', routeMode);
   } catch (e) {}
+
+  var q = window.location.search || '';
+  var isPreview = q.indexOf('preview=1') > -1 || q.indexOf('landing=1') > -1;
+  if (routeMode === 'app' && !isPreview) {
+    var isFile = location.protocol === 'file:';
+    var target = isFile ? 'app.html' : '/app';
+    location.replace(target + (q ? (q.charAt(0) === '?' ? q : '?' + q) : ''));
+    return;
+  }
+
   if (pid) initLandingMetaPixel(pid);
   applyLandingBrandAssets(assets);
 }

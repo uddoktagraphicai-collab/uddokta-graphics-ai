@@ -12,6 +12,20 @@
 <link rel="apple-touch-icon" href="images/icon-192.png">
 <link rel="icon" type="image/png" href="images/logos/logo.png">
 <link rel="stylesheet" href="css/index.css?v=2.3">
+<script>
+(function() {
+  try {
+    var q = window.location.search || '';
+    if (q.indexOf('preview=1') > -1 || q.indexOf('landing=1') > -1) return;
+    var cached = localStorage.getItem('ug_home_route');
+    if (cached === 'app') {
+      var isFile = location.protocol === 'file:';
+      var target = isFile ? 'app.html' : '/app';
+      location.replace(target + (q ? (q.charAt(0) === '?' ? q : '?' + q) : ''));
+    }
+  } catch(e) {}
+})();
+</script>
 </head>
 <body class="notranslate" translate="no">
 <!-- ১. হেডার ও নেভিগেশন বার -->

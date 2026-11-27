@@ -119,6 +119,77 @@ window.togglePass = function(id, btn) {
     btn.setAttribute('title', tip);
   }
 };
+// --- ১.৫ স্ট্যান্ডার্ড এন্টারপ্রাইজ পেজিনেশন রেন্ডারার ---
+function renderPagination(cfg) {
+  var total = Number(cfg.total) || 0;
+  var perPage = Math.max(1, Number(cfg.perPage) || 20);
+  var totalPages = Math.max(1, Math.ceil(total / perPage));
+  var curPage = Math.max(1, Math.min(Number(cfg.page) || 1, totalPages));
+  var fn = cfg.onPageChange;
+  var ppFn = cfg.onPerPageChange;
+
+  var fromItem = total === 0 ? 0 : (curPage - 1) * perPage + 1;
+  var toItem = Math.min(curPage * perPage, total);
+
+  var infoHtml = '<div class="pag-left">' +
+    '<div class="pag-count"><strong>' + (total === 0 ? '০' : (BN(fromItem) + '–' + BN(toItem))) + '</strong> দেখানো হচ্ছে (মোট <strong>' + BN(total) + '</strong> টির মধ্যে)</div>' +
+    (ppFn ? ('<label class="pag-perpage"><span>প্রতি পেজে:</span>' +
+      '<select class="pag-select" onchange="' + ppFn + '(this.value)">' +
+      [10, 20, 50, 100].map(function (opt) {
+        return '<option value="' + opt + '"' + (opt === perPage ? ' selected' : '') + '>' + BN(opt) + ' টি</option>';
+      }).join('') +
+      '</select></label>') : '') +
+    '</div>';
+
+  var isFirstDisabled = (curPage <= 1 || total === 0);
+  var isLastDisabled = (curPage >= totalPages || total === 0);
+
+  var icFirst = '<svg class="i" viewBox="0 0 24 24"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>';
+  var icPrev = '<svg class="i" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>';
+  var icNext = '<svg class="i" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+  var icLast = '<svg class="i" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>';
+
+  var firstBtn = '<button type="button" class="pag-btn" ' + (isFirstDisabled ? 'disabled' : ('onclick="' + fn + '(1)"')) + ' title="প্রথম পেজ">' + icFirst + '<span>প্রথম</span></button>';
+  var prevBtn = '<button type="button" class="pag-btn" ' + (isFirstDisabled ? 'disabled' : ('onclick="' + fn + '(' + (curPage - 1) + ')"')) + ' title="আগের পেজ">' + icPrev + '<span>আগের</span></button>';
+  var nextBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + (curPage + 1) + ')"')) + ' title="পরের পেজ"><span>পরের</span>' + icNext + '</button>';
+  var lastBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + totalPages + ')"')) + ' title="শেষ পেজ"><span>শেষ</span>' + icLast + '</button>';
+
+  var pageBtns = [];
+  var startP = Math.max(1, curPage - 2);
+  var endP = Math.min(totalPages, startP + 4);
+  if (endP - startP < 4) {
+    startP = Math.max(1, endP - 4);
+  }
+
+  if (startP > 1) {
+    pageBtns.push('<button type="button" class="pag-btn" onclick="' + fn + '(1)">' + BN(1) + '</button>');
+    if (startP > 2) pageBtns.push('<span class="pag-dots">…</span>');
+  }
+
+  for (var p = startP; p <= endP; p++) {
+    if (p === curPage) {
+      pageBtns.push('<button type="button" class="pag-btn on" disabled>' + BN(p) + '</button>');
+    } else {
+      pageBtns.push('<button type="button" class="pag-btn" onclick="' + fn + '(' + p + ')">' + BN(p) + '</button>');
+    }
+  }
+
+  if (endP < totalPages) {
+    if (endP < totalPages - 1) pageBtns.push('<span class="pag-dots">…</span>');
+    pageBtns.push('<button type="button" class="pag-btn" onclick="' + fn + '(' + totalPages + ')">' + BN(totalPages) + '</button>');
+  }
+
+  var btnsHtml = '<div class="pag-right">' +
+    firstBtn +
+    prevBtn +
+    pageBtns.join('') +
+    nextBtn +
+    lastBtn +
+    '</div>';
+
+  return '<div class="pag-bar">' + infoHtml + btnsHtml + '</div>';
+}
+
 // --- ২. এসভিজি আইকনসমগ্র ---
 function ic(p, s) { return '<svg class="i" viewBox="0 0 24 24"' + (s ? ' style="stroke-width:' + s + '"' : '') + '>' + p + '</svg>'; }
 var I = {
@@ -152,7 +223,11 @@ var I = {
   alert: ic('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
   dl: ic('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
   pdf: ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'),
-  wallet: ic('<path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/>')
+  wallet: ic('<path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/>'),
+  chevronsLeft: ic('<polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/>', 2.2),
+  chevronLeft: ic('<polyline points="15 18 9 12 15 6"/>', 2.2),
+  chevronRight: ic('<polyline points="9 18 15 12 9 6"/>', 2.2),
+  chevronsRight: ic('<polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>', 2.2)
 };
 
 // --- ৩. সেন্ট্রাল API ক্লায়েন্ট (Supabase) ও সেশন ---
@@ -434,7 +509,7 @@ function side() {
 
   return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm" style="' + (isSup ? '' : 'background:rgba(99,102,241,0.15);color:#818cf8;border-color:rgba(99,102,241,0.3)') + '">' + roleLabel + '</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
     filteredNav.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending && isSup ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
-    '</nav><div class="sfoot"><a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a><div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app" target="_blank" style="color:var(--ink2)">অ্যাপ দেখুন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
+    '</nav><div class="sfoot"><a class="site-visit" href="/?preview=1" target="_blank" rel="noopener" title="ল্যান্ডিং পেজ প্রিভিউ দেখুন">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a><div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app" target="_blank" style="color:var(--ink2)">অ্যাপ দেখুন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
 }
 function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b></div>'; }
 document.addEventListener('keydown', function (e) {
@@ -1093,7 +1168,7 @@ function exportPayments(type) {
   }
 }
 
-A.mf = 'all'; A.mq = '';
+A.mf = 'all'; A.mq = ''; A.mPage = 1; A.mPerPage = 20;
 function memSt(m) { return m.status === 'বন্ধ' ? stp('m', 'বন্ধ') : m.paid ? (m.daysLeft <= 15 ? stp('o', 'শেষের পথে · ' + BN(m.daysLeft) + ' দিন') : stp('g', 'চালু')) : m.expired ? stp('r', 'মেয়াদ শেষ') : stp('m', 'নতুন'); }
 P.members = function () {
   return Promise.all([api('a_members'), rpc('get_members_auth_map', { p_tok: A.tok })]).then(function (rs) {
@@ -1136,14 +1211,39 @@ function drawMembers() {
     ['blocked', 'বন্ধ']
   ];
   var list = L.filter(F[A.mf] || F.all).filter(function (m) { return !q || (m.phone + ' ' + m.brand + ' ' + m.biz).toLowerCase().indexOf(q) > -1; });
-  $('mlist').innerHTML = '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mq=this.value;drawMembers();var e=$(\'mq\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div><span class="sp"></span></div>' +
-    '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>' +
+  A.mPage = Number(A.mPage) || 1;
+  A.mPerPage = Number(A.mPerPage) || 20;
+  var total = list.length;
+  var totalPages = Math.max(1, Math.ceil(total / A.mPerPage));
+  if (A.mPage > totalPages) A.mPage = totalPages;
+  if (A.mPage < 1) A.mPage = 1;
+  var start = (A.mPage - 1) * A.mPerPage;
+  var slice = list.slice(start, start + A.mPerPage);
+
+  $('mlist').innerHTML = '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div><span class="sp"></span></div>' +
+    '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mPage=1;A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>' +
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' +
-      list.slice(0, 300).map(function (m) {
+      slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
         return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
+      }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
+      renderPagination({
+        total: total,
+        page: A.mPage,
+        perPage: A.mPerPage,
+        onPageChange: 'changeMemberPage',
+        onPerPageChange: 'changeMemberPerPage'
+      }) + '</div>';
 }
+window.changeMemberPage = function (p) {
+  A.mPage = Number(p) || 1;
+  drawMembers();
+};
+window.changeMemberPerPage = function (pp) {
+  A.mPerPage = Number(pp) || 20;
+  A.mPage = 1;
+  drawMembers();
+};
 function todayDhakaStr() {
   return new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 }
@@ -1682,7 +1782,7 @@ function delPay(id, ph) {
 
 // --- ৯. পেমেন্ট ভেরিফিকেশন ও অনুমোদন ---
 A.pf = 'অপেক্ষায়';
-A.pf = 'সব';
+A.pf = 'সব'; A.pPage = 1; A.pPerPage = 20;
 P.payments = function () {
   return Promise.all([api('a_payments'), api('a_members')]).then(function (rs) {
     if (!rs[0].ok) throw new Error(rs[0].err);
@@ -1699,16 +1799,41 @@ AF.payments = function () { drawPays(); };
 function drawPays() {
   var L = A.pays || [], C = ['সব', 'সফল', 'অপেক্ষায়', 'বাতিল'];
   var list = L.filter(function (p) { return A.pf === 'সব' || p.status === A.pf; });
-  $('plist').innerHTML = '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(c === 'সব' ? L.length : L.filter(function (p) { return p.status === c; }).length) + '</b></a>'; }).join('') + '</div>' +
+  A.pPage = Number(A.pPage) || 1;
+  A.pPerPage = Number(A.pPerPage) || 20;
+  var total = list.length;
+  var totalPages = Math.max(1, Math.ceil(total / A.pPerPage));
+  if (A.pPage > totalPages) A.pPage = totalPages;
+  if (A.pPage < 1) A.pPage = 1;
+  var start = (A.pPage - 1) * A.pPerPage;
+  var slice = list.slice(start, start + A.pPerPage);
+
+  $('plist').innerHTML = '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(c === 'সব' ? L.length : L.filter(function (p) { return p.status === c; }).length) + '</b></a>'; }).join('') + '</div>' +
     (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '') +
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
-      list.map(function (p) {
+      slice.map(function (p) {
         return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small>' + esc(p.phone) + '</small></div></div></td><td>' + esc(p.method) + '</td><td><b class="trx">' + esc(p.trx || '—') + '</b></td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
           '<td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center">' +
             (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:32px;font-size:12.5px;padding:0 10px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\')">ম্যানুয়াল অনুমোদন</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '') +
             '<a class="btn sm red" style="height:32px;font-size:12.5px;padding:0 10px" onclick="delPay(\'' + esc(p.id) + '\')">মুছুন</a></div></td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') + '</div>';
+      }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
+      renderPagination({
+        total: total,
+        page: A.pPage,
+        perPage: A.pPerPage,
+        onPageChange: 'changePayPage',
+        onPerPageChange: 'changePayPerPage'
+      }) + '</div>';
 }
+window.changePayPage = function (p) {
+  A.pPage = Number(p) || 1;
+  drawPays();
+};
+window.changePayPerPage = function (pp) {
+  A.pPerPage = Number(pp) || 20;
+  A.pPage = 1;
+  drawPays();
+};
 function payCheck(id) { call('a_pay_check', { id: id }).then(function (r) { toast('অবস্থা: ' + (r.status || '—') + (r.eps ? ' (EPS: ' + r.eps + ')' : '')); render(A.page || 'payments'); }).catch(function () {}); }
 function payApprove(id, ph) {
   var p = (A.pays || []).filter(function (x) { return x.id === id; })[0];
@@ -1829,6 +1954,8 @@ function doAddManualPay(ph) {
 // --- ৯.৫ উইথড্র, সেটেলমেন্ট ও EPS ব্যালেন্স ব্যবস্থাপনা ---
 A.wf = 'সব';
 A.wq = '';
+A.wPage = 1;
+A.wPerPage = 20;
 A.wds = [];
 A.wdSum = {};
 P.withdraws = function () {
@@ -1873,14 +2000,24 @@ function drawWithdraws() {
   });
   var el = $('wlist'); if (!el) return;
   var epsBal = Number((A.wdSum && A.wdSum.eps_balance) || 0);
+
+  A.wPage = Number(A.wPage) || 1;
+  A.wPerPage = Number(A.wPerPage) || 20;
+  var total = list.length;
+  var totalPages = Math.max(1, Math.ceil(total / A.wPerPage));
+  if (A.wPage > totalPages) A.wPage = totalPages;
+  if (A.wPage < 1) A.wPage = 1;
+  var start = (A.wPage - 1) * A.wPerPage;
+  var slice = list.slice(start, start + A.wPerPage);
+
   el.innerHTML =
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
+    '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
     '<div class="chips2">' + C.map(function (c) {
       var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
-      return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
+      return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
     }).join('') + '</div>' +
     '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
-      list.map(function (w) {
+      slice.map(function (w) {
         var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
         return '<tr><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
           '<td>' + srcBadge + '</td>' +
@@ -1891,8 +2028,24 @@ function drawWithdraws() {
       }).join('') + '</tbody></table></div>' :
       '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
         (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') +
-      '</div>') + '</div>';
+      '</div>') +
+      renderPagination({
+        total: total,
+        page: A.wPage,
+        perPage: A.wPerPage,
+        onPageChange: 'changeWdPage',
+        onPerPageChange: 'changeWdPerPage'
+      }) + '</div>';
 }
+window.changeWdPage = function (p) {
+  A.wPage = Number(p) || 1;
+  drawWithdraws();
+};
+window.changeWdPerPage = function (pp) {
+  A.wPerPage = Number(pp) || 20;
+  A.wPage = 1;
+  drawWithdraws();
+};
 function openWithdrawModal(availBal) {
   var bal = Number(availBal);
   if (isNaN(bal)) bal = Number((A.wdSum && A.wdSum.eps_balance) || 0);
@@ -4152,7 +4305,8 @@ P.settings = function () {
   return load(['settings'], true).then(function () {
     var s = kv('settings');
     var curFee = (s.gateway_fee !== undefined && s.gateway_fee !== '') ? s.gateway_fee : '0';
-    A.edit = { v: { price: s.price || '', monthly: s.monthly || '', days: s.days || '', gateway_fee: curFee, app_url: s.app_url || '', eps_email: s.eps_email || '' } };
+    var curHomeRoute = s.home_route_mode || 'landing';
+    A.edit = { v: { price: s.price || '', monthly: s.monthly || '', days: s.days || '', gateway_fee: curFee, app_url: s.app_url || '', eps_email: s.eps_email || '', home_route_mode: curHomeRoute } };
     var f = function (k, l, n, ph, extraOnInput) { return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label><input class="in" value="' + esc(A.edit.v[k]) + '" placeholder="' + esc(ph || '') + '" oninput="A.edit.v.' + k + '=this.value;setDirty()' + (extraOnInput ? ';' + extraOnInput : '') + '"></div>'; };
     var feePrevHtml = function (pr, pctStr) {
       var base = Number(pr) || 0;
@@ -4165,6 +4319,19 @@ P.settings = function () {
     window.updateFeePreview = function () {
       var el = $('gw_fee_prev');
       if (el && A.edit && A.edit.v) el.innerHTML = feePrevHtml(A.edit.v.price, A.edit.v.gateway_fee);
+    };
+    window.setHomeRoute = function (m) {
+      if (!A.edit || !A.edit.v) return;
+      A.edit.v.home_route_mode = m;
+      setDirty();
+      var bL = $('hr-landing'), bA = $('hr-app'), h = $('hr-hint');
+      if (bL) bL.className = (m !== 'app' ? 'on' : '');
+      if (bA) bA.className = (m === 'app' ? 'on' : '');
+      if (h) {
+        h.innerHTML = (m === 'app' ?
+          '⚡ <b style="color:var(--or)">সরাসরি অ্যাপ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে ল্যান্ডিং পেজ স্কিপ হয়ে সরাসরি <b>/app</b>-এ প্রবেশ করবে। তবে অ্যাডমিনরা চাইলে প্রিভিউ লিংক (<code>/?preview=1</code>) দিয়ে ল্যান্ডিং পেজ দেখতে পারবেন।' :
+          '🌐 <b>ল্যান্ডিং পেজ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে স্বাভাবিকভাবে মার্কেটিং ল্যান্ডিং পেজ দেখতে পাবে।');
+      }
     };
 
     // EPS
@@ -4229,7 +4396,18 @@ P.settings = function () {
         f('gateway_fee', 'অনলাইন গেটওয়ে চার্জ (%)', '০ দিলে বন্ধ থাকবে', 'যেমন: 2', 'window.updateFeePreview()') + '</div>' +
         '<div style="font-size:12.5px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.5">💡 <span id="gw_fee_prev">' + feePrevHtml(A.edit.v.price, A.edit.v.gateway_fee) + '</span></div>' +
         '<div class="fg2" style="margin-top:4px">' + f('eps_email', 'পেমেন্টের রসিদের ইমেইল', 'EPS-এ পাঠানো হয়', 'যেমন: info@আপনার-ডোমেইন') +
-        f('app_url', 'অ্যাপের লিংক', 'পেমেন্টের পর কাস্টমার এখানে ফিরবে', 'যেমন: https://app.আপনার-ডোমেইন') + '</div>' + savebar('saveSettings()') + '</div>' +
+        f('app_url', 'অ্যাপের লিংক', 'পেমেন্টের পর কাস্টমার এখানে ফিরবে', 'যেমন: https://app.আপনার-ডোমেইন') + '</div>' +
+        '<div class="fl" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' +
+        '<label><span>হোমপেজ রাউটিং (ল্যান্ডিং পেজ কন্ট্রোল)</span><small>ফেসবুক ক্যাম্পেইনের জন্য ল্যান্ডিং পেজ হাইড করে সরাসরি অ্যাপ দেখাতে পারেন</small></label>' +
+        '<div class="seg" style="margin-top:6px">' +
+          '<a id="hr-landing" class="' + (curHomeRoute !== 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'landing\')">ল্যান্ডিং পেজ চালু (ডিফল্ট)</a>' +
+          '<a id="hr-app" class="' + (curHomeRoute === 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'app\')">সরাসরি অ্যাপ চালু (ল্যান্ডিং পেজ বন্ধ)</a>' +
+        '</div>' +
+        '<p class="hint2" id="hr-hint" style="margin-top:8px;font-size:12.5px;line-height:1.5">' +
+          (curHomeRoute === 'app' ?
+            '⚡ <b style="color:var(--or)">সরাসরি অ্যাপ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে ল্যান্ডিং পেজ স্কিপ হয়ে সরাসরি <b>/app</b>-এ প্রবেশ করবে। তবে অ্যাডমিনরা চাইলে প্রিভিউ লিংক (<code>/?preview=1</code>) দিয়ে ল্যান্ডিং পেজ দেখতে পারবেন।' :
+            '🌐 <b>ল্যান্ডিং পেজ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে স্বাভাবিকভাবে মার্কেটিং ল্যান্ডিং পেজ দেখতে পাবে।') +
+        '</p></div>' + savebar('saveSettings()') + '</div>' +
 
         // Row 1, Col 2: EPS অটোমেটিক পেমেন্ট
         '<div class="pn"><h3>EPS অটোমেটিক পেমেন্ট</h3><div class="lock" style="margin-bottom:6px">' + (e.ready ? I.chk + '<div>EPS তথ্য বসানো আছে · মোড: <b style="color:var(--ink)">' + (live ? 'লাইভ (আসল টাকা)' : 'টেস্ট (sandbox)') + '</b></div>' : I.pay + '<div>EPS তথ্য এখনো বসানো হয়নি। EPS মার্চেন্ট প্যানেল থেকে নিচের তথ্যগুলো নিয়ে বসান।</div>') + '</div>' +
@@ -4361,6 +4539,7 @@ function saveSettings() {
   if (String(V.gateway_fee).trim() === '' || isNaN(gf) || gf < 0 || gf > 50) return toast('গেটওয়ে চার্জ ০ থেকে ৫০%-এর মধ্যে দিন', 1);
   V.gateway_fee = String(gf);
   if (V.app_url && !/^https?:\/\//.test(V.app_url)) return toast('অ্যাপের লিংক https:// দিয়ে শুরু করুন', 1);
+  try { localStorage.setItem('ug_home_route', V.home_route_mode || 'landing'); } catch (e) {}
   call('a_save', { tab: 'settings', rows: Object.keys(V).map(function (k) { return { key: k, value: String(V[k]).trim() }; }) }, 'সেভ হয়েছে ✓').then(function () { A.dirty = false; document.querySelectorAll('.savebar').forEach(function (b) { b.classList.remove('dirty'); }); }).catch(function () {});
 }
 A.epsMode = '';
@@ -4510,10 +4689,44 @@ function adminResetTestData() {
 }
 
 // --- ১৭. অ্যাক্টিভিটি ও অডিট লগ ---
+A.logPage = 1; A.logPerPage = 20;
 P.log = function () {
   return load(['log'], true).then(function () {
-    return ah('অ্যাক্টিভিটি লগ', 'অ্যাডমিন প্যানেল থেকে কে কখন কী বদলেছে (শেষ ৩০০টা)') + '<div class="pn tw">' + (A.data.log.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' + A.data.log.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>';
+    return ah('অ্যাক্টিভিটি লগ', 'অ্যাডমিন প্যানেল থেকে কে কখন কী বদলেছে (শেষ ৩০০টা)') + '<div id="loglist"></div>';
   });
+};
+AF.log = function () { drawLogs(); };
+function drawLogs() {
+  var el = $('loglist'); if (!el) return;
+  var L = (A.data && A.data.log) || [];
+  A.logPage = Number(A.logPage) || 1;
+  A.logPerPage = Number(A.logPerPage) || 20;
+  var total = L.length;
+  var totalPages = Math.max(1, Math.ceil(total / A.logPerPage));
+  if (A.logPage > totalPages) A.logPage = totalPages;
+  if (A.logPage < 1) A.logPage = 1;
+  var start = (A.logPage - 1) * A.logPerPage;
+  var slice = L.slice(start, start + A.logPerPage);
+
+  el.innerHTML = '<div class="pn tw">' +
+    (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' +
+      slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') +
+    renderPagination({
+      total: total,
+      page: A.logPage,
+      perPage: A.logPerPage,
+      onPageChange: 'changeLogPage',
+      onPerPageChange: 'changeLogPerPage'
+    }) + '</div>';
+}
+window.changeLogPage = function (p) {
+  A.logPage = Number(p) || 1;
+  drawLogs();
+};
+window.changeLogPerPage = function (pp) {
+  A.logPerPage = Number(pp) || 20;
+  A.logPage = 1;
+  drawLogs();
 };
 
 // --- ১৮. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---

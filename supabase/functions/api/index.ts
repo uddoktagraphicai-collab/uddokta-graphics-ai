@@ -181,7 +181,8 @@ const PUBLIC_SETTING_KEYS = [
   'site_logo',
   'eps_checkout_banner',
   'eps_footer_desktop',
-  'eps_footer_mobile'
+  'eps_footer_mobile',
+  'home_route_mode'
 ];
 
 function makeResponders(cors: Record<string, string>) {
@@ -662,7 +663,8 @@ Deno.serve(async (req: Request) => {
           site_logo: String(pMap.site_logo || '').trim(),
           eps_checkout_banner: String(pMap.eps_checkout_banner || '').trim(),
           eps_footer_desktop: String(pMap.eps_footer_desktop || '').trim(),
-          eps_footer_mobile: String(pMap.eps_footer_mobile || '').trim()
+          eps_footer_mobile: String(pMap.eps_footer_mobile || '').trim(),
+          home_route_mode: String(pMap.home_route_mode || 'landing').trim()
         }
       }, 200, {
         'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'

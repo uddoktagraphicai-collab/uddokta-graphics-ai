@@ -581,6 +581,7 @@ declare
   v_eps_ck text;
   v_eps_fd text;
   v_eps_fm text;
+  v_home_route text;
 begin
   select value into v_price from settings where key = 'price';
   select value into v_monthly from settings where key = 'monthly';
@@ -591,6 +592,7 @@ begin
   select value into v_eps_ck from settings where key = 'eps_checkout_banner';
   select value into v_eps_fd from settings where key = 'eps_footer_desktop';
   select value into v_eps_fm from settings where key = 'eps_footer_mobile';
+  select value into v_home_route from settings where key = 'home_route_mode';
 
   return json_build_object(
     'ok', true,
@@ -602,7 +604,8 @@ begin
     'site_logo', coalesce(trim(v_logo), ''),
     'eps_checkout_banner', coalesce(trim(v_eps_ck), ''),
     'eps_footer_desktop', coalesce(trim(v_eps_fd), ''),
-    'eps_footer_mobile', coalesce(trim(v_eps_fm), '')
+    'eps_footer_mobile', coalesce(trim(v_eps_fm), ''),
+    'home_route_mode', coalesce(nullif(trim(v_home_route), ''), 'landing')
   );
 end;
 $$;
