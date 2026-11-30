@@ -150,11 +150,45 @@ function api(action, data) {
   });
 }
 function errMsg(e) { return (e && e.message && e.message.indexOf('সার্ভার') === 0) ? e.message : (T('t76afe202', 'সার্ভারে পৌঁছানো যাচ্ছে না, একটু পরে আবার চেষ্টা করুন')); }
-var FB_PIXEL_ID = '', FB_LAST_VIEW = '';
+var FB_PIXEL_ID = '', FB_LAST_VIEW = '', FB_PIXEL_UID = '';
+function getMetaPixelUserData() {
+  var m = (typeof S !== 'undefined' && S.member) ? S.member : null;
+  var id = String((m && m.phone) || (typeof S !== 'undefined' && S.phone) || '').trim();
+  if (!id) return null;
+
+  var ud = {};
+  if (id.indexOf('@') > -1) {
+    ud.em = id.toLowerCase();
+  } else {
+    var digits = id.replace(/\D/g, '');
+    if (digits.indexOf('01') === 0 && digits.length === 11) {
+      ud.ph = '88' + digits;
+    } else if (digits.indexOf('8801') === 0 && digits.length === 13) {
+      ud.ph = digits;
+    } else if (digits.length >= 8) {
+      ud.ph = digits;
+    }
+  }
+  if (m && m.email && String(m.email).indexOf('@') > -1 && !ud.em) {
+    ud.em = String(m.email).trim().toLowerCase();
+  }
+  ud.external_id = id;
+  return ud;
+}
 function initMetaPixel(pid) {
   pid = String(pid || '').replace(/\D/g, '');
-  if (!pid || pid.length < 8 || FB_PIXEL_ID === pid) return;
+  if (!pid || pid.length < 8) return;
+  var ud = getMetaPixelUserData();
+  var uidKey = ud ? JSON.stringify(ud) : '';
+  if (FB_PIXEL_ID === pid) {
+    if (ud && FB_PIXEL_UID !== uidKey && typeof window.fbq === 'function') {
+      FB_PIXEL_UID = uidKey;
+      try { window.fbq('init', pid, ud); } catch (e) {}
+    }
+    return;
+  }
   FB_PIXEL_ID = pid;
+  FB_PIXEL_UID = uidKey;
   try {
     if (!window.fbq) {
       (function (f, b, e, v, n, t, s) {
@@ -166,10 +200,20 @@ function initMetaPixel(pid) {
         s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
       })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     }
-    window.fbq('init', pid);
+    if (ud) window.fbq('init', pid, ud);
+    else window.fbq('init', pid);
     window.fbq('track', 'PageView');
     FB_LAST_VIEW = CUR || 'init';
   } catch (e) {}
+}
+function syncMetaPixelUser() {
+  if (!FB_PIXEL_ID || typeof window.fbq !== 'function') return;
+  var ud = getMetaPixelUserData();
+  if (!ud) return;
+  var uidKey = JSON.stringify(ud);
+  if (FB_PIXEL_UID === uidKey) return;
+  FB_PIXEL_UID = uidKey;
+  try { window.fbq('init', FB_PIXEL_ID, ud); } catch (e) {}
 }
 function fbTrack(ev, params) {
   if (!FB_PIXEL_ID || typeof window.fbq !== 'function') return;
@@ -775,6 +819,7 @@ function setMember(m) {
   if (m && m.logo_url) {
     LS.set('eds_logo', m.logo_url);
   }
+  syncMetaPixelUser();
 }
 
 // --- ৮. মেম্বারশিপ ও পেমেন্ট হিস্ট্রি ---
@@ -1314,6 +1359,7 @@ function doLogout() {
   S.tok = '';
   S.member = null;
   S.payPending = false;
+  FB_PIXEL_UID = '';
   LOGIN_STEP = 'phone';
   PENDING_PHONE = '';
   PENDING_SETUP_TOKEN = '';

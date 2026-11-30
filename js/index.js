@@ -298,6 +298,26 @@ var anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 
 // Facebook / Meta Pixel (ডায়নামিক অ্যাডমিন সেটিংস থেকে লোড)
 var _lpPixelId = '';
+function getLandingPixelUserData() {
+  try {
+    var raw = localStorage.getItem('eds_phone');
+    if (!raw) return null;
+    var id = '';
+    try { id = String(JSON.parse(raw) || '').trim(); } catch (e) { id = String(raw || '').trim(); }
+    if (!id) return null;
+    var ud = {};
+    if (id.indexOf('@') > -1) {
+      ud.em = id.toLowerCase();
+    } else {
+      var digits = id.replace(/\D/g, '');
+      if (digits.indexOf('01') === 0 && digits.length === 11) ud.ph = '88' + digits;
+      else if (digits.indexOf('8801') === 0 && digits.length === 13) ud.ph = digits;
+      else if (digits.length >= 8) ud.ph = digits;
+    }
+    ud.external_id = id;
+    return ud;
+  } catch (e) { return null; }
+}
 function initLandingMetaPixel(pid) {
   pid = String(pid || '').replace(/\D/g, '');
   if (!pid || pid.length < 8 || _lpPixelId === pid) return;
@@ -313,7 +333,9 @@ function initLandingMetaPixel(pid) {
         s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
       })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     }
-    window.fbq('init', pid);
+    var ud = getLandingPixelUserData();
+    if (ud) window.fbq('init', pid, ud);
+    else window.fbq('init', pid);
     window.fbq('track', 'PageView');
   } catch (e) {}
 }
