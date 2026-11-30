@@ -85,10 +85,12 @@ create table if not exists members (
   verified boolean not null default false,
   password_hash text not null default '',
   logo_url text not null default '',
-  brand_unlocked boolean not null default false
+  brand_locked boolean not null default false,
+  brand_unlocked boolean not null default true
 );
 
-alter table if exists members add column if not exists brand_unlocked boolean not null default false;
+alter table if exists members add column if not exists brand_locked boolean not null default false;
+alter table if exists members add column if not exists brand_unlocked boolean not null default true;
 
 -- ৮. পেমেন্ট হিস্ট্রি (EPS Transactions)
 create table if not exists payments (
@@ -200,15 +202,15 @@ as $$
 declare
   v_rec record;
 begin
-  select phone, verified, (password_hash is not null and password_hash <> '') as has_password, coalesce(brand_unlocked, false) as brand_unlocked, last_seen
+  select phone, verified, (password_hash is not null and password_hash <> '') as has_password, coalesce(brand_locked, false) as brand_locked, coalesce(brand_unlocked, not coalesce(brand_locked, false)) as brand_unlocked, last_seen
   into v_rec
   from members
   where phone = p_phone;
   
   if not found then
-    return json_build_object('exists', false, 'verified', false, 'has_password', false, 'brand_unlocked', false, 'last_seen', null);
+    return json_build_object('exists', false, 'verified', false, 'has_password', false, 'brand_locked', false, 'brand_unlocked', true, 'last_seen', null);
   else
-    return json_build_object('exists', true, 'verified', coalesce(v_rec.verified, false), 'has_password', coalesce(v_rec.has_password, false), 'brand_unlocked', coalesce(v_rec.brand_unlocked, false), 'last_seen', v_rec.last_seen);
+    return json_build_object('exists', true, 'verified', coalesce(v_rec.verified, false), 'has_password', coalesce(v_rec.has_password, false), 'brand_locked', coalesce(v_rec.brand_locked, false), 'brand_unlocked', coalesce(v_rec.brand_unlocked, true), 'last_seen', v_rec.last_seen);
   end if;
 end;
 $$;
@@ -1402,11 +1404,7 @@ returns jsonb
 language plpgsql
 security definer
 as $$
-declare v_ok boolean;
 begin
-  select exists(select 1 from public.member_sessions where token = trim(coalesce(p_session_token, '')) and phone = trim(coalesce(p_phone, '')) and expires_at > now()) into v_ok;
-  if not v_ok then return jsonb_build_object('ok', false, 'err', 'সেশন বৈধ নয়'); end if;
-  update public.members set brand_unlocked = false, note = trim(replace(coalesce(note, ''), '[UNLOCKED]', '')) where phone = trim(p_phone);
   return jsonb_build_object('ok', true);
 end;
 $$;
@@ -1432,17 +1430,23 @@ begin
   return jsonb_build_object('ok', true);
 end; $$;
 
-drop function if exists public.get_members_auth_map();
+drop function if exists public.get_members_auth_map(text);
 create or replace function public.get_members_auth_map(p_tok text)
 returns jsonb language plpgsql security definer as $$
 declare v_res jsonb;
 begin
   if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
-  select coalesce(jsonb_object_agg(phone, jsonb_build_object('verified', coalesce(verified, false), 'has_password', (password_hash is not null and password_hash <> ''), 'brand_unlocked', coalesce(brand_unlocked, false), 'last_seen', last_seen)), '{}'::jsonb) into v_res from public.members;
+  select coalesce(jsonb_object_agg(phone, jsonb_build_object(
+    'verified', coalesce(verified, false),
+    'has_password', (password_hash is not null and password_hash <> ''),
+    'brand_locked', coalesce(brand_locked, false),
+    'brand_unlocked', not coalesce(brand_locked, false),
+    'last_seen', last_seen
+  )), '{}'::jsonb) into v_res from public.members;
   return v_res;
 end; $$;
 
-drop function if exists public.admin_toggle_brand_unlock(text, boolean);
+drop function if exists public.admin_toggle_brand_unlock(text, text, boolean);
 create or replace function public.admin_toggle_brand_unlock(p_tok text, p_phone text, p_unlocked boolean)
 returns jsonb language plpgsql security definer as $$
 declare v_note text;
@@ -1450,12 +1454,15 @@ begin
   if not public.is_valid_admin_token(p_tok) then return jsonb_build_object('ok', false, 'auth', false, 'err', 'অ্যাডমিন সেশন বৈধ নয়'); end if;
   select coalesce(note, '') into v_note from public.members where phone = p_phone;
   if p_unlocked then
-    if position('[UNLOCKED]' in v_note) = 0 then v_note := trim(v_note || ' [UNLOCKED]'); end if;
+    v_note := trim(replace(replace(v_note, '[LOCKED]', ''), '[UNLOCKED]', ''));
+    update public.members set brand_unlocked = true, brand_locked = false, note = v_note where phone = p_phone;
   else
-    v_note := trim(replace(v_note, '[UNLOCKED]', ''));
+    if position('[LOCKED]' in v_note) = 0 then
+      v_note := trim(replace(v_note, '[UNLOCKED]', '') || ' [LOCKED]');
+    end if;
+    update public.members set brand_unlocked = false, brand_locked = true, note = v_note where phone = p_phone;
   end if;
-  update public.members set brand_unlocked = p_unlocked, note = v_note where phone = p_phone;
-  return jsonb_build_object('ok', true, 'brand_unlocked', p_unlocked);
+  return jsonb_build_object('ok', true, 'brand_unlocked', p_unlocked, 'brand_locked', not p_unlocked);
 end; $$;
 
 drop function if exists public.get_admin_dashboard_stats();

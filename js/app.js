@@ -928,8 +928,8 @@ function setupState() {
 }
 V.setup = function () {
   var s = setupState(), m = M(), biz = (S.c && S.c.biz) || [];
-  var isUnlocked = !!(m.brand_unlocked || (m.note && m.note.indexOf('[UNLOCKED]') > -1));
-  var isLocked = !!(m.brand && !isUnlocked);
+  var isLocked = !!(m.brand && (m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1)));
+  var isUnlocked = !isLocked;
   var SH = [['wide', (T('tfc8fd0be', 'চওড়া')), 'width:44px;height:18px'], ['square', (T('tbdd31078', 'চৌকো')), 'width:28px;height:28px'], ['tall', (T('t67bca444', 'লম্বা')), 'width:18px;height:36px']];
   var cols = s.colors.length ? '<div class="cols">' + s.colors.map(function (c, i) { return '<div><span style="background:' + esc(c) + '"></span><em>' + esc(c) + '</em>' + (!isLocked ? '<input type="color" value="' + esc(c) + '" oninput="setColor(' + i + ',this.value)">' : '') + '</div>'; }).join('') + '</div><p class="hint">' + (isLocked ? 'লোগো থেকে সংরক্ষিত ৩টি ব্র্যান্ড কালার' : T('tc35c4b67', 'রঙে চেপে বদলাতে পারবেন')) + '</p>' : '<p class="hint" style="margin-top:0">' + T('te19b54d7', 'লোগো দিলে রং নিজে থেকে বের হয়ে আসবে') + '</p>';
   var logoBoxHtml = isLocked
@@ -942,8 +942,8 @@ V.setup = function () {
         '<div style="display:flex;align-items:flex-start;gap:12px">' +
           '<div style="width:38px;height:38px;border-radius:50%;background:rgba(243,146,0,0.12);color:var(--or);display:grid;place-items:center;font-size:18px;flex:none;margin-top:2px">🔒</div>' +
           '<div style="flex:1">' +
-            '<b style="font-size:15px;color:var(--ink);display:block">ব্র্যান্ড প্রোফাইল লক করা আছে</b>' +
-            '<span style="font-size:13px;color:var(--mut);line-height:1.5;display:block;margin-top:3px">আপনার ব্র্যান্ডের নিরাপত্তা ও পলিসির স্বার্থে একবার সেটআপের পর তথ্য লক থাকে। কোনো তথ্য পরিবর্তন বা নতুন লোগো দিতে চাইলে অ্যাডমিনের সাথে যোগাযোগ করুন।</span>' +
+            '<b style="font-size:15px;color:var(--ink);display:block">লোগো ও ব্র্যান্ড পরিবর্তন বন্ধ আছে</b>' +
+            '<span style="font-size:13px;color:var(--mut);line-height:1.5;display:block;margin-top:3px">আপনার অ্যাকাউন্টে ব্র্যান্ড তথ্য ও লোগো পরিবর্তন অ্যাডমিন কর্তৃক বন্ধ রাখা হয়েছে। কোনো তথ্য পরিবর্তন বা নতুন লোগো দিতে চাইলে অ্যাডমিনের সাথে যোগাযোগ করুন।</span>' +
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">' +
@@ -952,13 +952,13 @@ V.setup = function () {
         '</div>' +
       '</div>';
 
-  return wtop((T('tec0a11b4', 'ব্র্যান্ড সেটআপ'))) + '<div class="wmain">' + lback((T('tb2052257', 'ফিরে যান'))) + head((T('t18968120', 'আপনার *ব্র্যান্ড* সেটআপ', 'span')), (isLocked ? 'নিরাপত্তার স্বার্থে ব্র্যান্ড তথ্য লক করা আছে। পরিবর্তনের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।' : T('td0c3b535', 'শুধু একবার। এরপর প্রতিটা কমান্ডে এগুলো নিজে থেকেই বসে যাবে।'))) +
+  return wtop((T('tec0a11b4', 'ব্র্যান্ড সেটআপ'))) + '<div class="wmain">' + lback((T('tb2052257', 'ফিরে যান'))) + head((T('t18968120', 'আপনার *ব্র্যান্ড* সেটআপ', 'span')), (isLocked ? 'অ্যাকাউন্টে লোগো ও তথ্য পরিবর্তন বন্ধ রাখা হয়েছে।' : (m.brand ? 'লোগো, রং বা ব্র্যান্ড তথ্য প্রয়োজনমতো আপডেট করে সেভ করুন।' : T('td0c3b535', 'শুধু একবার। এরপর প্রতিটা কমান্ডে এগুলো নিজে থেকেই বসে যাবে।')))) +
     '<div class="setgrid" style="margin-top:22px"><div class="card"><h3>' + T('tcc9293bb', 'লোগো') + '</h3><div style="height:12px"></div>' + logoBoxHtml +
     '<div class="fl"><label><span>' + T('t79ee0900', 'লোগোর আকার') + '</span></label><div class="shapes">' +
     SH.map(function (x) { return '<div class="shp' + (s.shape === x[0] ? ' on' : '') + '" ' + (isLocked ? 'style="cursor:not-allowed;opacity:0.8"' : 'onclick="setShape(\'' + x[0] + '\')"') + '><i style="' + x[2] + '"></i>' + x[1] + '</div>'; }).join('') + '</div></div>' +
     '<div class="fl"><label><span>' + T('t97b81d98', 'ব্র্যান্ডের রং') + '</span>' + (s.colors.length ? ('<small>' + T('tef9bf36a', 'লোগো থেকে') + '</small>') : '') + '</label>' + cols + '</div></div>' +
     '<div class="card"><h3>' + T('t149ae164', 'ব্র্যান্ডের তথ্য') + '</h3>' +
-    '<div class="fl"><label><span>' + T('t580a7bdc', 'ব্র্যান্ডের নাম') + '</span><small>' + (isLocked ? '🔒 লকড' : T('td6835426', 'পরে বদলানো যাবে না')) + '</small></label><input class="in" id="sname" value="' + esc(s.name) + '" ' + (isLocked ? 'disabled style="cursor:not-allowed;background:var(--card2)"' : '') + ' oninput="S.setup.name=this.value" placeholder="' + T('tb64ace7b', 'যেমন: পল্লী বাজার') + '"></div>' +
+    '<div class="fl"><label><span>' + T('t580a7bdc', 'ব্র্যান্ডের নাম') + '</span><small>' + (isLocked ? '🔒 লকড' : '') + '</small></label><input class="in" id="sname" value="' + esc(s.name) + '" ' + (isLocked ? 'disabled style="cursor:not-allowed;background:var(--card2)"' : '') + ' oninput="S.setup.name=this.value" placeholder="' + T('tb64ace7b', 'যেমন: পল্লী বাজার') + '"></div>' +
     '<div class="fl"><label><span>' + T('t95505337', 'ট্যাগলাইন') + '<em>' + T('t34544152', 'ঐচ্ছিক') + '</em></span></label><input class="in" id="stag" value="' + esc(s.tag) + '" ' + (isLocked ? 'disabled style="cursor:not-allowed;background:var(--card2)"' : 'oninput="S.setup.tag=this.value"') + ' placeholder="' + T('t238cd1bb', 'যেমন: খাঁটি গাওয়া ঘি আর অর্গানিক খাবার') + '"></div>' +
     '<div class="fl"><label><span>' + T('td62d06b4', 'ব্যবসার ধরন') + '</span></label><div class="sel"><select class="in" id="sbiz" ' + (isLocked ? 'disabled style="cursor:not-allowed;background:var(--card2)"' : 'onchange="S.setup.biz=this.value"') + '><option value="">' + T('t00685af0', 'বেছে নিন') + '</option>' +
     biz.map(function (b) { return '<option' + (b === s.biz ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></div></div>' +
@@ -1049,11 +1049,11 @@ function readLogo(file) {
 }
 function doSetup() {
   var s = setupState(), m = M();
-  var isUnlocked = !!(m.brand_unlocked || (m.note && m.note.indexOf('[UNLOCKED]') > -1));
-  if (m.brand && !isUnlocked) {
-    return toast('ব্র্যান্ড তথ্য লক করা আছে। পরিবর্তনের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।', 1);
+  var isLocked = !!(m.brand && (m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1)));
+  if (isLocked) {
+    return toast('আপনার অ্যাকাউন্টে লোগো ও ব্র্যান্ড পরিবর্তন বন্ধ আছে। পরিবর্তনের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।', 1);
   }
-  var n = (m.brand && !isUnlocked ? m.brand : ($('sname') ? $('sname').value : '')).trim();
+  var n = ($('sname') ? $('sname').value : (m.brand || '')).trim();
   s.tag = $('stag') ? $('stag').value.trim() : '';
   s.biz = $('sbiz') ? $('sbiz').value : '';
   if (!n) return toast((T('t7adc25a0', 'ব্র্যান্ডের নাম দিন')), 1);
@@ -1063,10 +1063,6 @@ function doSetup() {
   api('brand', { phone: S.phone, brand: n, tagline: s.tag, biz: s.biz, c1: s.colors[0], c2: s.colors[1], c3: s.colors[2], shape: s.shape, logo: s.logo || '' }).then(function (r) {
     busy(0); if (!r.ok) return toast(r.err, 1);
     var first = !m.brand; if (s.logo) LS.set('eds_logo', s.logo); setMember(r.member); S.setup = null;
-    if (isUnlocked) {
-      rpc('lock_member_brand', { p_phone: S.phone, p_session_token: S.tok || '' }).catch(function () {});
-      if (S.member) S.member.brand_unlocked = false;
-    }
     go('home'); if (first) firstTime(); else toast((T('t2fdc2806', 'ব্র্যান্ড সেভ হয়েছে ✓')));
   }).catch(function (e) { busy(0); toast(errMsg(e), 1); });
 }
@@ -1101,8 +1097,9 @@ V.acct = function () {
   if (!S.phone) return topm() + '<div class="main">' + head((T('tfaa77e7f', 'অ্যাকাউন্ট')), (T('td8f488d7', 'লগইন করলে এখানে আপনার ব্র্যান্ড, মেম্বারশিপ আর পেমেন্ট দেখা যাবে।'))) + ('<div style="max-width:420px;margin-top:22px"><a class="btn" data-go="login">' + T('t704040d2', 'লগইন করুন')) + I.arr + '</a></div>' +
     (P.length ? ('<div class="card" style="max-width:420px;margin-top:20px"><h3>' + T('t05e84ffe', 'পলিসি') + '</h3><div class="links" style="margin-top:4px">') + P.map(function (p) { return '<a onclick="openPolicy(\'' + esc(p.key) + '\')">' + esc(p.title) + '</a>'; }).join('') + '</div></div>' : '') + '</div>' + tabs2('acct');
   var st = m.paid ? ('<b class="ok" style="font-weight:400">' + T('tb90a540c', 'চালু') + '</b>') : m.expired ? ('<b style="font-weight:400;color:#F0606A">' + T('t91e4d553', 'মেয়াদ শেষ') + '</b>') : '<b style="font-weight:400;color:var(--or)">' + (S.payPending ? (T('t56a5f99c', 'পেমেন্ট যাচাই হচ্ছে')) : (T('te23c569d', 'নেওয়া হয়নি'))) + '</b>';
-  var isUnlocked = !!(m.brand_unlocked || (m.note && m.note.indexOf('[UNLOCKED]') > -1));
-  var brand = m.brand ? ('<div class="card"><h3>' + T('tc471512c', 'ব্র্যান্ড') + ' ') + (m.paid ? ('<a data-go="setup">' + (isUnlocked ? 'এডিট করুন 🔓' : 'দেখুন 🔒') + '</a>') : '') + '</h3><div style="display:flex;gap:12px;align-items:center;margin:14px 0 4px">' + logoBox().replace('class="blogo"', 'class="blogo" style="width:52px;height:52px"') + '<div><div style="font-size:17px;font-weight:700">' + esc(m.brand) + '</div><div style="font-size:13.5px;color:var(--mut)">' + esc(m.biz || '') + ' · ' + esc(S.phone) + '</div></div></div><div class="sw" style="margin-top:12px">' + [m.c1, m.c2, m.c3].map(function (c) { return '<div><span style="background:' + esc(c || '#2F2F37') + ';height:22px"></span></div>'; }).join('') + '</div></div>'
+  var isLocked = !!(m.brand && (m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1)));
+  var isUnlocked = !isLocked;
+  var brand = m.brand ? ('<div class="card"><h3>' + T('tc471512c', 'ব্র্যান্ড') + ' ') + (m.paid ? ('<a data-go="setup">' + (isUnlocked ? 'এডিট করুন ✏️' : 'দেখুন 🔒') + '</a>') : '') + '</h3><div style="display:flex;gap:12px;align-items:center;margin:14px 0 4px">' + logoBox().replace('class="blogo"', 'class="blogo" style="width:52px;height:52px"') + '<div><div style="font-size:17px;font-weight:700">' + esc(m.brand) + '</div><div style="font-size:13.5px;color:var(--mut)">' + esc(m.biz || '') + ' · ' + esc(S.phone) + '</div></div></div><div class="sw" style="margin-top:12px">' + [m.c1, m.c2, m.c3].map(function (c) { return '<div><span style="background:' + esc(c || '#2F2F37') + ';height:22px"></span></div>'; }).join('') + '</div></div>'
     : ('<div class="card"><h3>' + T('tc471512c', 'ব্র্যান্ড') + '</h3><p style="color:var(--mut);font-size:14px;margin-top:8px">' + T('t30850dcc', 'মেম্বারশিপ চালু হলে ব্র্যান্ড সেটআপ করবেন।') + '</p><div style="font-size:14px;color:var(--ink2);margin-top:8px">') + esc(S.phone) + '</div></div>';
   var mem = ('<div class="card"><h3>' + T('tea80659b', 'মেম্বারশিপ') + '</h3><div class="kv" style="margin-top:8px"><div><span>' + T('tc9dfad7d', 'অবস্থা') + '</span>') + st + '</div>' + (m.expiry ? ('<div><span>' + T('t0b41b6d2', 'মেয়াদ') + '</span>') + fmtDate(m.expiry) + '</div>' : '') + (m.paid ? ('<div><span>' + T('t9e6f5013', 'বাকি') + '</span>') + BN(m.daysLeft) + (' ' + T('t79af515e', 'দিন') + '</div>') : '') + '</div>' +
     (m.paid ? ('<a class="btn sec" data-go="member" style="height:46px;font-size:15px;margin-top:16px">' + T('td42fb54e', 'মেয়াদ বাড়ান') + '</a>') : '<a class="btn" data-go="member" style="height:46px;font-size:15px;margin-top:16px">' + (S.payPending ? (T('tf3cd0bbd', 'পেমেন্টের অবস্থা দেখুন')) : (T('t925d8832', 'মেম্বারশিপ নিন · ৳')) + BN(price()) + (T('t95c37f70', '/বছর'))) + '</a>') + '</div>';

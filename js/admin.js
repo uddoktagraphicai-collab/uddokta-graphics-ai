@@ -524,7 +524,10 @@ document.addEventListener('click', function (e) {
   nav(a.getAttribute('data-go'), a.getAttribute('data-arg') || '');
 });
 function routeAdmin(p, arg) {
-  if (location.protocol === 'file:') return '#' + (p || 'dash') + (arg ? '/' + encodeURIComponent(arg) : '');
+  if (location.protocol === 'file:' || location.port === '5500' || location.pathname.indexOf('.html') > -1) {
+    var base = location.pathname.indexOf('admin.html') > -1 ? location.pathname : '/admin.html';
+    return base + '#' + (p || 'dash') + (arg ? '/' + encodeURIComponent(arg) : '');
+  }
   var b = '/admin';
   return b + '/' + (p || 'dash') + (arg ? '/' + encodeURIComponent(arg) : '');
 }
@@ -1400,8 +1403,9 @@ P.member = function (ph) {
     m.verified = (authInfo.verified != null) ? authInfo.verified : false;
     m.hasPassword = (authInfo.has_password != null) ? authInfo.has_password : false;
     if (authInfo.last_seen) m.last = authInfo.last_seen;
-    var isUnlocked = !!(authInfo.brand_unlocked || m.brand_unlocked || (m.note && m.note.indexOf('[UNLOCKED]') > -1));
-    m.brand_unlocked = isUnlocked;
+    var isLocked = !!(authInfo.brand_locked || m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1));
+    m.brand_locked = isLocked;
+    m.brand_unlocked = !isLocked;
     m._origStatus = m.status;
     A.edit = m; var pays = (rs[1].list || []).filter(function (p) { return p.phone === ph; });
     var shapes = { wide: 'চওড়া', square: 'চৌকো', tall: 'লম্বা' };
@@ -1480,9 +1484,9 @@ P.member = function (ph) {
       '<div class="fl"><label><span>ব্র্যান্ডের রং</span></label><div class="sw3">' + [m.c1, m.c2, m.c3].map(function (c) { return '<div><span style="background:' + esc(c || '#2F2F37') + '"></span><em>' + esc(c || '—') + '</em></div>'; }).join('') + '</div></div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">' +
         '<div>' +
-          (m.brand ? (m.brand_unlocked ? '<span class="st o" style="font-size:12.5px;padding:3px 8px">🔓 এডিট আনলক করা (কাস্টমার অ্যাপে এডিট করতে পারবে)</span>' : '<span class="st g" style="font-size:12.5px;padding:3px 8px">🔒 ব্র্যান্ড লক করা (কাস্টমার বদলাতে পারবে না)</span>') : '<span class="st m" style="font-size:12.5px;padding:3px 8px">সেটআপ হয়নি</span>') +
+          (m.brand ? (m.brand_locked ? '<span class="st r" style="font-size:12.5px;padding:3px 8px">🔒 লোগো পরিবর্তন বন্ধ / লকড (কাস্টমার বদলাতে পারবে না)</span>' : '<span class="st g" style="font-size:12.5px;padding:3px 8px">🔓 লোগো পরিবর্তন চালু (ডিফল্ট)</span>') : '<span class="st m" style="font-size:12.5px;padding:3px 8px">সেটআপ হয়নি</span>') +
         '</div>' +
-        (m.brand ? '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 12px" onclick="adminToggleBrandUnlock(\'' + esc(m.phone) + '\',' + (!m.brand_unlocked) + ')">' + (m.brand_unlocked ? 'পুনরায় লক করুন' : 'কাস্টমারকে এডিট করার অনুমতি দিন (আনলক)') + '</a>' : '') +
+        (m.brand ? '<a class="btn sm ' + (m.brand_locked ? 'sec' : 'red') + '" style="height:32px;font-size:12.5px;padding:0 12px;' + (m.brand_locked ? 'background:#10b981;border-color:#10b981;color:#fff' : '') + '" onclick="adminToggleBrandLock(\'' + esc(m.phone) + '\',' + (!m.brand_locked) + ')">' + (m.brand_locked ? 'লক খুলে দিন (পুনরায় চালু করুন)' : 'লোগো পরিবর্তন বন্ধ করুন (লক)') + '</a>' : '') +
       '</div></div>' +
       savebar('saveMember()', '<a class="btn sm red" onclick="delMember(\'' + esc(m.phone) + '\')">মেম্বার মুছে ফেলুন</a>') + '</div><div><div class="pn"><h3>ব্যবহার</h3><ul class="ls"><li>মোট কাস্টমাইজড কমান্ড<b>' + BN(m.made || 0) + '</b></li><li>শেষ ব্যবহার<b>' + dt(m.last) + '</b></li><li>বাকি দিন<b>' + (m.paid ? ('<span style="color:' + (m.daysLeft <= 15 ? 'var(--or)' : 'var(--ok)') + '">' + BN(m.daysLeft) + ' দিন</span>') : (m.expired ? '<span style="color:#F0606A">মেয়াদ শেষ</span>' : (m.status === 'বন্ধ' ? '<span style="color:var(--mut)">অ্যাকাউন্ট বন্ধ</span>' : '<span style="color:var(--mut)">আনপেইড</span>'))) + '</b></li></ul></div>' +
       '<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>তৈরি করা ডিজাইন হিস্ট্রি</h3><small id="amhist-count" style="color:var(--mut)"></small></div><div id="amhist-list" style="margin-top:12px"><div class="empty">হিস্ট্রি লোড হচ্ছে…</div></div></div>' +
@@ -1564,12 +1568,11 @@ function extend(n) {
 }
 function saveMember() {
   var m = A.edit;
-  var isUnlocked = !!(m.brand_unlocked || (m.note && m.note.indexOf('[UNLOCKED]') > -1));
+  var isLocked = !!(m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1));
   var noteVal = $('mn') ? $('mn').value.trim() : '';
-  if (isUnlocked && noteVal.indexOf('[UNLOCKED]') < 0) {
-    noteVal = (noteVal ? noteVal + ' ' : '') + '[UNLOCKED]';
-  } else if (!isUnlocked) {
-    noteVal = noteVal.replace(/\[UNLOCKED\]/g, '').trim();
+  noteVal = noteVal.replace(/\[UNLOCKED\]/g, '').replace(/\[LOCKED\]/g, '').trim();
+  if (isLocked) {
+    noteVal = (noteVal ? noteVal + ' ' : '') + '[LOCKED]';
   }
   var newStatus = $('ms').value;
   var newExpiry = $('me').value;
@@ -1665,30 +1668,27 @@ function adminToggleVerify(ph, isV) {
     toast('আপডেট করা যায়নি: ' + (e.message || e), 1);
   });
 }
-function adminToggleBrandUnlock(ph, unlock) {
+function adminToggleBrandLock(ph, lock) {
+  var unlock = !lock;
   busy(1);
   rpc('admin_toggle_brand_unlock', { p_tok: A.tok, p_phone: ph, p_unlocked: unlock }).then(function (res) {
     if (res && res.error) throw new Error(res.error.message || res.error);
     var curNote = (A.edit && A.edit.phone === ph && A.edit.note) || '';
-    var newNote = curNote;
-    if (unlock) {
-      if (newNote.indexOf('[UNLOCKED]') < 0) newNote = (newNote ? newNote + ' ' : '') + '[UNLOCKED]';
-    } else {
-      newNote = newNote.replace(/\[UNLOCKED\]/g, '').trim();
+    var newNote = curNote.replace(/\[UNLOCKED\]/g, '').replace(/\[LOCKED\]/g, '').trim();
+    if (lock) {
+      newNote = (newNote ? newNote + ' ' : '') + '[LOCKED]';
     }
-    return call('a_member', { phone: ph, set: { brand_unlocked: unlock, note: newNote } }, unlock ? 'ব্র্যান্ড এডিট আনলক করা হয়েছে ✓ কাস্টমার এখন অ্যাপে লোগো ও তথ্য বদলাতে পারবে' : 'ব্র্যান্ড লক করা হয়েছে ✓');
+    return call('a_member', { phone: ph, set: { brand_locked: lock, brand_unlocked: unlock, note: newNote } }, lock ? 'লোগো পরিবর্তন বন্ধ (লক) করা হয়েছে ✓' : 'লোগো পরিবর্তন চালু (আনলক) করা হয়েছে ✓ কাস্টমার এখন লোগো বদলাতে পারবে');
   }).then(function () {
     busy(0);
     render('member', ph);
   }).catch(function () {
     var curNote = (A.edit && A.edit.phone === ph && A.edit.note) || '';
-    var newNote = curNote;
-    if (unlock) {
-      if (newNote.indexOf('[UNLOCKED]') < 0) newNote = (newNote ? newNote + ' ' : '') + '[UNLOCKED]';
-    } else {
-      newNote = newNote.replace(/\[UNLOCKED\]/g, '').trim();
+    var newNote = curNote.replace(/\[UNLOCKED\]/g, '').replace(/\[LOCKED\]/g, '').trim();
+    if (lock) {
+      newNote = (newNote ? newNote + ' ' : '') + '[LOCKED]';
     }
-    call('a_member', { phone: ph, set: { note: newNote } }, unlock ? 'ব্র্যান্ড এডিট আনলক করা হয়েছে ✓ কাস্টমার এখন অ্যাপে লোগো ও তথ্য বদলাতে পারবে' : 'ব্র্যান্ড লক করা হয়েছে ✓').then(function () {
+    call('a_member', { phone: ph, set: { brand_locked: lock, brand_unlocked: unlock, note: newNote } }, lock ? 'লোগো পরিবর্তন বন্ধ (লক) করা হয়েছে ✓' : 'লোগো পরিবর্তন চালু (আনলক) করা হয়েছে ✓').then(function () {
       busy(0);
       render('member', ph);
     }).catch(function (err) {
@@ -1696,6 +1696,9 @@ function adminToggleBrandUnlock(ph, unlock) {
       toast('ব্যর্থ হয়েছে: ' + (err.message || err), 1);
     });
   });
+}
+function adminToggleBrandUnlock(ph, unlock) {
+  adminToggleBrandLock(ph, !unlock);
 }
 function adminUploadMemberLogo(inp, ph) {
   var file = inp.files && inp.files[0];

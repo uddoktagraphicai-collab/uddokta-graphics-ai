@@ -420,7 +420,8 @@ function formatPubMember(m: any) {
     left: 0,
     verified: Boolean(m.verified),
     hasPassword: Boolean(m.password_hash),
-    brand_unlocked: Boolean(m.brand_unlocked)
+    brand_locked: Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]'))),
+    brand_unlocked: !Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]')))
   };
 }
 
@@ -439,7 +440,8 @@ function formatAdminMember(m: any) {
     note: m.note || '',
     verified: Boolean(m.verified),
     hasPassword: Boolean(m.password_hash),
-    brand_unlocked: Boolean(m.brand_unlocked)
+    brand_locked: pub.brand_locked,
+    brand_unlocked: pub.brand_unlocked
   };
 }
 
@@ -1044,12 +1046,13 @@ Deno.serve(async (req: Request) => {
       const pub = formatPubMember(member);
       if (!pub.paid) return json({ ok: false, err: 'আগে মেম্বারশিপ চালু করুন' });
 
-      // ব্র্যান্ড লক চেক (যদি পূর্বে ব্র্যান্ড সেট করা থাকে এবং অ্যাডমিন আনলক না করে থাকে)
-      if (member.brand && !member.brand_unlocked) {
-        return json({ ok: false, err: 'আপনার ব্র্যান্ড তথ্য ইতোমধ্যে লক করা আছে। পরিবর্তনের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।' });
+      // ব্র্যান্ড লক চেক (শুধুমাত্র যদি অ্যাডমিন কর্তৃক স্পেসিফিকভাবে লক করা থাকে)
+      const isBrandLocked = Boolean(member.brand_locked || (member.note && member.note.includes('[LOCKED]')));
+      if (member.brand && isBrandLocked) {
+        return json({ ok: false, err: 'আপনার ব্র্যান্ড তথ্য ও লোগো পরিবর্তন লক করা আছে। পরিবর্তনের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।' });
       }
 
-      const name = (member.brand && !member.brand_unlocked ? member.brand : String(q.brand || member.brand || '')).trim().slice(0, 40);
+      const name = String(q.brand || member.brand || '').trim().slice(0, 40);
       if (!name) return json({ ok: false, err: 'ব্র্যান্ডের নাম দিন' });
 
       const hex = (c: any) => {
@@ -1119,7 +1122,8 @@ Deno.serve(async (req: Request) => {
         c3: hex(q.c3),
         shape: ['wide', 'square', 'tall'].includes(q.shape) ? q.shape : 'square',
         logo_url: logoUrl,
-        brand_unlocked: false
+        brand_locked: isBrandLocked,
+        brand_unlocked: !isBrandLocked
       };
 
       const { data: updatedMem, error: upErr } = await supabase
@@ -1736,7 +1740,13 @@ Deno.serve(async (req: Request) => {
         if (s.shape !== undefined) updatePayload.shape = shapeMap[String(s.shape).trim()] || 'square';
         if (s.logo_url !== undefined) updatePayload.logo_url = String(s.logo_url).trim();
         if (s.verified !== undefined) updatePayload.verified = Boolean(s.verified);
-        if (s.brand_unlocked !== undefined) updatePayload.brand_unlocked = Boolean(s.brand_unlocked);
+        if (s.brand_locked !== undefined) {
+          updatePayload.brand_locked = Boolean(s.brand_locked);
+          updatePayload.brand_unlocked = !Boolean(s.brand_locked);
+        } else if (s.brand_unlocked !== undefined) {
+          updatePayload.brand_unlocked = Boolean(s.brand_unlocked);
+          updatePayload.brand_locked = !Boolean(s.brand_unlocked);
+        }
 
         const { error } = await supabase.from('members').update(updatePayload).eq('phone', mPhone);
         if (error) return json({ ok: false, err: error.message });
@@ -1760,10 +1770,10 @@ Deno.serve(async (req: Request) => {
         const mPhone = normPhone(q.phone);
         if (!mPhone) return json({ ok: false, err: 'সঠিক মোবাইল নম্বর দিন' });
         const unlock = Boolean(q.unlocked);
-        const { error } = await supabase.from('members').update({ brand_unlocked: unlock }).eq('phone', mPhone);
+        const { error } = await supabase.from('members').update({ brand_unlocked: unlock, brand_locked: !unlock }).eq('phone', mPhone);
         if (error) return json({ ok: false, err: error.message });
-        await logActivity(supabase, unlock ? 'ব্র্যান্ড এডিট আনলক করা হয়েছে' : 'ব্র্যান্ড এডিট লক করা হয়েছে', `ফোন: ${mPhone}`);
-        return json({ ok: true, brand_unlocked: unlock });
+        await logActivity(supabase, unlock ? 'লোগো ও ব্র্যান্ড পরিবর্তন চালু (আনলক) করা হয়েছে' : 'লোগো ও ব্র্যান্ড পরিবর্তন বন্ধ (লক) করা হয়েছে', `ফোন: ${mPhone}`);
+        return json({ ok: true, brand_unlocked: unlock, brand_locked: !unlock });
       }
 
       if (action === 'a_member_history') {
