@@ -1,4 +1,4 @@
-﻿// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
+// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও ইউটিলিটি ---
 var API_URL = 'https://jfrpvijkfcsfewtljnah.supabase.co/functions/v1/api';
 var DEFAULT_LOGO = 'images/logo-icon.png';
@@ -4175,7 +4175,7 @@ P.settings = function () {
       var bg = ok ? '#f0fdf4' : '#f7f7f8';
       var bd = ok ? '#bbf7d0' : 'var(--line)';
       var cl = ok ? '#166534' : 'var(--ink2)';
-      return '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;border:1px solid ' + bd + ';background:' + bg + ';color:' + cl + ';font-size:13.5px;margin-bottom:10px">' + icon + '<div>' + txt + '</div></div>';
+      return '<div class="st-pill" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;border:1px solid ' + bd + ';background:' + bg + ';color:' + cl + ';font-size:13.5px;margin-bottom:10px"><span style="width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex:none">' + icon + '</span><div>' + txt + '</div></div>';
     };
 
     return ah('সেটিংস', '') +
