@@ -1382,3 +1382,8 @@ select.in{padding:0 12px;cursor:pointer}
 /* --- সব .ghost, টেবিল .ed ও কুইক বাটনের স্ট্যান্ডার্ড স্টাইল (Admin) --- */
 .ghost,.tbl a.ed,.dash-qbtn:not(.primary):not(.wa){background:#ffffff;color:var(--ink);border:1px solid #d5d7dc;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.03);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
 .ghost:hover,.tbl a.ed:hover,.dash-qbtn:not(.primary):not(.wa):hover{border-color:var(--or);color:var(--or);background:#fff5f5}
+
+/* --- সব .btn.sec সেকেন্ডারি বাটনের স্ট্যান্ডার্ড স্টাইল (Admin) --- */
+.btn.sec{background:#ffffff !important;color:var(--ink) !important;border:1px solid #d5d7dc !important;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s,color .15s,background .15s,transform .12s}
+.btn.sec:hover{border-color:var(--or) !important;color:var(--or) !important;background:#fff5f5 !important}
+.btn.sec:active{transform:scale(.98)}
