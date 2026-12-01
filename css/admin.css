@@ -902,12 +902,12 @@ a, [data-go], [onclick], button, .btn, label[for], .chip, .chips2 .chip, .bulk a
 .dash-qbtn.primary {
   background: var(--or);
   border-color: var(--or);
-  color: #111;
+  color: #ffffff !important;
 }
 .dash-qbtn.primary:hover {
-  background: #ff9d00;
-  border-color: #ff9d00;
-  color: #000;
+  background: #be1e2d;
+  border-color: #be1e2d;
+  color: #ffffff !important;
 }
 .dash-qbtn.wa {
   border-color: rgba(37,211,102,.3);
@@ -932,8 +932,9 @@ a, [data-go], [onclick], button, .btn, label[for], .chip, .chips2 .chip, .bulk a
   gap: 12px;
   padding: 10px 16px;
   margin-bottom: 20px;
-  background: rgba(255,255,255,.02);
-  border: 1px solid var(--line);
+  background: #ffffff;
+  border: 1px solid #dfe1e5;
+  box-shadow: 0 1px 2px rgba(0,0,0,.03);
   border-radius: 10px;
 }
 .gw-item {
