@@ -1,4 +1,4 @@
-// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
+﻿// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও ইউটিলিটি ---
 var API_URL = 'https://jfrpvijkfcsfewtljnah.supabase.co/functions/v1/api';
 var DEFAULT_LOGO = 'images/logo-icon.png';
@@ -839,7 +839,7 @@ P.dash = function () {
 
     var bottomHtml = isSup ? ('<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>') : ('<div style="margin-top:20px">' + topStylesHtml + '</div>');
 
-    return ah('ড্যাশবোর্ড', 'আজকের লাইভ অবস্থা ও সার্বিক মনিটরিং') +
+    return ah('ড্যাশবোর্ড', '') +
       quickBar +
       gwStrip +
       (d.pending && isSup ? '<div class="lock" data-go="payments" style="cursor:pointer;margin-bottom:20px">' + I.pay + '<div style="flex:1"><b style="color:var(--ink)">' + BN(d.pending) + 'টা পেমেন্ট যাচাইয়ের অপেক্ষায়</b> · TrxID মিলিয়ে অ্যাপ্রুভ বা EPS চেক করুন</div><span class="ghost">দেখুন</span></div>' : '') +
@@ -1188,7 +1188,7 @@ P.members = function () {
     var acts = '<a class="btn sm sec" onclick="exportMembers(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
       '<a class="btn sm sec" onclick="exportMembers(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
       '<a class="btn sm" onclick="addMember()">' + I.plus + 'মেম্বার যোগ</a>';
-    return ah('মেম্বার', 'সব কাস্টমার, তাদের মেম্বারশিপ আর ব্যবহার', acts) + '<div id="mlist"></div>';
+    return ah('মেম্বার', '', acts) + '<div id="mlist"></div>';
   });
 };
 AF.members = function () { drawMembers(); };
@@ -1796,7 +1796,7 @@ P.payments = function () {
       '<a class="btn sm sec" data-go="withdraws">' + I.wallet + 'উইথড্র ও ব্যালেন্স</a>' +
       '<a class="btn sm sec" onclick="exportPayments(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
       '<a class="btn sm sec" onclick="exportPayments(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>';
-    return ah('পেমেন্ট', 'EPS দিয়ে অটোমেটিক পেমেন্ট ও ম্যানুয়াল পেমেন্ট ব্যবস্থাপনা। পেমেন্ট সফল হলে মেম্বারশিপ নিজে থেকেই চালু হয়।', acts) + '<div id="plist"></div>';
+    return ah('পেমেন্ট', 'অটোমেটিক ও ম্যানুয়াল পেমেন্ট', acts) + '<div id="plist"></div>';
   });
 };
 AF.payments = function () { drawPays(); };
@@ -1988,7 +1988,7 @@ P.withdraws = function () {
       '<a class="btn sm sec" onclick="exportWithdrawals(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
       '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'নতুন উইথড্র</a>';
 
-    return ah('উইথড্র ও ব্যালেন্স', 'EPS গেটওয়ে সেটেলমেন্ট ও টাকা উত্তোলনের হিসাব', acts) +
+    return ah('উইথড্র ও ব্যালেন্স', '', acts) +
       kpis + '<div id="wlist"></div>';
   });
 };
@@ -2152,7 +2152,7 @@ function exportWithdrawals(type) {
 A.sf = 'all';
 P.styles = function () {
   return load(['styles', 'fields', 'cats'], true).then(function () {
-    return ah('স্টাইল ও ঘর', 'প্রতিটা স্টাইলের ছবি, ঘর, সাইজ, ফন্ট আর স্টাইল কমান্ড', '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a>') + '<div id="slist"></div>';
+    return ah('স্টাইল ও ঘর', '', '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a>') + '<div id="slist"></div>';
   });
 };
 AF.styles = function () { drawStyles(); };
@@ -2468,7 +2468,7 @@ P.base = function () {
   return load(['settings', 'styles', 'fields', 'biz'], true).then(function () {
     var base = kv('settings').base_command || '';
     A.edit = { base: base, sid: (A.data.styles[0] || {}).id, brand: 0 };
-    return ah('বেস কমান্ড', 'সব স্টাইলের জন্য একটাই মূল কমান্ড। {{ }} জায়গাগুলো কমান্ড বানানোর সময় নিজে থেকে পূরণ হয়।') +
+    return ah('বেস কমান্ড', 'সব স্টাইলের মূল কমান্ড ({{ }} ডায়নামিক)') +
       '<div class="ewrap wide"><div><div class="pn"><h3>জায়গাগুলো <span class="h3s">চাপলে কার্সরের জায়গায় বসবে</span></h3><div class="phs">' + PLACE.map(function (p) { return '<a onclick="insPh(\'' + p + '\')">{{' + p + '}}</a>'; }).join('') + '</div>' +
       '<textarea class="tx mono" id="btx" style="min-height:560px" oninput="A.edit.base=this.value;setDirty()">' + esc(base) + '</textarea><div class="hint2" id="bcount">' + BN(base.length) + ' অক্ষর</div></div>' + savebar('saveBase()') + '</div>' +
       '<div><div class="prevp"><div class="pn"><h3>কমান্ড টেস্ট</h3><div class="fl" style="margin-top:0"><label><span>স্টাইল</span></label><div class="sel"><select class="in" onchange="A.edit.sid=this.value">' + opt(A.data.styles.map(function (s) { return [s.id, s.name]; }), A.edit.sid) + '</select></div></div>' +
@@ -3073,7 +3073,7 @@ function drawLandingUi() {
   }).join('') + '</div>';
 
   var contentHtml = getLandingTabHtml(tab, cfg);
-  return ah('ল্যান্ডিং পেজ কন্ট্রোল (CMS)', 'নতুন লাল-থিম ল্যান্ডিং পেজের প্রতিটা সেকশনের লেখা, ছবি, ভিডিও ID ও লিংক এখান থেকে কন্ট্রোল করুন।', '<a class="btn sm sec" href="/?preview=1" target="_blank">' + I.eye + 'লাইভ সাইট দেখুন ↗</a>') +
+  return ah('ল্যান্ডিং পেজ কন্ট্রোল', '', '<a class="btn sm sec" href="/?preview=1" target="_blank">' + I.eye + 'লাইভ সাইট দেখুন ↗</a>') +
     tabsHtml + '<div class="pn" id="landing-body">' + contentHtml + '</div>' + savebar('saveLandingConfig()');
 }
 
@@ -3592,7 +3592,7 @@ P.texts = function () {
     var pages = [];
     TEXTS.forEach(function (x) { if (!DEAD_TEXT_KEYS[x.k] && pages.indexOf(x.page) < 0) pages.push(x.page); });
     if (!A.tp || pages.indexOf(A.tp) < 0) A.tp = pages[0] || '';
-    return ah('অ্যাপের সব লেখা', 'ইউজার অ্যাপের মূল হেডলাইন, বাটন ও মেসেজ সহজেই বদলান—সেভ করলেই অ্যাপে সাথে সাথে আপডেট হবে।', '<a class="btn sm sec" href="/app" target="_blank">' + I.eye + 'অ্যাপ দেখুন ↗</a>') +
+    return ah('অ্যাপের সব লেখা', '', '<a class="btn sm sec" href="/app" target="_blank">' + I.eye + 'অ্যাপ দেখুন ↗</a>') +
       '<div class="tx-topbar">' +
         '<div class="tx-modes">' +
           '<button type="button" class="tx-mbtn' + (A.tmode === 'easy' ? ' on' : '') + '" id="txm-easy" onclick="setTextMode(\'easy\')">সহজ কন্ট্রোল (মূল লেখা)</button>' +
@@ -3761,7 +3761,7 @@ var CONTACT = [['guide_title', 'গাইড পেজের হেডলাই�
 P.contact = function () {
   return load(['contact'], true).then(function () {
     A.edit = { v: kv('contact') };
-    return ah('গাইড ও যোগাযোগ', 'অ্যাপের গাইড পেজ, WhatsApp, কল আর লাইভ ক্লাসের তথ্য') + '<div class="pn"><div class="fg2">' +
+    return ah('গাইড ও যোগাযোগ', '') + '<div class="pn"><div class="fg2">' +
       CONTACT.map(function (c) { return '<div class="fl' + (c[0] === 'guide_sub' ? ' full' : '') + '"><label><span>' + c[1] + '</span>' + (c[2] ? '<small>' + c[2] + '</small>' : '') + '</label><input class="in" value="' + esc(A.edit.v[c[0]] || '') + '" oninput="A.edit.v.' + c[0] + '=this.value;setDirty()"></div>'; }).join('') + '</div></div>' + savebar('saveContact()');
   });
 };
@@ -4171,7 +4171,7 @@ P.settings = function () {
       return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label>' + inpHtml + '</div>';
     };
 
-    return ah('সেটিংস', 'দাম, মেয়াদ, পেমেন্ট, ক্লাউডিনারি, এসএমএস ও নিরাপত্তা') +
+    return ah('সেটিংস', '') +
       '<div class="g2b" style="margin-top:0">' +
         // Row 1, Col 1: মেম্বারশিপ আর অ্যাপ
         '<div class="pn"><h3>মেম্বারশিপ আর অ্যাপ</h3><div class="fg2">' + f('price', 'দাম (টাকা)', '', '', 'window.updateFeePreview()') + f('days', 'মেয়াদ (দিন)') + f('monthly', 'মাসে কত পড়ে', 'শুধু দেখানোর জন্য') +
@@ -4474,7 +4474,7 @@ function adminResetTestData() {
 A.logPage = 1; A.logPerPage = 20;
 P.log = function () {
   return load(['log'], true).then(function () {
-    return ah('অ্যাক্টিভিটি লগ', 'অ্যাডমিন প্যানেল থেকে কে কখন কী বদলেছে (শেষ ৩০০টা)') + '<div id="loglist"></div>';
+    return ah('অ্যাক্টিভিটি লগ', 'শেষ ৩০০টি অ্যাক্টিভিটি') + '<div id="loglist"></div>';
   });
 };
 AF.log = function () { drawLogs(); };
@@ -4549,6 +4549,7 @@ window.changeLogPerPage = function (pp) {
     });
   }
 })();
+
 
 
 
