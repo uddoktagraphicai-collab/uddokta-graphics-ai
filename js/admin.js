@@ -4171,117 +4171,115 @@ P.settings = function () {
       return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label>' + inpHtml + '</div>';
     };
 
+    var stBox = function (ok, icon, txt) {
+      var bg = ok ? '#f0fdf4' : '#f7f7f8';
+      var bd = ok ? '#bbf7d0' : 'var(--line)';
+      var cl = ok ? '#166534' : 'var(--ink2)';
+      return '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;border:1px solid ' + bd + ';background:' + bg + ';color:' + cl + ';font-size:13.5px;margin-bottom:10px">' + icon + '<div>' + txt + '</div></div>';
+    };
+
     return ah('সেটিংস', '') +
       '<div class="g2b" style="margin-top:0">' +
         // Row 1, Col 1: মেম্বারশিপ আর অ্যাপ
-        '<div class="pn"><h3>মেম্বারশিপ আর অ্যাপ</h3><div class="fg2">' + f('price', 'দাম (টাকা)', '', '', 'window.updateFeePreview()') + f('days', 'মেয়াদ (দিন)') + f('monthly', 'মাসে কত পড়ে', 'শুধু দেখানোর জন্য') +
-        f('gateway_fee', 'অনলাইন গেটওয়ে চার্জ (%)', '০ দিলে বন্ধ থাকবে', 'যেমন: 2', 'window.updateFeePreview()') + '</div>' +
-        '<div style="font-size:12.5px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.5">💡 <span id="gw_fee_prev">' + feePrevHtml(A.edit.v.price, A.edit.v.gateway_fee) + '</span></div>' +
-        '<div class="fg2" style="margin-top:4px">' + f('eps_email', 'পেমেন্টের রসিদের ইমেইল', 'EPS-এ পাঠানো হয়', 'যেমন: info@আপনার-ডোমেইন') +
-        f('app_url', 'অ্যাপের লিংক', 'পেমেন্টের পর কাস্টমার এখানে ফিরবে', 'যেমন: https://app.আপনার-ডোমেইন') + '</div>' +
+        '<div class="pn"><h3>মেম্বারশিপ ও অ্যাপ</h3><div class="fg2">' + f('price', 'দাম (টাকা)', '', '', 'window.updateFeePreview()') + f('days', 'মেয়াদ (দিন)') + f('monthly', 'মাসিক হিসাব (প্রদর্শনের জন্য)') +
+        f('gateway_fee', 'গেটওয়ে চার্জ (%)', '০ = বন্ধ', 'যেমন: 2', 'window.updateFeePreview()') + '</div>' +
+        '<div style="font-size:12.5px;color:var(--ink2);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px"><span id="gw_fee_prev">' + feePrevHtml(A.edit.v.price, A.edit.v.gateway_fee) + '</span></div>' +
+        '<div class="fg2" style="margin-top:4px">' + f('eps_email', 'রসিদের ইমেইল', '', 'info@domain.com') +
+        f('app_url', 'অ্যাপ URL', '', 'https://app.domain.com') + '</div>' +
         '<div class="fl" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' +
-        '<label><span>হোমপেজ রাউটিং (ল্যান্ডিং পেজ কন্ট্রোল)</span><small>ফেসবুক ক্যাম্পেইনের জন্য ল্যান্ডিং পেজ হাইড করে সরাসরি অ্যাপ দেখাতে পারেন</small></label>' +
+        '<label><span>হোমপেজ রাউটিং</span></label>' +
         '<div class="seg" style="margin-top:6px">' +
-          '<a id="hr-landing" class="' + (curHomeRoute !== 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'landing\')">ল্যান্ডিং পেজ চালু (ডিফল্ট)</a>' +
-          '<a id="hr-app" class="' + (curHomeRoute === 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'app\')">সরাসরি অ্যাপ চালু (ল্যান্ডিং পেজ বন্ধ)</a>' +
+          '<a id="hr-landing" class="' + (curHomeRoute !== 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'landing\')">ল্যান্ডিং পেজ চালু</a>' +
+          '<a id="hr-app" class="' + (curHomeRoute === 'app' ? 'on' : '') + '" onclick="setHomeRoute(\'app\')">সরাসরি অ্যাপ চালু</a>' +
         '</div>' +
-        '<p class="hint2" id="hr-hint" style="margin-top:8px;font-size:12.5px;line-height:1.5">' +
-          (curHomeRoute === 'app' ?
-            '⚡ <b style="color:var(--or)">সরাসরি অ্যাপ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে ল্যান্ডিং পেজ স্কিপ হয়ে সরাসরি <b>/app</b>-এ প্রবেশ করবে। তবে অ্যাডমিনরা চাইলে প্রিভিউ লিংক (<code>/?preview=1</code>) দিয়ে ল্যান্ডিং পেজ দেখতে পারবেন।' :
-            '🌐 <b>ল্যান্ডিং পেজ মোড সক্রিয়:</b> যেকোনো ভিজিটর মূল ডোমেইনে ঢুকলে স্বাভাবিকভাবে মার্কেটিং ল্যান্ডিং পেজ দেখতে পাবে।') +
+        '<p class="hint2" id="hr-hint" style="margin-top:6px;font-size:12.5px">' +
+          (curHomeRoute === 'app' ? 'ভিজিটর সরাসরি /app-এ যাবে (প্রিভিউ: /?preview=1)।' : 'ভিজিটর প্রথমে ল্যান্ডিং পেজ দেখবে।') +
         '</p></div>' + savebar('saveSettings()') + '</div>' +
 
         // Row 1, Col 2: EPS অটোমেটিক পেমেন্ট
-        '<div class="pn"><h3>EPS অটোমেটিক পেমেন্ট</h3><div class="lock" style="margin-bottom:6px">' + (e.ready ? I.chk + '<div>EPS তথ্য বসানো আছে · মোড: <b style="color:var(--ink)">' + (live ? 'লাইভ (আসল টাকা)' : 'টেস্ট (sandbox)') + '</b></div>' : I.pay + '<div>EPS তথ্য এখনো বসানো হয়নি। EPS মার্চেন্ট প্যানেল থেকে নিচের তথ্যগুলো নিয়ে বসান।</div>') + '</div>' +
-        '<div class="fl"><label><span>মোড</span><small>আগে টেস্টে চালিয়ে দেখুন, তারপর লাইভ</small></label><div class="seg"><a id="em-s" class="' + (live ? '' : 'on') + '" onclick="epsMode(\'sandbox\')">টেস্ট (sandbox)</a><a id="em-l" class="' + (live ? 'on' : '') + '" onclick="epsMode(\'live\')">লাইভ</a></div></div>' +
-        '<div class="fg2">' + ef('e1', 'Merchant ID') + ef('e2', 'Store ID') + ef('e3', 'Username') + ef('e4', 'Password', '', 'password') + '</div>' + ef('e5', 'Hash Key', 'সেভ করার পর আর দেখা যাবে না', 'password') +
-        '<div class="tacts"><a class="btn sm" onclick="saveEps()">EPS তথ্য সেভ করুন</a>' + (e.ready ? '<a class="btn sm sec" onclick="testEps()">EPS-এর সাথে সংযোগ টেস্ট করুন</a>' : '') + '</div>' +
-        '<p class="hint2">এই তথ্যগুলো গোপনে সার্ভারে থাকে, Sheet-এ বা অ্যাপের কোডে দেখা যায় না।' + (A.webapp ? ' EPS যদি callback/redirect URL চায়, এটা দিন: <b class="trx" style="color:var(--ink2);word-break:break-all">' + esc(A.webapp) + '?eps=back</b>' : '') + '</p></div>' +
+        '<div class="pn"><h3>EPS পেমেন্ট গেটওয়ে</h3>' +
+        stBox(e.ready, e.ready ? I.chk : I.pay, e.ready ? 'EPS সক্রিয় · মোড: <b>' + (live ? 'লাইভ' : 'টেস্ট (sandbox)') + '</b>' : 'EPS তথ্য এখনো সেট করা হয়নি') +
+        '<div class="fl"><label><span>মোড</span></label><div class="seg"><a id="em-s" class="' + (live ? '' : 'on') + '" onclick="epsMode(\'sandbox\')">টেস্ট</a><a id="em-l" class="' + (live ? 'on' : '') + '" onclick="epsMode(\'live\')">লাইভ</a></div></div>' +
+        '<div class="fg2">' + ef('e1', 'Merchant ID') + ef('e2', 'Store ID') + ef('e3', 'Username') + ef('e4', 'Password', '', 'password') + '</div>' + ef('e5', 'Hash Key', '', 'password') +
+        '<div class="tacts"><a class="btn sm" onclick="saveEps()">EPS সেভ করুন</a>' + (e.ready ? '<a class="btn sm sec" onclick="testEps()">সংযোগ টেস্ট</a>' : '') + '</div>' +
+        (A.webapp ? '<p class="hint2">Callback URL: <b class="trx" style="color:var(--ink2);word-break:break-all">' + esc(A.webapp) + '?eps=back</b></p>' : '') + '</div>' +
       '</div>' +
 
       '<div class="g2b" style="margin-top:16px">' +
         // Row 2, Col 1: Cloudinary ইমেজ স্টোরেজ
-        '<div class="pn"><h3>Cloudinary ইমেজ স্টোরেজ</h3><div class="lock" style="margin-bottom:6px">' + (c.ready ? I.chk + '<div>Cloudinary সক্রিয় · ক্লাউড: <b style="color:var(--ink)">' + esc(c.cloudName) + '</b></div>' : I.cld + '<div>Cloudinary কনফিগার করা হয়নি। ছবি আপলোডের জন্য নিচের তথ্যগুলো দিন।</div>') + '</div>' +
-        '<div class="fg2">' + cf('c_cloud', 'Cloud Name', 'ক্লাউডিনারি ক্লাউড নাম', 'যেমন: dxyz123', c.cloudName) + cf('c_key', 'API Key', '১২-১৬ সংখ্যার কী', 'API Key লিখুন', c.apiKey) + '</div>' +
-        cf('c_sec', 'API Secret', 'গোপন সিক্রেট কি (সেভ করার পর নিরাপদে থাকবে)', 'API Secret লিখুন', '', 'password') +
-        cf('c_folder', 'Folder Name', 'ডিফল্ট ফোল্ডার নাম', 'uddokta_graphics_ai', c.folder || 'uddokta_graphics_ai') +
-        '<div class="tacts"><a class="btn sm" onclick="saveCloudinary()">Cloudinary সেভ করুন</a>' + (c.ready ? '<a class="btn sm sec" onclick="testCloudinary()">টেস্ট ছবি আপলোড চেক</a>' : '') + '</div>' +
-        '<p class="hint2">এই তথ্যগুলো ডেটাবেসে নিরাপদে থাকবে। জেনারেট হওয়া ছবি সরাসরি ক্লাউডিনারিতে অপ্টিমাইজড ফরম্যাটে আপলোড হবে।</p></div>' +
+        '<div class="pn"><h3>Cloudinary ইমেজ স্টোরেজ</h3>' +
+        stBox(c.ready, c.ready ? I.chk : I.cld, c.ready ? 'সক্রিয় · ক্লাউড: <b>' + esc(c.cloudName) + '</b>' : 'Cloudinary কনফিগার করা হয়নি') +
+        '<div class="fg2">' + cf('c_cloud', 'Cloud Name', '', 'dxyz123', c.cloudName) + cf('c_key', 'API Key', '', 'API Key', c.apiKey) + '</div>' +
+        cf('c_sec', 'API Secret', '', 'API Secret', '', 'password') +
+        cf('c_folder', 'Folder Name', '', 'uddokta_graphics_ai', c.folder || 'uddokta_graphics_ai') +
+        '<div class="tacts"><a class="btn sm" onclick="saveCloudinary()">Cloudinary সেভ করুন</a>' + (c.ready ? '<a class="btn sm sec" onclick="testCloudinary()">টেস্ট আপলোড</a>' : '') + '</div></div>' +
 
         // Row 2, Col 2: SMS OTP Gateway (BulkSMSBD)
-        '<div class="pn"><h3>BulkSMSBD ওটিপি গেটওয়ে</h3><div class="lock" style="margin-bottom:6px">' + (hasSms ? I.chk + '<div>BulkSMSBD সক্রিয় · সেন্ডার আইডি: <b style="color:var(--ink)">' + esc(curSender || 'ডিফল্ট / নন-মাস্কিং') + '</b></div>' : I.sms + '<div>BulkSMSBD এখনো কনফিগার করা হয়নি। ওটিপি পাঠানোর জন্য তথ্য দিন।</div>') + '</div>' +
-        sf('sms_token', 'BulkSMSBD API Key', 'BulkSMSBD ড্যাশবোর্ডের API Key (সেভ করার পর নিরাপদে থাকবে)', 'API Key লিখুন', '', 'password') +
-        '<div class="fg2">' + sf('sms_sender', 'Sender ID', 'অনুমোদিত সেন্ডার আইডি / মাস্কিং নেম', 'যেমন: 8809612xxxxxx বা আপনার নাম', curSender) + sf('sms_url', 'API URL (ঐচ্ছিক)', 'ডিফল্ট: https://bulksmsbd.net/api/smsapi', 'https://bulksmsbd.net/api/smsapi', curUrl) + '</div>' +
-        '<div class="fl" style="margin-top:8px"><label><span>ওটিপি মেসেজ ফরম্যাট (OTP Template)</span><small>মেসেজে <code>{otp}</code> কোড স্বয়ংক্রিয়ভাবে বসে যাবে</small></label>' +
-        '<textarea class="in" id="sms_template" rows="2" style="height:auto;min-height:65px;padding-top:10px;line-height:1.5" placeholder="উদ্যোক্তা গ্রাফিক্স AI তে আপনার ওটিপি কোড: {otp}। মেয়াদ ৫ মিনিট।" oninput="window.updateSmsTplPreview()">' + esc(curTpl) + '</textarea>' +
-        '<div style="font-size:11.5px;color:var(--mut2);margin-top:5px;display:flex;align-items:center;justify-content:space-between"><span>💡 প্রিভিউ: <span id="sms_tpl_preview" style="color:var(--ink2);font-weight:600">' + esc(curTplSample) + '</span></span><span id="sms_tpl_len" style="font-size:11px;color:var(--mut)">' + curTplSample.length + ' অক্ষর</span></div></div>' +
-        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveSms()">BulkSMSBD তথ্য সেভ করুন</a><a class="btn sm sec" onclick="testSms()">টেস্ট এসএমএস পাঠান</a></div>' +
-        '<p class="hint2">কাস্টমার লগইনের সময় ৪ ডিজিটের ওটিপি স্বয়ংক্রিয়ভাবে এই ফরম্যাটে BulkSMSBD দিয়ে পাঠানো হবে।</p></div>' +
+        '<div class="pn"><h3>BulkSMSBD ওটিপি</h3>' +
+        stBox(hasSms, hasSms ? I.chk : I.sms, hasSms ? 'সক্রিয় · সেন্ডার: <b>' + esc(curSender || 'ডিফল্ট') + '</b>' : 'BulkSMSBD কনফিগার করা হয়নি') +
+        sf('sms_token', 'API Key', '', 'API Key লিখুন', '', 'password') +
+        '<div class="fg2">' + sf('sms_sender', 'Sender ID', '', '8809612xxxxxx', curSender) + sf('sms_url', 'API URL (ঐচ্ছিক)', '', 'https://bulksmsbd.net/api/smsapi', curUrl) + '</div>' +
+        '<div class="fl" style="margin-top:8px"><label><span>ওটিপি মেসেজ ফরম্যাট</span><small>কোডের জায়গায় {otp} বসান</small></label>' +
+        '<textarea class="in" id="sms_template" rows="2" style="min-height:68px" placeholder="উদ্যোক্তা গ্রাফিক্স AI ওটিপি: {otp}" oninput="window.updateSmsTplPreview()">' + esc(curTpl) + '</textarea>' +
+        '<div style="font-size:12px;color:var(--mut);margin-top:5px;display:flex;justify-content:space-between"><span>প্রিভিউ: <b id="sms_tpl_preview" style="color:var(--ink2)">' + esc(curTplSample) + '</b></span><span id="sms_tpl_len">' + curTplSample.length + ' অক্ষর</span></div></div>' +
+        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveSms()">SMS সেভ করুন</a><a class="btn sm sec" onclick="testSms()">টেস্ট এসএমএস</a></div></div>' +
       '</div>' +
 
-      // Row 3: Brevo ইমেইল ওটিপি গেটওয়ে + Facebook / Meta Pixel
+      // Row 3: Brevo ইমেইল ওটিপি + Meta Pixel
       '<div class="g2b" style="margin-top:16px">' +
-        // Row 3, Col 1: Brevo ইমেইল ওটিপি গেটওয়ে (প্রবাসী কাস্টমারদের জন্য)
-        '<div class="pn"><h3>Brevo ইমেইল ওটিপি গেটওয়ে <span class="h3s" style="color:var(--or);font-weight:600">প্রবাসী কাস্টমারদের জন্য</span></h3>' +
-        '<div class="lock" style="margin-bottom:6px">' + (hasBrevo ? I.chk + '<div>Brevo সক্রিয় · প্রেরক: <b style="color:var(--ink)">' + esc(curBrevoEmail || 'ecomdesignsolution@gmail.com') + '</b></div>' : I.mail + '<div>Brevo এখনো কনফিগার করা হয়নি। প্রবাসী ইউজারদের ইমেইল ওটিপির জন্য তথ্য দিন।</div>') + '</div>' +
-        bf('brevo_key', 'Brevo API Key', 'Brevo ড্যাশবোর্ডের API Key (সেভ করার পর নিরাপদে থাকবে)', 'xkeysib-... লিখুন', '', 'password') +
-        '<div class="fg2">' + bf('brevo_sender_email', 'Sender Email', 'Brevo ভেরিফাইড প্রেরক ইমেইল', 'যেমন: ecomdesignsolution@gmail.com', curBrevoEmail) +
-        bf('brevo_sender_name', 'Sender Name', 'ইমেইলে যে নাম দেখাবে', 'উদ্যোক্তা গ্রাফিক্স AI', curBrevoName) + '</div>' +
-        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveBrevo()">Brevo তথ্য সেভ করুন</a><a class="btn sm sec" onclick="testBrevo()">টেস্ট ইমেইল পাঠান</a></div>' +
-        '<p class="hint2">সৌদি আরব বা বিদেশের প্রবাসী কাস্টমাররা বাংলাদেশি সিম না থাকায় ইমেইলে ওটিপি কোড পাবেন। ওটিপি জীবনে একবারই লাগবে, পরবর্তীতে পাসওয়ার্ড দিয়ে লগইন করবেন।</p></div>' +
+        '<div class="pn"><h3>Brevo ইমেইল ওটিপি <span class="h3s" style="color:var(--or);font-weight:600">প্রবাসী ইউজার</span></h3>' +
+        stBox(hasBrevo, hasBrevo ? I.chk : I.mail, hasBrevo ? 'সক্রিয় · প্রেরক: <b>' + esc(curBrevoEmail || 'ecomdesignsolution@gmail.com') + '</b>' : 'Brevo কনফিগার করা হয়নি') +
+        bf('brevo_key', 'Brevo API Key', '', 'xkeysib-...', '', 'password') +
+        '<div class="fg2">' + bf('brevo_sender_email', 'Sender Email', '', 'ecomdesignsolution@gmail.com', curBrevoEmail) +
+        bf('brevo_sender_name', 'Sender Name', '', 'উদ্যোক্তা গ্রাফিক্স AI', curBrevoName) + '</div>' +
+        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveBrevo()">Brevo সেভ করুন</a><a class="btn sm sec" onclick="testBrevo()">টেস্ট ইমেইল</a></div></div>' +
 
-        // Row 3, Col 2: Facebook / Meta Pixel
         '<div class="pn"><h3>Facebook / Meta Pixel</h3>' +
-        '<div class="lock" style="margin-bottom:6px">' + (s.meta_pixel_id ? I.chk + '<div>Meta Pixel সক্রিয় · Pixel ID: <b class="trx" style="color:var(--ink)">' + esc(s.meta_pixel_id) + '</b></div>' : I.globe + '<div>Meta Pixel এখনো বসানো হয়নি। Facebook Events Manager থেকে আপনার Pixel ID এনে বসান।</div>') + '</div>' +
-        '<div class="fl"><label><span>Meta Pixel ID</span><small>শুধু সংখ্যা (খালি রাখলে বন্ধ থাকবে)</small></label><input class="in" id="fb_pixel_id" inputmode="numeric" autocomplete="off" value="' + esc(s.meta_pixel_id || '') + '" placeholder="যেমন: 1234567890123456"></div>' +
-        '<div style="font-size:12px;color:var(--ink2);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.55">' +
-          '<b style="color:var(--or)">অটো-ট্র্যাক ইভেন্ট:</b> PageView · ViewContent · CompleteRegistration · InitiateCheckout · Purchase (BDT)' +
+        stBox(!!s.meta_pixel_id, s.meta_pixel_id ? I.chk : I.globe, s.meta_pixel_id ? 'সক্রিয় · Pixel ID: <b class="trx">' + esc(s.meta_pixel_id) + '</b>' : 'Meta Pixel বসানো হয়নি') +
+        '<div class="fl"><label><span>Meta Pixel ID</span><small>খালি রাখলে বন্ধ</small></label><input class="in" id="fb_pixel_id" inputmode="numeric" autocomplete="off" value="' + esc(s.meta_pixel_id || '') + '" placeholder="যেমন: 1234567890123456"></div>' +
+        '<div style="font-size:12px;color:var(--ink2);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px">' +
+          '<b style="color:var(--or)">অটো ইভেন্ট:</b> PageView · ViewContent · CompleteRegistration · InitiateCheckout · Purchase' +
         '</div>' +
-        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveMetaPixel()">Meta Pixel সেভ করুন</a>' + (s.meta_pixel_id ? '<a class="btn sm red" onclick="clearMetaPixel()">বন্ধ করুন</a>' : '') + '</div>' +
-        '<p class="hint2">ল্যান্ডিং পেজ ও কাস্টমার অ্যাপে স্বয়ংক্রিয়ভাবে চলবে। অ্যাডমিন প্যানেলে লোড হবে না, যাতে অ্যাড ডেটা নষ্ট না হয়।</p></div>' +
+        '<div class="tacts" style="margin-top:12px"><a class="btn sm" onclick="saveMetaPixel()">Pixel সেভ করুন</a>' + (s.meta_pixel_id ? '<a class="btn sm red" onclick="clearMetaPixel()">বন্ধ করুন</a>' : '') + '</div></div>' +
       '</div>' +
 
-      // Row 4: পাসওয়ার্ড ব্যবস্থাপনা (সুপার অ্যাডমিন ও সাধারণ অ্যাডমিন)
+      // Row 4: পাসওয়ার্ড ব্যবস্থাপনা
       '<div class="g2b" style="margin-top:16px">' +
-        // Card 1: সুপার অ্যাডমিন পাসওয়ার্ড
         '<div class="pn">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
             '<h3 style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px">' +
-              '<span class="badge" style="background:var(--or);color:#16110A;font-weight:700">সুপার অ্যাডমিন</span>' +
+              '<span class="badge" style="background:var(--or);color:#fff;font-weight:700">সুপার অ্যাডমিন</span>' +
               'পাসওয়ার্ড পরিবর্তন' +
             '</h3>' +
-            '<span style="font-size:11.5px;color:var(--mut);background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">পূর্ণ নিয়ন্ত্রণ</span>' +
+            '<span style="font-size:11.5px;color:var(--mut);background:var(--card2);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">পূর্ণ নিয়ন্ত্রণ</span>' +
           '</div>' +
-          '<p class="hint2" style="margin:0 0 14px;font-size:13px;line-height:1.5">সব ফিচার, সেটিংস ও পেমেন্ট অ্যাক্সেসের মাস্টার পাসওয়ার্ড (ডিফল্ট: <code>super1234</code>)।</p>' +
-          '<div class="fl"><label><span>নতুন সুপার অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: super1234)"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="savePass()">সুপার অ্যাডমিন পাসওয়ার্ড সেভ করুন</a></div>' +
+          '<div class="fl"><label><span>নতুন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন"><button type="button" class="eye-btn" onclick="togglePass(\'pn1\',this)" aria-label="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="savePass()">পাসওয়ার্ড সেভ করুন</a></div>' +
         '</div>' +
-        // Card 2: সাধারণ অ্যাডমিন পাসওয়ার্ড
         '<div class="pn">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
             '<h3 style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px">' +
               '<span class="badge" style="background:#6366f1;color:#fff;font-weight:700">সাধারণ অ্যাডমিন</span>' +
               'পাসওয়ার্ড পরিবর্তন' +
             '</h3>' +
-            '<span style="font-size:11.5px;color:var(--mut);background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">স্টাফ অ্যাক্সেস</span>' +
+            '<span style="font-size:11.5px;color:var(--mut);background:var(--card2);padding:2px 8px;border-radius:6px;border:1px solid var(--line)">স্টাফ অ্যাক্সেস</span>' +
           '</div>' +
-          '<p class="hint2" style="margin:0 0 14px;font-size:13px;line-height:1.5">স্টাফদের জন্য পাসওয়ার্ড। সেটিংস ও পেমেন্ট বাদে বাকি সব অ্যাক্সেস পাবে (ডিফল্ট: <code>admin1234</code>)।</p>' +
-          '<div class="fl"><label><span>নতুন সাধারণ অ্যাডমিন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="staff_pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন (ডিফল্ট: admin1234)"><button type="button" class="eye-btn" onclick="togglePass(\'staff_pn1\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="saveStaffPass()">সাধারণ অ্যাডমিন পাসওয়ার্ড সেভ করুন</a></div>' +
+          '<div class="fl"><label><span>নতুন পাসওয়ার্ড</span><small>কমপক্ষে ৬ অক্ষর</small></label><div class="pass-wrap"><input class="in" id="staff_pn1" type="password" placeholder="নতুন পাসওয়ার্ড লিখুন"><button type="button" class="eye-btn" onclick="togglePass(\'staff_pn1\',this)" aria-label="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
+          '<div class="tacts" style="margin-top:14px"><a class="btn sm" onclick="saveStaffPass()">পাসওয়ার্ড সেভ করুন</a></div>' +
         '</div>' +
       '</div>' +
 
-      // Row 3.5: অ্যাপ লোগো ও EPS পেমেন্ট ব্যানার ম্যানেজার
+      // Row 5: অ্যাপ লোগো ও EPS পেমেন্ট ব্যানার
       (function () {
         var assetDefs = [
-          { k: 'site_logo', label: 'অ্যাপ্লিকেশন লোগো', sub: 'ল্যান্ডিং, ইউজার অ্যাপ, অ্যাডমিন ও ফ্যাভিকন', def: 'images/logos/logo.png', sq: true },
-          { k: 'eps_checkout_banner', label: 'EPS চেকআউট ব্যানার', sub: 'পেমেন্ট বাটনের নিচের গেটওয়ে ব্যানার', def: 'images/eps-checkout.png', sq: false },
-          { k: 'eps_footer_desktop', label: 'EPS ফুটার ব্যানার (ডেস্কটপ)', sub: 'বড় স্ক্রিনে পেজের নিচের পেমেন্ট ব্যানার', def: 'images/eps-footer-desktop.png', sq: false },
-          { k: 'eps_footer_mobile', label: 'EPS ফুটার ব্যানার (মোবাইল)', sub: 'মোবাইল স্ক্রিনে পেজের নিচের পেমেন্ট ব্যানার', def: 'images/eps-footer-mobile.png', sq: false }
+          { k: 'site_logo', label: 'অ্যাপ লোগো', sub: 'অ্যাপ ও অ্যাডমিন আইকন', def: 'images/logo-icon.png', sq: true },
+          { k: 'eps_checkout_banner', label: 'EPS চেকআউট ব্যানার', sub: 'চেকআউট বাটনের নিচে', def: 'images/eps-checkout.png', sq: false },
+          { k: 'eps_footer_desktop', label: 'EPS ফুটার (ডেস্কটপ)', sub: 'ডেস্কটপ ফুটার', def: 'images/eps-footer-desktop.png', sq: false },
+          { k: 'eps_footer_mobile', label: 'EPS ফুটার (মোবাইল)', sub: 'মোবাইল ফুটার', def: 'images/eps-footer-mobile.png', sq: false }
         ];
         return '<div class="pn" style="margin-top:16px">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
-            '<div><h3 style="margin:0">অ্যাপ লোগো ও EPS পেমেন্ট ব্যানার</h3><p style="font-size:13px;color:var(--mut);margin:3px 0 0">ফাইল আপলোড বা ছবির লিংক বসিয়ে সেভ করলেই ল্যান্ডিং পেজ, ইউজার অ্যাপ ও অ্যাডমিন প্যানেলে সাথে সাথে আপডেট হবে।</p></div>' +
+            '<h3 style="margin:0">অ্যাপ লোগো ও EPS ব্যানার</h3>' +
             '<a class="btn sm" onclick="saveBrandAssets()">লোগো ও ব্যানার সেভ করুন</a>' +
           '</div>' +
           '<div class="asset-grid">' +
@@ -4292,26 +4290,25 @@ P.settings = function () {
                 '<div class="asset-head"><div><b>' + it.label + '</b><small>' + it.sub + '</small></div>' +
                   '<div class="asset-btns">' +
                     '<label class="btn sm sec" style="height:30px;padding:0 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px">' + I.upl + ' আপলোড<input type="file" accept="image/*" style="display:none" onchange="uploadBrandAsset(this,\'' + it.k + '\',\'' + it.def + '\')"></label>' +
-                    '<a class="btn sm sec" style="height:30px;padding:0 9px;font-size:12px" onclick="resetBrandAsset(\'' + it.k + '\',\'' + it.def + '\')" title="ডিফল্ট ছবিতে ফিরুন">রিসেট</a>' +
+                    '<a class="btn sm sec" style="height:30px;padding:0 9px;font-size:12px" onclick="resetBrandAsset(\'' + it.k + '\',\'' + it.def + '\')">রিসেট</a>' +
                   '</div>' +
                 '</div>' +
                 '<div class="asset-prev' + (it.sq ? ' sq' : '') + '"><img id="ba_prev_' + it.k + '" src="' + esc(prevSrc) + '" alt="' + esc(it.label) + '"></div>' +
-                '<input class="in" id="ba_' + it.k + '" value="' + esc(curVal) + '" placeholder="ডিফল্ট: ' + it.def + ' (বা নতুন ছবির URL দিন)" oninput="previewBrandAsset(\'' + it.k + '\',\'' + it.def + '\')" style="height:38px;font-size:13px">' +
+                '<input class="in" id="ba_' + it.k + '" value="' + esc(curVal) + '" placeholder="' + it.def + '" oninput="previewBrandAsset(\'' + it.k + '\',\'' + it.def + '\')" style="height:38px;font-size:13px">' +
               '</div>';
             }).join('') +
           '</div>' +
         '</div>';
       })() +
 
-      // Row 4: বিপদজনক অঞ্চল (Danger Zone) - টেস্ট ডেটা রিসেট
-      '<div class="pn danger-zone-box" style="margin-top:20px;border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.03)">' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
-      '<div style="width:34px;height:34px;border-radius:8px;background:rgba(239,68,68,.15);color:#ef4444;display:flex;align-items:center;justify-content:center;flex:none">' + I.alert + '</div>' +
-      '<div><h3 style="color:#ef4444;margin:0;font-size:16px">বিপদজনক অঞ্চল (Danger Zone) · টেস্ট ডেটা রিসেট</h3>' +
-      '<p style="font-size:13px;color:var(--mut);margin:2px 0 0">লাইভ প্রডাকশন শুরুর আগে টেস্ট মেম্বার ও ট্রানজ্যাকশন মুছে ড্যাশবোর্ড একদম ফ্রেশ ০ করুন</p></div></div>' +
-      '<p style="font-size:13px;color:var(--mut2);line-height:1.6;margin:12px 0 16px">' +
-      'এই কাজটি সম্পন্ন করলে সকল টেস্ট মেম্বার, লগইন ও ওটিপি হিস্ট্রি এবং টেস্ট পেমেন্ট রেকর্ড স্থায়ীভাবে মুছে যাবে। ড্যাশবোর্ডের সকল আয় ও ব্যবহারের পরিসংখ্যান শূন্য (০) হয়ে যাবে। <strong>আপনার সিস্টেম সেটিংস, এপিআই কি, স্টাইল কনফিগারেশন ও অ্যাডমিন পাসওয়ার্ড সম্পূর্ণ অক্ষত থাকবে।</strong></p>' +
-      '<div class="tacts"><a class="btn sm red" onclick="adminResetTestData()">' + I.alert + 'সব টেস্ট ডেটা রিসেট করুন</a></div></div>';
+      // Row 6: Danger Zone
+      '<div class="pn danger-zone-box" style="margin-top:20px;border:1px solid #fecaca;background:#fef2f2">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+      '<div style="width:34px;height:34px;border-radius:8px;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;flex:none">' + I.alert + '</div>' +
+      '<div><h3 style="color:#b91c1c;margin:0;font-size:15.5px">টেস্ট ডেটা রিসেট (Danger Zone)</h3>' +
+      '<p style="font-size:12.5px;color:#7f1d1d;margin:2px 0 0">সব টেস্ট মেম্বার ও পেমেন্ট মুছে যাবে; সিস্টেম সেটিংস অক্ষত থাকবে।</p></div></div>' +
+      '<a class="btn sm red" onclick="adminResetTestData()">' + I.alert + 'টেস্ট ডেটা রিসেট করুন</a></div></div>';
   });
 };
 
