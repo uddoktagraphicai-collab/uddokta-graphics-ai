@@ -757,3 +757,9 @@ select.in{padding:0 12px;cursor:pointer}
 /* --- মোবাইল রেসপনসিভ ওভারফ্লো ফিক্স (User App) --- */
 html,body{overflow-x:hidden;max-width:100%}
 .main,.homegrid > *,.bcard,.start,.card{min-width:0;max-width:100%}
+
+/* --- লোডিং স্পিনার ও টেক্সট ভিজিবিলিটি ফিক্স (User App) --- */
+.loading-overlay{background:rgba(0,0,0,.35) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.loading-box{background:#ffffff !important;border:1px solid #dfe1e5 !important;color:#000000 !important;box-shadow:0 8px 24px rgba(0,0,0,.14) !important}
+.loading-text{color:#1a1a1a !important;font-weight:600 !important;font-size:14.5px !important}
+.loading-spinner,#loading span{border:3.5px solid #f3d6d7 !important;border-top-color:#c52127 !important}

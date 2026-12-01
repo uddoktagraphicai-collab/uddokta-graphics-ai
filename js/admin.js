@@ -673,7 +673,10 @@ function doLogin() {
     render(p0, h.a || '');
   }).catch(function (e) { busy(0); toast(e.message || 'সার্ভারে পৌঁছানো যাচ্ছে না', 1); });
 }
-function logout() {
+function logout(force) {
+  if (!force) {
+    return confirmBox('লগআউট করবেন?', 'অ্যাডমিন প্যানেল থেকে বের হয়ে গেলে আবার পাসওয়ার্ড দিয়ে লগইন করতে হবে।', 'হ্যাঁ, লগআউট', function () { logout(true); }, 1);
+  }
   api('a_logout').catch(function () {});
   A.tok = ''; A.role = ''; A.data = {}; LSs('ug_adm', null); LSs('ug_adm_role', null);
   history.replaceState({ p: 'login', a: '' }, '', routeAdmin('login'));
