@@ -1,4 +1,4 @@
-﻿:root{
+:root{
     --bg:#ffffff;
     --soft:#fff7ec;          /* হালকা ক্রিম সেকশন */
     --line:#eee4d6;
@@ -800,3 +800,45 @@
     .rv{width:auto}
     .rv-swipe{display:none}
   }
+
+
+/* ---------- স্মুথ মাইক্রো-ইন্টার‍্যাকশন (হোভার ও অ্যাক্টিভ ফিডব্যাক) ---------- */
+.login{cursor:pointer;transition:background .15s,transform .12s}
+.login:hover{background:var(--red-2)}
+.login:active{transform:translateY(1px)}
+
+.buy{cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
+.buy:hover{background:#fff4f4;transform:translateY(-2px);box-shadow:0 10px 24px rgba(60,0,0,.22)}
+.buy:active{transform:translateY(1px)}
+
+.float-ms{cursor:pointer;transition:transform .15s,background .15s}
+.float-ms:hover{background:var(--red-2);transform:translateY(-50%) translateX(-3px)}
+.float-ms:active{transform:translateY(-50%) scale(.96)}
+
+.howto-play .pbtn,.rv-play .pbtn{transition:transform .18s,background .15s}
+.howto-play:hover .pbtn,.rv-play:hover .pbtn{background:var(--red-2);transform:translate(-50%,-50%) scale(1.07)}
+.howto-play:active .pbtn,.rv-play:active .pbtn{transform:translate(-50%,-50%) scale(.96)}
+
+.faq details{transition:border-color .15s,box-shadow .15s}
+.faq details:hover{border-color:#c8c9cc;box-shadow:0 4px 12px rgba(0,0,0,.07)}
+.faq summary{transition:color .15s}
+.faq summary:hover{color:var(--red)}
+
+footer a{transition:color .15s}
+.modal .x,.zoombox button{transition:transform .15s,background .15s}
+.modal .x:hover,.zoombox button:hover{transform:scale(1.08);background:#f1f1f2}
+
+@media(prefers-reduced-motion:reduce){
+  .login,.buy,.float-ms,.howto-play .pbtn,.rv-play .pbtn,.faq details,.faq summary,footer a,.modal .x,.zoombox button{transition:none !important}
+}
+
+@keyframes ugModalFade{from{opacity:0}to{opacity:1}}
+@keyframes ugModalPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.modal.open,.zoombox.open{animation:ugModalFade .2s ease-out}
+.modal.open .box,.zoombox.open img{animation:ugModalPop .22s cubic-bezier(.2,.9,.3,1)}
+@media(prefers-reduced-motion:reduce){
+  .modal.open,.zoombox.open,.modal.open .box,.zoombox.open img{animation:none !important}
+}
+.modal .mthumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px;pointer-events:none;z-index:2;transition:opacity .25s ease}
+.modal .mthumb.hide{opacity:0}
+.modal .x{z-index:3}
