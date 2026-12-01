@@ -1,4 +1,4 @@
-var TX = {}; try { TX = (JSON.parse(localStorage.getItem('eds_c3')) || {}).texts || {}; } catch (e) {}
+﻿var TX = {}; try { TX = (JSON.parse(localStorage.getItem('eds_c3')) || {}).texts || {}; } catch (e) {}
 function T(k, d, h) { var v = TX[k]; v = String(v != null && v !== '' ? v : d).replace(/[<>"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); if (h) v = v.replace(/\*([^*]+)\*/g, '<' + h + ' class="o">$1</' + h + '>'); return v; }
 // --- উদ্যোক্তা গ্রাফিক্স AI — ক্লায়েন্ট অ্যাপ (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও হেল্পার ফাংশন ---
@@ -33,7 +33,7 @@ function fixImgs(obj) {
 }
 
 var APPNAME = (T('t9cece10c', 'উদ্যোক্তা গ্রাফিক্স AI'));
-var DEFAULT_LOGO = 'images/logos/logo.png';
+var DEFAULT_LOGO = 'images/logo-icon.png';
 var DEFAULT_EPS_CHECKOUT = 'images/eps-checkout.png';
 var DEFAULT_EPS_FOOTER_DESKTOP = 'images/eps-footer-desktop.png';
 var DEFAULT_EPS_FOOTER_MOBILE = 'images/eps-footer-mobile.png';
@@ -910,7 +910,7 @@ function doPay() {
     if (pc.fee > 0) {
       var payIcon = '<svg class="i" viewBox="0 0 24 24" style="stroke-width:2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>';
       openSheet(
-        '<div class="sic" style="background:rgba(243,146,0,.12);border:1px solid rgba(243,146,0,.35);color:var(--or)">' + payIcon + '</div>' +
+        '<div class="sic" style="background:rgba(197,33,39,.12);border:1px solid rgba(197,33,39,.35);color:var(--or)">' + payIcon + '</div>' +
         '<h3>পেমেন্ট নিশ্চিত করুন</h3>' +
         '<div class="pay-sum">' +
           '<div class="ps-row"><span>মেম্বারশিপ প্যাকেজ (' + BN(pc.days) + ' দিন)</span><b>৳' + BN(pc.base) + '</b></div>' +
@@ -985,7 +985,7 @@ V.setup = function () {
     ? '<div class="cta" style="position:static;padding:0;border:0;background:none;margin-top:24px"><a class="btn" onclick="doSetup()">' + T('t8fa7b0ec', 'সেভ করে শুরু করুন') + I.arr + '</a></div>'
     : '<div style="margin-top:24px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px">' +
         '<div style="display:flex;align-items:flex-start;gap:12px">' +
-          '<div style="width:38px;height:38px;border-radius:50%;background:rgba(243,146,0,0.12);color:var(--or);display:grid;place-items:center;font-size:18px;flex:none;margin-top:2px">🔒</div>' +
+          '<div style="width:38px;height:38px;border-radius:50%;background:rgba(197,33,39,0.12);color:var(--or);display:grid;place-items:center;font-size:18px;flex:none;margin-top:2px">🔒</div>' +
           '<div style="flex:1">' +
             '<b style="font-size:15px;color:var(--ink);display:block">লোগো ও ব্র্যান্ড পরিবর্তন বন্ধ আছে</b>' +
             '<span style="font-size:13px;color:var(--mut);line-height:1.5;display:block;margin-top:3px">আপনার অ্যাকাউন্টে ব্র্যান্ড তথ্য ও লোগো পরিবর্তন অ্যাডমিন কর্তৃক বন্ধ রাখা হয়েছে। কোনো তথ্য পরিবর্তন বা নতুন লোগো দিতে চাইলে অ্যাডমিনের সাথে যোগাযোগ করুন।</span>' +
@@ -1036,7 +1036,7 @@ function readLogo(file) {
       if (picked.every(function (q) { return Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + Math.abs(q[2] - p[2]) > 150; })) picked.push(p);
     });
     var hex = function (p) { return '#' + p.map(function (n) { return ('0' + Math.min(255, n).toString(16)).slice(-2); }).join('').toUpperCase(); };
-    var s = setupState(); s.colors = picked.map(hex); ['#FFFFFF', '#1D1D21', '#F39200'].forEach(function (f) { if (s.colors.length < 3 && s.colors.indexOf(f) < 0) s.colors.push(f); });
+    var s = setupState(); s.colors = picked.map(hex); ['#FFFFFF', '#1D1D21', '#c52127'].forEach(function (f) { if (s.colors.length < 3 && s.colors.indexOf(f) < 0) s.colors.push(f); });
     var bw = Math.max(1, maxX - minX + 1), bh = Math.max(1, maxY - minY + 1), ratio = bw / bh;
     s.shape = ratio > 1.6 ? 'wide' : ratio < 0.75 ? 'tall' : 'square';
 
@@ -1122,7 +1122,7 @@ function instCard() {
   if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
   var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inapp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(ua);
   var msg = INST ? (T('teeb7b158', 'এক ট্যাপে ফোনের হোম স্ক্রিনে যোগ হবে')) : inapp ? (T('tfcdee2ff', 'ফেসবুকের ভেতরের ব্রাউজারে ইনস্টল হয় না। উপরের ⋮ মেনু থেকে "Chrome-এ খুলুন" চাপুন, তারপর এখানে এসে এটা চাপুন')) : ios ? (T('tf2be94ed', 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন')) : (T('td2bfe5c7', 'Chrome-এর ⋮ মেনু থেকে "হোম স্ক্রিনে যোগ করুন" বা "ইনস্টল করুন" চাপুন'));
-  return '<a class="cl"' + (INST ? ' onclick="doInstall()"' : '') + '><i class="bi" style="background:#F39200">' + I.plus + '</i><div><b>' + (T('te04f7b25', 'অ্যাপ হিসেবে ইনস্টল করুন')) + '</b><small>' + msg + '</small></div>' + (INST ? '<u>›</u>' : '') + '</a>';
+  return '<a class="cl"' + (INST ? ' onclick="doInstall()"' : '') + '><i class="bi" style="background:#c52127">' + I.plus + '</i><div><b>' + (T('te04f7b25', 'অ্যাপ হিসেবে ইনস্টল করুন')) + '</b><small>' + msg + '</small></div>' + (INST ? '<u>›</u>' : '') + '</a>';
 }
 V.guide = function () {
   var k = K(), id = ytId(k.guide_video);
@@ -1174,7 +1174,7 @@ function loadUserHistory() {
     el.innerHTML = '<div class="uhist-list">' + H.slice(0, 5).map(function (h) {
       var d = fmtDate(h.created_at);
       return '<div class="uhist-item" style="display:flex;gap:10px;padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;align-items:center">' +
-        (h.style_img ? '<img src="' + esc(imgUrl(h.style_img)) + '" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">' : '<div style="width:44px;height:44px;border-radius:6px;background:rgba(243,146,0,.1);display:flex;align-items:center;justify-content:center;color:var(--or);font-weight:700;flex:none">ডি</div>') +
+        (h.style_img ? '<img src="' + esc(imgUrl(h.style_img)) + '" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">' : '<div style="width:44px;height:44px;border-radius:6px;background:rgba(197,33,39,.1);display:flex;align-items:center;justify-content:center;color:var(--or);font-weight:700;flex:none">ডি</div>') +
         '<div style="flex:1;min-width:0">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
             '<b style="font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.style_name || 'ডিজাইন') + '</b>' +
@@ -1231,7 +1231,7 @@ function openHistorySheet() {
     var items = H.map(function (h) {
       var d = fmtDate(h.created_at);
       return '<div style="display:flex;gap:12px;padding:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;align-items:center">' +
-        (h.style_img ? '<img src="' + esc(imgUrl(h.style_img)) + '" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none">' : '<div style="width:48px;height:48px;border-radius:6px;background:rgba(243,146,0,.1);display:flex;align-items:center;justify-content:center;color:var(--or);font-weight:700;flex:none">ডি</div>') +
+        (h.style_img ? '<img src="' + esc(imgUrl(h.style_img)) + '" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none">' : '<div style="width:48px;height:48px;border-radius:6px;background:rgba(197,33,39,.1);display:flex;align-items:center;justify-content:center;color:var(--or);font-weight:700;flex:none">ডি</div>') +
         '<div style="flex:1;min-width:0">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
             '<b style="font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.style_name || 'ডিজাইন') + '</b>' +
@@ -1380,7 +1380,7 @@ V.off = function () { return '<div class="main"><div class="res"><div class="ic 
 function openSheet(h) { $('sheet').innerHTML = '<div class="grab"></div>' + h; $('ov').hidden = false; }
 function closeSheet() { $('ov').hidden = true; $('sheet').innerHTML = ''; }
 function firstTime() {
-  openSheet('<div class="sic" style="background:rgba(243,146,0,.1);border:1px solid rgba(243,146,0,.35);color:var(--or)">' + I.play + ('</div><h3>' + T('t47905a16', 'স্বাগতম,') + ' ') + esc(M().brand || '') + ('!</h3><p>' + T('tc363b5b1', 'কীভাবে ব্যবহার করবেন, তার ছোট একটা ভিডিও গাইড পেজে আছে। প্রথমবার একবার দেখে নিন।') + '</p><a class="btn" onclick="closeSheet();go(\'guide\')">' + T('t283c3bdd', 'ভিডিও দেখুন') + '</a><a class="btn sec" onclick="closeSheet()">' + T('tee8d8e09', 'পরে দেখব') + '</a>'));
+  openSheet('<div class="sic" style="background:rgba(197,33,39,.1);border:1px solid rgba(197,33,39,.35);color:var(--or)">' + I.play + ('</div><h3>' + T('t47905a16', 'স্বাগতম,') + ' ') + esc(M().brand || '') + ('!</h3><p>' + T('tc363b5b1', 'কীভাবে ব্যবহার করবেন, তার ছোট একটা ভিডিও গাইড পেজে আছে। প্রথমবার একবার দেখে নিন।') + '</p><a class="btn" onclick="closeSheet();go(\'guide\')">' + T('t283c3bdd', 'ভিডিও দেখুন') + '</a><a class="btn sec" onclick="closeSheet()">' + T('tee8d8e09', 'পরে দেখব') + '</a>'));
 }
 
 // --- ১৩. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---
@@ -1441,3 +1441,4 @@ if ('serviceWorker' in navigator) {
     });
   }
 }
+
