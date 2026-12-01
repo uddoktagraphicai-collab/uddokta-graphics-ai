@@ -639,7 +639,7 @@ body.zv-on{overflow:hidden}
 .st{transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s ease,box-shadow .2s ease}
 .st img{transition:transform .3s cubic-bezier(.16,1,.3,1)}
 @media(hover:hover){
-  .st:hover{transform:translateY(-3px);border-color:rgba(197,33,39,.45);box-shadow:0 10px 28px rgba(0,0,0,.4)}
+  .st:hover{transform:translateY(-2px);border-color:rgba(197,33,39,.45);box-shadow:0 4px 12px rgba(0,0,0,.06)}
   .st:hover img{transform:scale(1.04)}
 }
 .st:active{transform:scale(.98)}
@@ -655,7 +655,7 @@ body.zv-on{overflow:hidden}
 .chip:active{transform:scale(.96)}
 .up{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 @media(hover:hover){
-  .up:hover{transform:translateY(-2px);border-color:rgba(197,33,39,.35);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .up:hover{transform:translateY(-2px);border-color:rgba(197,33,39,.35);box-shadow:0 4px 12px rgba(0,0,0,.06)}
 }
 .up:active{transform:scale(.985)}
 .tabs a{transition:color .15s ease,transform .15s ease}
@@ -674,7 +674,7 @@ body.zv-on{overflow:hidden}
 .hb:active,.back:active,.zx:active,.lback:active{transform:scale(.92)}
 .lockbar{transition:transform .2s ease,box-shadow .2s ease;cursor:pointer}
 @media(hover:hover){
-  .lockbar:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  .lockbar:hover{transform:translateY(-1.5px);box-shadow:0 4px 12px rgba(0,0,0,.06)}
 }
 .lockbar:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){
