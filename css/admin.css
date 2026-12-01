@@ -570,10 +570,10 @@ body.adm .side .brandmark{flex:0 0 auto;display:flex;align-items:center;gap:10px
 body.adm .side .brandmark img{width:36px;height:36px;object-fit:contain;flex-shrink:0}
 body.adm .side .brandmark > div{font-size:16px;font-weight:700;line-height:1.25}
 body.adm .side .brandmark small{display:block;margin-top:2px}
-body.adm .side .nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 10px 14px 12px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.18) transparent}
+body.adm .side .nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 10px 14px 12px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(0,0,0,0.22) transparent}
 body.adm .side .nav::-webkit-scrollbar{width:5px}
 body.adm .side .nav::-webkit-scrollbar-track{background:transparent}
-body.adm .side .nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.16);border-radius:4px}
+body.adm .side .nav::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.20);border-radius:4px}
 body.adm .side .nav::-webkit-scrollbar-thumb:hover{background:var(--or)}
 body.adm .side .nav .grp:first-child{padding-top:4px}
 body.adm .side .nav a{display:flex;align-items:center;gap:12px;height:39px;padding:0 12px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:14.5px;margin-bottom:3px;cursor:pointer;transition:background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
@@ -741,8 +741,8 @@ input[type="date"],input[type="time"],input[type="datetime-local"]{color-scheme:
 .mbody::-webkit-scrollbar{width:6px}
 .mbody::-webkit-scrollbar-button{display:none;width:0;height:0}
 .mbody::-webkit-scrollbar-track{background:transparent}
-.mbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px}
-.mbody::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.28)}
+.mbody::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:99px}
+.mbody::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.32)}
 .mbody > .fl:first-child,.mbody > .fg2:first-child,.mbody > .fg2:first-child > .fl{margin-top:0}
 .mbody p{font-size:14px;color:var(--ink2);line-height:1.6}
 .mbody .fg2{align-items:end;gap:0 16px}
@@ -1340,9 +1340,9 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
 }
 
 /* --- ল্যান্ডিং পেজ লাল-সাদা থিম পলিশ (Admin) --- */
-.side{box-shadow:2px 0 14px rgba(0,0,0,.04)}
-.mtop{box-shadow:0 2px 14px rgba(0,0,0,.06)}
-.pn,.kpi,.tw,.alog,.savebar,.mbox{box-shadow:0 4px 16px rgba(0,0,0,.05)}
+.side{box-shadow:none;border-right:1px solid #dfe1e5}
+.mtop{box-shadow:0 1px 2px rgba(0,0,0,.03);border-bottom:1px solid #dfe1e5}
+.pn,.kpi,.tw,.alog,.savebar,.mbox{box-shadow:0 1px 3px rgba(0,0,0,.04);border:1px solid #dfe1e5}
 .btn:not(.sec):not(.ghost):not(.red):not(.off):hover{filter:none;background:#be1e2d}
 .btn.sec,.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .btn.sec:hover,.btn.ghost:hover{border-color:var(--or);color:var(--or)}
