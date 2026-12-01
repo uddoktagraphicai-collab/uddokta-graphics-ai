@@ -828,7 +828,7 @@ P.dash = function () {
       (d.recent.length ? '<table class="tbl"><tbody>' + d.recent.map(function (p) {
         var inlineBtn = (p.status === 'অপেক্ষায়') ?
           ' <a class="btn sm sec inline-pay-btn" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '';
-        return '<tr><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td>' + payst(p.status) + inlineBtn + '</td></tr>';
+        return '<tr><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' + payst(p.status) + inlineBtn + '</div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>') : '';
 
     // ৬. শীর্ষ জনপ্রিয় স্টাইল

@@ -1402,3 +1402,5 @@ html,body{overflow-x:hidden;max-width:100%}
   body.adm .side{visibility:hidden}
   body.adm.navon .side{visibility:visible;box-shadow:4px 0 24px rgba(0,0,0,.15)}
 }
+.pact{flex-wrap:wrap;gap:6px}
+.tbl td .btn.sm + .btn.sm,.tbl td .st + .btn.sm{margin-left:0}
