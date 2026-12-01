@@ -40,7 +40,8 @@ var DEFAULT_EPS_FOOTER_MOBILE = 'images/eps-footer-mobile.png';
 var LOGO = DEFAULT_LOGO;
 function applyAppBrandAssets(st) {
   st = st || {};
-  var newLogo = String(st.site_logo || '').trim() || DEFAULT_LOGO;
+  var rawLogo = String(st.site_logo || '').trim();
+  var newLogo = (!rawLogo || /(^|\/)logos\/logo\.png$/i.test(rawLogo)) ? DEFAULT_LOGO : rawLogo;
   LOGO = newLogo;
   var fav = document.querySelector('link[rel="icon"]');
   if (fav) fav.href = newLogo;

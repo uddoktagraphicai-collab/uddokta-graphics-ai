@@ -1,10 +1,11 @@
-// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
+﻿// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও ইউটিলিটি ---
 var API_URL = 'https://jfrpvijkfcsfewtljnah.supabase.co/functions/v1/api';
-var DEFAULT_LOGO = 'images/logos/logo.png';
+var DEFAULT_LOGO = 'images/logo-icon.png';
 var LOGO = DEFAULT_LOGO;
 function applyAdminLogo(url) {
-  var src = String(url || '').trim() || DEFAULT_LOGO;
+  var raw = String(url || '').trim();
+  var src = (!raw || /(^|\/)logos\/logo\.png$/i.test(raw)) ? DEFAULT_LOGO : raw;
   LOGO = src;
   var fav = document.querySelector('link[rel="icon"]');
   if (fav) fav.href = src;
@@ -1044,7 +1045,7 @@ function printReport(title, subtitle, headers, rows) {
     '@page { size: A4 landscape; margin: 10mm 12mm; }' +
     '* { box-sizing: border-box; }' +
     'body { font-family: "Hind Siliguri", "Segoe UI", Arial, sans-serif; color: #111; margin: 0; padding: 16px; font-size: 13px; }' +
-    '.header { border-bottom: 2px solid #F39200; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }' +
+    '.header { border-bottom: 2px solid #c52127; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }' +
     '.header h1 { margin: 0; font-size: 20px; color: #111; font-weight: 700; }' +
     '.header p { margin: 4px 0 0; font-size: 13px; color: #555; }' +
     '.header .meta { text-align: right; font-size: 12px; color: #666; line-height: 1.5; }' +
@@ -4548,6 +4549,7 @@ window.changeLogPerPage = function (pp) {
     });
   }
 })();
+
 
 
 
