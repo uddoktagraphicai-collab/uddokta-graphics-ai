@@ -744,3 +744,12 @@ select.in{padding:0 12px;cursor:pointer}
 .btn.sec:hover{border-color:var(--or) !important;color:var(--or) !important;background:#fff5f5 !important}
 .btn.sec:active{transform:scale(.98)}
 
+
+/* --- সাইডবার মেনু হোভার ও অ্যাক্টিভ স্টেট (User App) --- */
+.side .nav a{transition:background .15s,color .15s,transform .15s}
+.side .nav a.on{background:#fde8e9;color:#c52127;font-weight:600;box-shadow:inset 3px 0 0 #c52127}
+.side .nav a.on svg{color:#c52127}
+@media(hover:hover){
+  .side .nav a:not(.on):hover{background:#f4f4f6;color:#000000;transform:translateX(2px)}
+  .side .nav a:not(.on):hover svg{color:#c52127}
+}

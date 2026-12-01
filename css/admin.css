@@ -579,11 +579,12 @@ body.adm .side .nav::-webkit-scrollbar-thumb:hover{background:var(--or)}
 body.adm .side .nav .grp:first-child{padding-top:4px}
 body.adm .side .nav a{display:flex;align-items:center;gap:12px;height:39px;padding:0 12px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:14.5px;margin-bottom:3px;cursor:pointer;transition:background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
 body.adm .side .nav a svg{width:19px;height:19px;flex:none;transition:color .16s ease}
-body.adm .side .nav a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--or)}
-body.adm .side .nav a.on svg{color:var(--or)}
+body.adm .side .nav a.on{background:#fde8e9;color:#c52127;font-weight:600;box-shadow:inset 3px 0 0 #c52127}
+body.adm .side .nav a.on svg{color:#c52127}
 @media(hover:hover){
-  body.adm .side .nav a:not(.on):hover{background:rgba(255,255,255,.05);color:var(--ink);transform:translateX(3px)}
-  body.adm .side .nav a.on:hover{background:var(--card);color:var(--ink);box-shadow:inset 3px 0 0 var(--or);transform:none}
+  body.adm .side .nav a:not(.on):hover{background:#f4f4f6;color:#000000;transform:translateX(2px)}
+  body.adm .side .nav a:not(.on):hover svg{color:#c52127}
+  body.adm .side .nav a.on:hover{background:#fde8e9;color:#c52127;box-shadow:inset 3px 0 0 #c52127;transform:none}
 }
 body.adm .side .nav a:active{transform:scale(.98)}
 body.adm .side .sfoot{flex:0 0 auto;margin-top:auto;padding:12px 16px 14px;border-top:1px solid var(--line);background:var(--bg2);z-index:2}
