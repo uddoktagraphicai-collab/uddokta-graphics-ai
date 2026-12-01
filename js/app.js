@@ -1,4 +1,4 @@
-﻿var TX = {}; try { TX = (JSON.parse(localStorage.getItem('eds_c3')) || {}).texts || {}; } catch (e) {}
+var TX = {}; try { TX = (JSON.parse(localStorage.getItem('eds_c3')) || {}).texts || {}; } catch (e) {}
 function T(k, d, h) { var v = TX[k]; v = String(v != null && v !== '' ? v : d).replace(/[<>"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); if (h) v = v.replace(/\*([^*]+)\*/g, '<' + h + ' class="o">$1</' + h + '>'); return v; }
 // --- উদ্যোক্তা গ্রাফিক্স AI — ক্লায়েন্ট অ্যাপ (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও হেল্পার ফাংশন ---
@@ -1328,7 +1328,19 @@ function renderPolicyHtml(raw) {
   }
   return s.split(/\n\s*\n/).map(function (t) { return '<p>' + esc(t).replace(/\n/g, '<br>') + '</p>'; }).join('');
 }
-function openPolicy(k) { S.policy = k; go('policy'); }
+function openPolicy(k) {
+  if (CUR === 'login') {
+    var P = (S.c && S.c.policies) || [], p = P.filter(function (x) { return x.key === k; })[0] || P[0];
+    if (p) {
+      openSheet('<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">' +
+        '<h3 style="margin:0;text-align:left">' + esc(p.title || '') + '</h3>' +
+        '<button type="button" class="btn ghost" style="width:auto;height:36px;padding:0 14px;font-size:14px" onclick="closeSheet()">বন্ধ করুন ✕</button></div>' +
+        '<div class="doc" style="max-height:60vh;overflow-y:auto;text-align:left;padding-right:4px">' + renderPolicyHtml(p.text) + '</div>');
+      return;
+    }
+  }
+  S.policy = k; go('policy');
+}
 V.policy = function () {
   var P = (S.c && S.c.policies) || [], p = P.filter(function (x) { return x.key === S.policy; })[0] || P[0];
   if (!p) return wtop((T('t05e84ffe', 'পলিসি'))) + ('<div class="wmain"><p class="empty">' + T('ted3b57ef', 'শীঘ্রই আসছে') + '</p></div>');

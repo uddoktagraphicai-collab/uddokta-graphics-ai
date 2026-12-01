@@ -1,4 +1,4 @@
-﻿// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
+// --- উদ্যোক্তা গ্রাফিক্স AI — অ্যাডমিন প্যানেল (Supabase Edge Functions) ---
 // --- ১. কনফিগ, গ্লোবাল স্টেট ও ইউটিলিটি ---
 var API_URL = 'https://jfrpvijkfcsfewtljnah.supabase.co/functions/v1/api';
 var DEFAULT_LOGO = 'images/logo-icon.png';

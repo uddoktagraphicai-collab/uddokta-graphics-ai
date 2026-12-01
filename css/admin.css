@@ -1357,3 +1357,17 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
 .in::placeholder{color:#939597}
 .brandmark img,.alog img{border-radius:4px}
 
+
+/* --- স্ট্যান্ডার্ড ফর্ম, এরর ও টাইপোগ্রাফি (Admin) --- */
+html,body,button,input,select,textarea{font-family:"Noirrit","Hind Siliguri",SL,system-ui,sans-serif !important}
+h1,.h1,h2,h3,.h3{font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.fl label{font-weight:600;font-size:14.5px;color:var(--ink)}
+.fl label small{font-weight:400;color:var(--mut)}
+.in{border:1.5px solid #d5d7dc;border-radius:8px;transition:border-color .15s,box-shadow .15s,background .15s}
+textarea.in{height:auto;min-height:92px;padding:12px 14px;line-height:1.55;resize:vertical}
+select.in{padding:0 12px;cursor:pointer}
+.in:focus,.in.fo{border-color:var(--or) !important;box-shadow:0 0 0 3px rgba(197,33,39,.14) !important}
+.in.err,.fl.err .in{border-color:#dc2626 !important;background:#fef2f2 !important;box-shadow:0 0 0 3px rgba(220,38,38,.12) !important}
+.err-msg{font-size:13px;font-weight:600;color:#b91c1c;margin-top:6px}
+.empty{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px 18px;text-align:center;color:var(--mut);font-size:15px}
+.lock{background:#fef2f2;border-color:#fecaca}
