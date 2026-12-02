@@ -380,12 +380,16 @@
     if (cfg.footer) {
       var ft = cfg.footer;
       var msRaw = String(ft.messenger_url || '').trim();
-      if (/^m\.me\//i.test(msRaw)) msRaw = 'https://' + msRaw;
+      if (/^(m\.me|wa\.me)\//i.test(msRaw)) msRaw = 'https://' + msRaw;
       var msUrl = (msRaw && ok(msRaw)) ? msRaw : '';
       var ftMs = document.querySelector('#footer .ft-ms');
       if (ftMs) {
-        if (msUrl) { ftMs.style.display = ''; ftMs.setAttribute('href', msUrl); }
-        else ftMs.style.display = 'none';
+        if (msUrl) {
+          ftMs.setAttribute('href', msUrl);
+          setBtn(ftMs, ft.messenger_text != null ? ft.messenger_text : 'Messenger');
+        } else {
+          ftMs.style.display = 'none';
+        }
       }
       var floatMs = document.querySelector('.float-ms');
       if (floatMs) {

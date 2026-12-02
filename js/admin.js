@@ -2970,6 +2970,7 @@ var DEFAULT_LANDING_CONFIG = {
     ]
   },
   "footer": {
+    "messenger_text": "Messenger",
     "messenger_url": "https://m.me/112898561658576",
     "messenger_show": true,
     "terms_text": "শর্তাবলি",
@@ -3316,10 +3317,13 @@ function landingFaqsHtml(fq) {
 
 function landingFooterHtml(ft) {
   ft = ft || {};
-  return '<div class="h3">ফুটার ও Messenger বাটন</div>' +
+  return '<div class="h3">ফুটার ও মেসেজ বাটন</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>Messenger URL</span></label><input class="in" value="' + esc(ft.messenger_url || '') + '" oninput="A.landingConfig.footer.messenger_url=this.value;setDirty()"></div>' +
-    '<div class="fl" style="display:flex;align-items:center;padding-top:22px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ' + (ft.messenger_show !== false ? 'checked' : '') + ' onchange="A.landingConfig.footer.messenger_show=this.checked;setDirty()"><span>ডান কিনারায় ভাসমান Messenger বাটন দেখাও</span></label></div>' +
+    '<div class="fl"><label><span>মেসেজ বাটন URL (Messenger / WhatsApp)</span></label><input class="in" value="' + esc(ft.messenger_url || '') + '" placeholder="https://m.me/... অথবা https://wa.me/..." oninput="A.landingConfig.footer.messenger_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ফুটার মেসেজ লিংক লেখা</span></label><input class="in" value="' + esc(ft.messenger_text || '') + '" placeholder="Messenger / WhatsApp / মেসেজ করুন" oninput="A.landingConfig.footer.messenger_text=this.value;setDirty()"></div>' +
+    '</div>' +
+    '<div class="fl" style="margin:6px 0 12px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ' + (ft.messenger_show !== false ? 'checked' : '') + ' onchange="A.landingConfig.footer.messenger_show=this.checked;setDirty()"><span>ডান কিনারায় ভাসমান মেসেজ বাটন দেখাও</span></label></div>' +
+    '<div class="g2">' +
     '<div class="fl"><label><span>শর্তাবলি লেখা</span></label><input class="in" value="' + esc(ft.terms_text || '') + '" oninput="A.landingConfig.footer.terms_text=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>শর্তাবলি URL</span></label><input class="in" value="' + esc(ft.terms_url || '') + '" oninput="A.landingConfig.footer.terms_url=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>প্রাইভেসি পলিসি লেখা</span></label><input class="in" value="' + esc(ft.privacy_text || '') + '" oninput="A.landingConfig.footer.privacy_text=this.value;setDirty()"></div>' +
