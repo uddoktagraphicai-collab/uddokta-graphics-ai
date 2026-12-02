@@ -380,7 +380,9 @@
     if (cfg.footer) {
       var ft = cfg.footer;
       var msRaw = String(ft.messenger_url || '').trim();
-      if (/^(m\.me|wa\.me)\//i.test(msRaw)) msRaw = 'https://' + msRaw;
+      if (/^01\d{9}$/.test(msRaw)) msRaw = 'https://wa.me/88' + msRaw;
+      else if (/^8801\d{9}$/.test(msRaw)) msRaw = 'https://wa.me/' + msRaw;
+      else if (/^(m\.me|wa\.me)\//i.test(msRaw)) msRaw = 'https://' + msRaw;
       var msUrl = (msRaw && ok(msRaw)) ? msRaw : '';
       var ftMs = document.querySelector('#footer .ft-ms');
       if (ftMs) {

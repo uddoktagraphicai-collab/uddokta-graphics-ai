@@ -3317,12 +3317,31 @@ function landingFaqsHtml(fq) {
 
 function landingFooterHtml(ft) {
   ft = ft || {};
+  var curUrl = String(ft.messenger_url || '').trim();
+  var mode = A.ftChatMode || (/wa\.me|whatsapp/i.test(curUrl) ? 'whatsapp' : 'messenger');
+  A.ftChatMode = mode;
+  var rawVal = curUrl;
+  if (mode === 'whatsapp') {
+    rawVal = curUrl.replace(/^https?:\/\/(www\.)?(wa\.me\/|api\.whatsapp\.com\/send\?phone=)/i, '').replace(/[^\d+]/g, '');
+    if (/^8801\d{9}$/.test(rawVal)) rawVal = rawVal.slice(2);
+  } else {
+    rawVal = curUrl.replace(/^https?:\/\/(www\.)?(m\.me|messenger\.com\/t)\//i, '').replace(/\/+$/, '');
+  }
   return '<div class="h3">ফুটার ও মেসেজ বাটন</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>মেসেজ বাটন URL (Messenger / WhatsApp)</span></label><input class="in" value="' + esc(ft.messenger_url || '') + '" placeholder="https://m.me/... অথবা https://wa.me/..." oninput="A.landingConfig.footer.messenger_url=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ফুটার মেসেজ লিংক লেখা</span></label><input class="in" value="' + esc(ft.messenger_text || '') + '" placeholder="Messenger / WhatsApp / মেসেজ করুন" oninput="A.landingConfig.footer.messenger_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মেসেজ মাধ্যম</span></label>' +
+      '<div class="seg" style="margin-top:4px">' +
+        '<a class="' + (mode === 'messenger' ? 'on' : '') + '" onclick="setLandingChatMode(\'messenger\')">Messenger</a>' +
+        '<a class="' + (mode === 'whatsapp' ? 'on' : '') + '" onclick="setLandingChatMode(\'whatsapp\')">WhatsApp</a>' +
+      '</div></div>' +
+    '<div class="fl"><label><span>' + (mode === 'whatsapp' ? 'WhatsApp নম্বর' : 'Messenger পেজ ID / ইউজারনেম') + '</span></label>' +
+      '<input class="in" id="ft_chat_val" value="' + esc(rawVal) + '" placeholder="' + (mode === 'whatsapp' ? 'যেমন: 01712345678' : 'যেমন: 112898561658576') + '" oninput="updateLandingChatUrl(this.value)">' +
+      '<div id="ft_chat_prev" style="font-size:12px;color:var(--mut);margin-top:5px">লিংক: ' + esc(curUrl || 'সেট করা হয়নি') + '</div></div>' +
     '</div>' +
-    '<div class="fl" style="margin:6px 0 12px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ' + (ft.messenger_show !== false ? 'checked' : '') + ' onchange="A.landingConfig.footer.messenger_show=this.checked;setDirty()"><span>ডান কিনারায় ভাসমান মেসেজ বাটন দেখাও</span></label></div>' +
+    '<div class="g2">' +
+    '<div class="fl"><label><span>ফুটার মেসেজ লিংক লেখা</span></label><input class="in" id="ft_ms_txt" value="' + esc(ft.messenger_text || '') + '" placeholder="Messenger / WhatsApp / মেসেজ করুন" oninput="A.landingConfig.footer.messenger_text=this.value;setDirty()"></div>' +
+    '<div class="fl" style="display:flex;align-items:center;padding-top:24px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--or)" ' + (ft.messenger_show !== false ? 'checked' : '') + ' onchange="A.landingConfig.footer.messenger_show=this.checked;setDirty()"><span>ডান কিনারায় ভাসমান মেসেজ বাটন দেখাও</span></label></div>' +
+    '</div>' +
     '<div class="g2">' +
     '<div class="fl"><label><span>শর্তাবলি লেখা</span></label><input class="in" value="' + esc(ft.terms_text || '') + '" oninput="A.landingConfig.footer.terms_text=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>শর্তাবলি URL</span></label><input class="in" value="' + esc(ft.terms_url || '') + '" oninput="A.landingConfig.footer.terms_url=this.value;setDirty()"></div>' +
@@ -3332,6 +3351,40 @@ function landingFooterHtml(ft) {
     '<div class="fl"><label><span>রিফান্ড পলিসি URL</span></label><input class="in" value="' + esc(ft.refund_url || '') + '" oninput="A.landingConfig.footer.refund_url=this.value;setDirty()"></div>' +
     '</div>' +
     '<div class="fl"><label><span>ফুটার কপিরাইট লেখা</span></label><input class="in" value="' + esc(ft.copyright || '') + '" oninput="A.landingConfig.footer.copyright=this.value;setDirty()"></div>';
+}
+
+function setLandingChatMode(m) {
+  A.ftChatMode = m;
+  var ft = A.landingConfig.footer = A.landingConfig.footer || {};
+  var curTxt = String(ft.messenger_text || '').trim();
+  if (m === 'whatsapp' && (!curTxt || /^messenger$/i.test(curTxt))) ft.messenger_text = 'WhatsApp';
+  if (m === 'messenger' && (!curTxt || /^whatsapp$/i.test(curTxt))) ft.messenger_text = 'Messenger';
+  setDirty();
+  setLandingTab('footer');
+}
+
+function updateLandingChatUrl(val) {
+  var v = String(val || '').trim();
+  var ft = A.landingConfig.footer = A.landingConfig.footer || {};
+  var mode = A.ftChatMode || 'messenger';
+  var url = '';
+  if (v) {
+    if (/^https?:\/\//i.test(v)) {
+      url = v;
+    } else if (/^(m\.me|wa\.me)\//i.test(v)) {
+      url = 'https://' + v;
+    } else if (mode === 'whatsapp') {
+      var d = v.replace(/\D/g, '');
+      if (/^01\d{9}$/.test(d)) d = '88' + d;
+      url = d ? ('https://wa.me/' + d) : '';
+    } else {
+      url = 'https://m.me/' + v.replace(/^@+/, '');
+    }
+  }
+  ft.messenger_url = url;
+  var pv = $('ft_chat_prev');
+  if (pv) pv.textContent = 'লিংক: ' + (url || 'সেট করা হয়নি');
+  setDirty();
 }
 
 function landingVisibilityHtml(v) {
