@@ -387,7 +387,8 @@
     if (cfg.pricing && cfg.pricing.price != null) {
       var pNum = String(cfg.pricing.price).trim();
       if (pNum) {
-        var ctaLabel = 'মেম্বারশিপ নিন — ৳' + pNum + '/বছর';
+        var pClean = pNum.indexOf('৳') === 0 ? pNum : ('৳' + pNum);
+        var ctaLabel = 'মেম্বারশিপ নিন — ' + pClean + '/বছর';
         var topCta = document.querySelector('header.top .top-cta');
         var mobCta = document.querySelector('#mobStickyCta a');
         if (topCta) topCta.textContent = ctaLabel;
