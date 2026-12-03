@@ -2946,7 +2946,7 @@ async function verifyPayment(supabase: any, tx: string) {
   return { ok: true, status: p.status };
 }
 
-async function sha256Hex(val: string): Promise<string> {
+async function capiSha256Hex(val: string): Promise<string> {
   const bytes = new TextEncoder().encode(val.trim());
   const buf = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -2972,9 +2972,9 @@ async function sendMetaCapiPurchase(supabase: any, p: any, mem: any, stMap: Reco
     const extIdRaw = String(mem?.id || p?.phone || '').trim();
 
     const userData: Record<string, any> = {};
-    if (normPh) userData.ph = [await sha256Hex(normPh)];
-    if (emailRaw) userData.em = [await sha256Hex(emailRaw)];
-    if (extIdRaw) userData.external_id = [await sha256Hex(extIdRaw)];
+    if (normPh) userData.ph = [await capiSha256Hex(normPh)];
+    if (emailRaw) userData.em = [await capiSha256Hex(emailRaw)];
+    if (extIdRaw) userData.external_id = [await capiSha256Hex(extIdRaw)];
     if (p?.fbp) userData.fbp = String(p.fbp);
     if (p?.fbc) userData.fbc = String(p.fbc);
     if (p?.client_ip) userData.client_ip_address = String(p.client_ip);
