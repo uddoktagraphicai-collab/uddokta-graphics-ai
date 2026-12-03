@@ -17,6 +17,14 @@
   function ok(u) {
     return typeof u === 'string' && /^(\/|https?:\/\/|mailto:|tel:|app\.html|#)/i.test(u.trim());
   }
+  var isLocalHost = /^(localhost|127\.0\.0\.1)$/i.test(location.hostname || '');
+  function localLink(u) {
+    var s = String(u || '').trim();
+    if (isLocalHost) {
+      s = s.replace(/^https?:\/\/(www\.)?ecomdesignsolution\.com(\/|$)/i, '/');
+    }
+    return s;
+  }
   function okImg(u) {
     return typeof u === 'string' && /^(\/|https?:\/\/|images\/|samples\/|logos\/)/i.test(u.trim());
   }
@@ -168,7 +176,7 @@
       var loginBtn = document.querySelector('header.top .login');
       if (loginBtn) {
         setBtn(loginBtn, hd.login_text);
-        if (hd.login_url && ok(hd.login_url)) loginBtn.setAttribute('href', hd.login_url);
+        if (hd.login_url && ok(hd.login_url)) loginBtn.setAttribute('href', localLink(hd.login_url));
       }
     }
 
@@ -187,12 +195,12 @@
       var hbMain = document.querySelector('#hero .hb-main');
       if (hbMain) {
         setBtn(hbMain, h.btn_text, hbMain.querySelector('.hb-main-txt'));
-        if (h.btn_link && ok(h.btn_link)) hbMain.setAttribute('href', h.btn_link);
+        if (h.btn_link && ok(h.btn_link)) hbMain.setAttribute('href', localLink(h.btn_link));
       }
       var mobMain = document.querySelector('#heroMobBtns .btn-main');
       if (mobMain) {
         setBtn(mobMain, h.btn_text);
-        if (h.btn_link && ok(h.btn_link)) mobMain.setAttribute('href', h.btn_link);
+        if (h.btn_link && ok(h.btn_link)) mobMain.setAttribute('href', localLink(h.btn_link));
       }
       var hbPlay = document.querySelector('#hero .hb-play');
       var vTop = document.querySelector('#hero .hb-vtop');
@@ -303,7 +311,7 @@
       var galBtn = document.querySelector('#gallery .center-btn');
       if (galBtn) {
         setBtn(galBtn, gal.btn_text);
-        if (gal.btn_link && ok(gal.btn_link)) galBtn.setAttribute('href', gal.btn_link);
+        if (gal.btn_link && ok(gal.btn_link)) galBtn.setAttribute('href', localLink(gal.btn_link));
       }
       if (Array.isArray(gal.items) && gal.items.length) {
         var galGrid = document.querySelector('#gallery .gallery');
@@ -363,7 +371,7 @@
       var buyBtn = document.querySelector('#price .price .buy');
       if (buyBtn) {
         setBtn(buyBtn, pr.btn_text);
-        if (pr.btn_link && ok(pr.btn_link)) buyBtn.setAttribute('href', pr.btn_link);
+        if (pr.btn_link && ok(pr.btn_link)) buyBtn.setAttribute('href', localLink(pr.btn_link));
       }
       var payT = document.querySelector('#price .pay-t');
       if (payT && pr.pay_title != null) payT.textContent = pr.pay_title;
@@ -382,7 +390,7 @@
           if (tryWrap) tryWrap.style.display = '';
           if (pr.try_link_text) tryA.textContent = pr.try_link_text;
         }
-        if (pr.try_link_url && ok(pr.try_link_url)) tryA.setAttribute('href', pr.try_link_url);
+        if (pr.try_link_url && ok(pr.try_link_url)) tryA.setAttribute('href', localLink(pr.try_link_url));
       }
     }
 
@@ -394,7 +402,7 @@
       var fqBtn = document.querySelector('#faq .center-btn');
       if (fqBtn) {
         setBtn(fqBtn, fq.btn_text);
-        if (fq.btn_link && ok(fq.btn_link)) fqBtn.setAttribute('href', fq.btn_link);
+        if (fq.btn_link && ok(fq.btn_link)) fqBtn.setAttribute('href', localLink(fq.btn_link));
       }
       if (Array.isArray(fq.items) && fq.items.length) {
         var fqWrap = document.querySelector('#faq .faq');
@@ -459,17 +467,17 @@
       var ftTerms = document.querySelector('#footer .ft-terms');
       if (ftTerms) {
         setBtn(ftTerms, ft.terms_text);
-        if (ft.terms_url && ok(ft.terms_url)) ftTerms.setAttribute('href', ft.terms_url);
+        if (ft.terms_url && ok(ft.terms_url)) ftTerms.setAttribute('href', localLink(ft.terms_url));
       }
       var ftPriv = document.querySelector('#footer .ft-privacy');
       if (ftPriv) {
         setBtn(ftPriv, ft.privacy_text);
-        if (ft.privacy_url && ok(ft.privacy_url)) ftPriv.setAttribute('href', ft.privacy_url);
+        if (ft.privacy_url && ok(ft.privacy_url)) ftPriv.setAttribute('href', localLink(ft.privacy_url));
       }
       var ftRef = document.querySelector('#footer .ft-refund');
       if (ftRef) {
         setBtn(ftRef, ft.refund_text);
-        if (ft.refund_url && ok(ft.refund_url)) ftRef.setAttribute('href', ft.refund_url);
+        if (ft.refund_url && ok(ft.refund_url)) ftRef.setAttribute('href', localLink(ft.refund_url));
       }
       var ftCopy = document.querySelector('#footer .ft-copy');
       if (ftCopy && ft.copyright != null) ftCopy.textContent = ft.copyright;
