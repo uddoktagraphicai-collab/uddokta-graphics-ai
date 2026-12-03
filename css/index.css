@@ -842,3 +842,47 @@ footer a{transition:color .15s}
 .modal .mthumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px;pointer-events:none;z-index:2;transition:opacity .25s ease}
 .modal .mthumb.hide{opacity:0}
 .modal .x{z-index:3}
+
+/* ---------- হেডার CTA ও মোবাইলের নিচে স্টিকি মেম্বারশিপ বাটন ---------- */
+.top-acts{display:flex;align-items:center;gap:10px;flex:none}
+.top-cta{
+  display:none;align-items:center;justify-content:center;
+  background:#fff;color:var(--red,#c52127);border:1.5px solid var(--red,#c52127);
+  font-family:"Noirrit","Hind Siliguri",sans-serif;font-weight:700;font-size:15px;
+  padding:8px 16px;border-radius:8px;white-space:nowrap;
+  transition:background .15s,color .15s,transform .12s;
+}
+.top-cta:hover{background:#fff4f4}
+.top-cta:active{transform:translateY(1px)}
+@media(min-width:1024px){
+  .top-cta{display:inline-flex}
+}
+
+.mob-sticky-cta{
+  position:fixed;left:0;right:0;bottom:0;z-index:45;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+  border-top:1px solid #e7e7ea;box-shadow:0 -6px 24px rgba(0,0,0,.10);
+}
+.mob-sticky-cta a{
+  display:flex;align-items:center;justify-content:center;width:100%;
+  background:var(--red,#c52127);color:#fff;
+  font-family:"Noirrit","Hind Siliguri",sans-serif;font-weight:700;font-size:17px;
+  padding:13px 16px;border-radius:10px;
+  box-shadow:0 6px 18px rgba(197,33,39,.28);
+}
+.mob-sticky-cta a:active{transform:translateY(1px)}
+@media(max-width:1023px){
+  body{padding-bottom:76px}
+}
+@media(min-width:1024px){
+  .mob-sticky-cta{display:none}
+}
+
+/* ---------- ফুটার যোগাযোগ তথ্য ---------- */
+.ft-info{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;
+  margin-top:10px;font-size:13.5px;color:inherit;opacity:.88;
+}
+.ft-info a{text-decoration:underline;text-underline-offset:2px}
+.ft-info a:hover{opacity:1}

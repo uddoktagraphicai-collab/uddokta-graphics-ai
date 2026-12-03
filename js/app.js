@@ -216,12 +216,31 @@ function syncMetaPixelUser() {
   FB_PIXEL_UID = uidKey;
   try { window.fbq('init', FB_PIXEL_ID, ud); } catch (e) {}
 }
-function fbTrack(ev, params) {
+function fbTrack(ev, params, opts) {
   if (!FB_PIXEL_ID || typeof window.fbq !== 'function') return;
   try {
-    if (params) window.fbq('track', ev, params);
+    if (params && opts) window.fbq('track', ev, params, opts);
+    else if (params) window.fbq('track', ev, params);
     else window.fbq('track', ev);
   } catch (e) {}
+}
+function getCookieVal(name) {
+  try {
+    var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch (e) { return ''; }
+}
+function saveUtmParams() {
+  try {
+    var sp = new URLSearchParams(location.search || '');
+    var us = sp.get('utm_source') || '', uc = sp.get('utm_campaign') || '', uct = sp.get('utm_content') || '', fbclid = sp.get('fbclid') || '';
+    if ((us || uc || uct || fbclid) && !localStorage.getItem('ug_utm')) {
+      localStorage.setItem('ug_utm', JSON.stringify({ utm_source: us, utm_campaign: uc, utm_content: uct, fbclid: fbclid }));
+    }
+  } catch (e) {}
+}
+function getUtmParams() {
+  try { return JSON.parse(localStorage.getItem('ug_utm') || '{}') || {}; } catch (e) { return {}; }
 }
 var _topProgressTimer = null;
 function setTopProgress(pct) {
@@ -931,17 +950,63 @@ function confirmPayStart() {
   closeSheet();
   var pc = payCalc();
   fbTrack('InitiateCheckout', { content_name: 'Annual Membership', value: pc.total, currency: 'BDT', num_items: 1 });
+  var utm = getUtmParams();
+  var fbp = getCookieVal('_fbp');
+  var fbc = getCookieVal('_fbc') || (utm.fbclid ? ('fb.1.' + Date.now() + '.' + utm.fbclid) : '');
   busy(1);
-  api('pay_start', { phone: S.phone }).then(function (r) {
+  api('pay_start', {
+    phone: S.phone,
+    utm_source: utm.utm_source || '',
+    utm_campaign: utm.utm_campaign || '',
+    utm_content: utm.utm_content || '',
+    fbclid: utm.fbclid || '',
+    fbp: fbp,
+    fbc: fbc,
+    source_url: location.href
+  }).then(function (r) {
     if (!r.ok) { busy(0); return toast(r.err, 1); }
+    if (r.tx) { S.lastTx = r.tx; LS.set('eds_last_tx', r.tx); }
     if (!r.url || !/^https:\/\//i.test(String(r.url))) { busy(0); return toast('অবৈধ পেমেন্ট লিংক পাওয়া গেছে', 1); }
     location.href = r.url;
   }).catch(function (e) { busy(0); toast(errMsg(e), 1); });
 }
+var _waitPollTimer = null;
+V.payfail = function () {
+  var waText = 'আসসালামু আলাইকুম, আমি ' + APPNAME + '-এ পেমেন্ট করতে গিয়ে সমস্যা হচ্ছে। আমার নম্বর: ' + (S.phone || '');
+  var waUrl = 'https://wa.me/8801978376462?text=' + encodeURIComponent(waText);
+  return wtop((T('tddd8a7fa', 'পেমেন্ট'))) + '<div class="main"><div class="res"><div class="ic" style="background:rgba(220,38,38,.12);color:#dc2626">' + I.x + '</div>' +
+    '<h1>পেমেন্ট হয়নি। আবার চেষ্টা করুন</h1>' +
+    '<p>কোনো টাকা কাটা হয়নি। নিচের বাটনে চাপ দিয়ে সরাসরি নতুন পেমেন্ট শুরু করতে পারেন।</p><div style="height:26px"></div>' +
+    '<a class="btn" onclick="doPay()">আবার পেমেন্ট করুন' + I.arr + '</a>' +
+    '<a class="btn sec" href="' + esc(waUrl) + '" target="_blank" rel="noopener">সমস্যা হলে WhatsApp করুন</a>' +
+    (!S.phone ? '<a class="btn sec" onclick="S.after=\'member\';go(\'login\')">লগইন / নম্বর দিয়ে ঢুকুন</a>' : '') +
+    '</div></div>';
+};
 V.wait = function () {
   var waText = (T('t823bc87c', 'আসসালামু আলাইকুম, আমি') + ' ') + APPNAME + (T('t0433bd79', '-এর মেম্বারশিপের পেমেন্ট করেছি, কিন্তু চালু হয়নি। আমার নম্বর:') + ' ') + (S.phone || '');
-  return wtop((T('tddd8a7fa', 'পেমেন্ট'))) + '<div class="main"><div class="res"><div class="ic n">' + I.clock + ('</div><h1>' + T('t56a5f99c', 'পেমেন্ট যাচাই হচ্ছে') + '</h1><p>' + T('t4451375a', 'পেমেন্ট করে থাকলে কয়েক সেকেন্ডের মধ্যে মেম্বারশিপ চালু হয়ে যাবে। টাকা কাটা না হলে আবার পেমেন্ট করতে পারেন।') + '</p><div style="height:26px"></div>') +
-    ('<a class="btn" onclick="checkPaid()">' + T('t11571235', 'চালু হয়েছে কিনা দেখুন') + '</a><a class="btn sec" onclick="doPay()">' + T('t3e637f70', 'আবার পেমেন্ট করুন') + '</a><a class="btn sec" href="') + esc(wa(waText)) + ('" target="_blank" rel="noopener">' + T('t928c6fb1', 'WhatsApp-এ জানান') + '</a></div></div>');
+  var waUrl = 'https://wa.me/8801978376462?text=' + encodeURIComponent(waText);
+  return wtop((T('tddd8a7fa', 'পেমেন্ট'))) + '<div class="main"><div class="res"><div class="ic n">' + I.clock + ('</div><h1>' + T('t56a5f99c', 'পেমেন্ট যাচাই হচ্ছে, ১–২ মিনিট অপেক্ষা করুন') + '</h1><p>' + T('t4451375a', 'আমরা নিজে থেকে যাচাই করছি। পেমেন্ট হয়ে থাকলে কয়েক সেকেন্ডের মধ্যে মেম্বারশিপ চালু হয়ে যাবে।') + '</p><div style="height:26px"></div>') +
+    ('<a class="btn" onclick="checkPaid()">' + T('t11571235', 'চালু হয়েছে কিনা দেখুন') + '</a><a class="btn sec" onclick="doPay()">' + T('t3e637f70', 'আবার পেমেন্ট করুন') + '</a><a class="btn sec" href="') + esc(waUrl) + ('" target="_blank" rel="noopener">' + T('t928c6fb1', 'সমস্যা হলে WhatsApp করুন') + '</a></div></div>');
+};
+AFTER.wait = function () {
+  if (_waitPollTimer) { clearInterval(_waitPollTimer); _waitPollTimer = null; }
+  if (!S.phone || !S.tok) return;
+  var tries = 0;
+  _waitPollTimer = setInterval(function () {
+    if (CUR !== 'wait' || tries >= 24) {
+      clearInterval(_waitPollTimer); _waitPollTimer = null;
+      return;
+    }
+    tries++;
+    api('me', { phone: S.phone, tok: S.tok }).then(function (r) {
+      if (CUR !== 'wait') return;
+      if (r && r.ok && r.member) setMember(r.member);
+      if (paid()) {
+        clearInterval(_waitPollTimer); _waitPollTimer = null;
+        go('paid');
+      }
+    }).catch(function () {});
+  }, 5000);
 };
 function checkPaid() {
   busy(1);
@@ -961,7 +1026,16 @@ AFTER.paid = function () {
   refreshPaySettings(true).then(function (pc) {
     if (LS.get('eds_fb_last_pur') === key) return;
     LS.set('eds_fb_last_pur', key);
-    fbTrack('Purchase', { content_name: 'Annual Membership', content_type: 'product', value: pc.total, currency: 'BDT', num_items: 1 });
+    var orderId = S.lastTx || LS.get('eds_last_tx') || key;
+    fbTrack('Purchase', {
+      content_name: 'Annual Membership',
+      content_ids: ['annual_membership'],
+      content_type: 'product',
+      value: pc.total,
+      currency: 'BDT',
+      num_items: 1,
+      order_id: orderId
+    }, { eventID: orderId });
   });
 };
 
@@ -1398,17 +1472,20 @@ function firstTime() {
 
 // --- ১৩. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---
 function boot() {
+  saveUtmParams();
   S.c = fixImgs(LS.get('eds_c3')); S.phone = LS.get('eds_phone') || ''; S.tok = LS.get('eds_tok') || ''; S.member = LS.get('eds_m');
   if (!S.phone || !S.tok) {
     if (S.phone && !S.tok) { ['eds_phone', 'eds_m'].forEach(LS.del); }
     S.phone = ''; S.tok = ''; S.member = null;
   }
   var start = getRoute() || 'home', back = /[?&]pay=back/.test(location.search), backFail = /[?&]st=fail/.test(location.search);
-  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = 'home'; }
+  var backTxMatch = location.search.match(/[?&]tx=([^&]+)/);
+  if (backTxMatch && backTxMatch[1]) { try { S.lastTx = decodeURIComponent(backTxMatch[1]); LS.set('eds_last_tx', S.lastTx); } catch (e) {} }
+  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = backFail ? 'payfail' : 'wait'; }
     var entry = '';
   if (start === 'checkout') { entry = 'checkout'; start = 'home'; }
   if (['terms', 'privacy', 'refund'].indexOf(start) > -1) { S.policy = start; start = 'policy'; }
-  else if (!V[start] || ['ready', 'write', 'wait', 'paid', 'logout', 'setup', 'policy'].indexOf(start) > -1) start = 'home';
+  else if (!V[start] || (!back && ['ready', 'write', 'wait', 'payfail', 'paid', 'logout', 'setup', 'policy'].indexOf(start) > -1)) start = 'home';
   if (S.c) {
     if (S.c.settings && S.c.settings.meta_pixel_id) initMetaPixel(S.c.settings.meta_pixel_id);
     go(start); if (entry === 'checkout') nav('member');
@@ -1439,7 +1516,7 @@ function boot() {
       if (r.member) setMember(r.member);
       S.payPending = !!r.pending;
       if (S.c && ['home', 'style', 'acct', 'member', 'guide', 'setup'].indexOf(CUR) > -1) rerender();
-      if (back) { if (r.member && r.member.paid) go('paid'); else if (backFail) { go('member'); toast((T('t5c67b0ef', 'পেমেন্ট হয়নি, টাকা কাটা হয়নি। আবার চেষ্টা করতে পারেন।')), 1); } else go('wait'); return; }
+      if (back) { if (r.member && r.member.paid) go('paid'); else if (backFail) go('payfail'); else go('wait'); return; }
       if (r.member && r.member.paid && !r.member.brand && S.c && ['home', 'member'].indexOf(CUR) > -1) go('setup');
     }).catch(function () {});
   }

@@ -166,7 +166,8 @@ export async function initializePayment(
   tx: string,
   price: number,
   member: { phone: string; brand?: string },
-  returnUrl: string
+  returnUrl: string,
+  clientIp?: string
 ) {
   if (!c.ready) {
     throw new Error('EPS সেটিংস কনফিগার করা নেই');
@@ -182,7 +183,7 @@ export async function initializePayment(
     transactionTypeId: 1,
     financialEntityId: 0,
     transitionStatusId: 0,
-    ipAddress: '0.0.0.0',
+    ipAddress: clientIp && clientIp !== 'unknown' ? clientIp : '0.0.0.0',
     version: '1',
     totalAmount: price,
     successUrl: returnUrl,

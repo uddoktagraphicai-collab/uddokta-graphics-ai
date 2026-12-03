@@ -1,4 +1,11 @@
 (function () {
+  try {
+    var sp = new URLSearchParams(window.location.search || '');
+    var us = sp.get('utm_source') || '', uc = sp.get('utm_campaign') || '', uct = sp.get('utm_content') || '', fbc = sp.get('fbclid') || '';
+    if ((us || uc || uct || fbc) && !localStorage.getItem('ug_utm')) {
+      localStorage.setItem('ug_utm', JSON.stringify({ utm_source: us, utm_campaign: uc, utm_content: uct, fbclid: fbc }));
+    }
+  } catch (e) {}
   var U = 'https://jfrpvijkfcsfewtljnah.supabase.co/functions/v1/api';
   var anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmcnB2aWprZmNzZmV3dGxqbmFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3MjIwODcsImV4cCI6MjExMDI5ODA4N30.p3KtKt4ml0Xn2gSlx_yzF4EKzIBwq_QxHt0VvVqKd5U';
 
@@ -377,6 +384,17 @@
     }
 
     // 12. Footer & Floating Messenger
+    if (cfg.pricing && cfg.pricing.price != null) {
+      var pNum = String(cfg.pricing.price).trim();
+      if (pNum) {
+        var ctaLabel = 'মেম্বারশিপ নিন — ৳' + pNum + '/বছর';
+        var topCta = document.querySelector('header.top .top-cta');
+        var mobCta = document.querySelector('#mobStickyCta a');
+        if (topCta) topCta.textContent = ctaLabel;
+        if (mobCta) mobCta.textContent = ctaLabel;
+      }
+    }
+
     if (cfg.footer) {
       var ft = cfg.footer;
       var msRaw = String(ft.messenger_url || '').trim();
@@ -388,7 +406,9 @@
       if (ftMs) {
         if (msUrl) {
           ftMs.setAttribute('href', msUrl);
-          setBtn(ftMs, ft.messenger_text != null ? ft.messenger_text : 'Messenger');
+          var msLabel = ft.messenger_text != null ? String(ft.messenger_text).trim() : 'WhatsApp';
+          if (/wa\.me/i.test(msUrl) && /^messenger$/i.test(msLabel)) msLabel = 'WhatsApp';
+          setBtn(ftMs, msLabel || 'WhatsApp');
         } else {
           ftMs.style.display = 'none';
         }
@@ -398,6 +418,20 @@
         if (msUrl) floatMs.setAttribute('href', msUrl);
         floatMs.style.display = (ft.messenger_show === false || !msUrl) ? 'none' : '';
       }
+      var ftPhone = document.querySelector('#footer .ft-phone');
+      if (ftPhone && ft.phone) {
+        var phClean = String(ft.phone).replace(/[^\d+]/g, '');
+        ftPhone.textContent = String(ft.phone).trim();
+        if (phClean) ftPhone.setAttribute('href', 'tel:' + phClean);
+      }
+      var ftEmail = document.querySelector('#footer .ft-email');
+      if (ftEmail && ft.email) {
+        var emStr = String(ft.email).trim();
+        ftEmail.textContent = emStr;
+        ftEmail.setAttribute('href', 'mailto:' + emStr);
+      }
+      var ftAddr = document.querySelector('#footer .ft-addr');
+      if (ftAddr && ft.address) ftAddr.textContent = String(ft.address).trim();
       var ftTerms = document.querySelector('#footer .ft-terms');
       if (ftTerms) {
         setBtn(ftTerms, ft.terms_text);

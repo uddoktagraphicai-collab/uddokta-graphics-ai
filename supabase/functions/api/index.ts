@@ -466,7 +466,11 @@ function formatAdminPayment(p: any) {
     status: statusMap[p.status] || p.status || 'অপেক্ষায়',
     done_at: p.done_at,
     by: p.by || '',
-    note: p.note || ''
+    note: p.note || '',
+    utm_source: p.utm_source || '',
+    utm_campaign: p.utm_campaign || '',
+    utm_content: p.utm_content || '',
+    fbclid: p.fbclid || ''
   };
 }
 
@@ -512,7 +516,7 @@ Deno.serve(async (req: Request) => {
     const isOk = verifyStatus === 'success' || verifyStatus === 'সফল';
     const isFail = verifyStatus === 'cancelled' || verifyStatus === 'বাতিল';
 
-    const redirectLink = `${appUrl}${appUrl.includes('?') ? '&' : '?'}pay=back&st=${isOk ? 'ok' : isFail ? 'fail' : 'wait'}#${isOk ? 'paid' : 'member'}`;
+    const redirectLink = `${appUrl}${appUrl.includes('?') ? '&' : '?'}pay=back&st=${isOk ? 'ok' : isFail ? 'fail' : 'wait'}${tx ? '&tx=' + encodeURIComponent(tx) : ''}#${isOk ? 'paid' : 'member'}`;
 
     return new Response(null, {
       status: 302,
@@ -1295,23 +1299,39 @@ Deno.serve(async (req: Request) => {
       const returnUrl = `${returnBase}?eps=back&tx=${tx}`;
 
       try {
-        const initRes = await initializePayment(epsCfg, tx, totalPayable, member, returnUrl);
+        const initRes = await initializePayment(epsCfg, tx, totalPayable, member, returnUrl, clientIp);
 
         const feeNote = feeAmt > 0 ? `প্যাকেজ ৳${basePrice} + গেটওয়ে চার্জ (${feePct}%) ৳${feeAmt}` : '';
         const modeNote = epsCfg.mode === 'sandbox' ? 'টেস্ট (sandbox)' : '';
         const payNote = [feeNote, modeNote].filter(Boolean).join(' · ');
 
-        const { error: payInsErr } = await supabase.from('payments').insert({
+        const basePayRow = {
           id: tx,
           phone: member.phone,
           method: 'EPS',
           amount: totalPayable,
           status: 'pending',
           note: payNote
-        });
+        };
+        const extPayRow = {
+          ...basePayRow,
+          utm_source: String(q.utm_source || '').slice(0, 120) || null,
+          utm_campaign: String(q.utm_campaign || '').slice(0, 160) || null,
+          utm_content: String(q.utm_content || '').slice(0, 160) || null,
+          fbclid: String(q.fbclid || '').slice(0, 250) || null,
+          fbp: String(q.fbp || '').slice(0, 200) || null,
+          fbc: String(q.fbc || '').slice(0, 250) || null,
+          client_ip: clientIp && clientIp !== 'unknown' ? clientIp : null,
+          client_ua: String(req.headers.get('user-agent') || '').slice(0, 400) || null,
+          source_url: String(q.source_url || '').slice(0, 500) || null
+        };
+        let { error: payInsErr } = await supabase.from('payments').insert(extPayRow);
+        if (payInsErr && /column|schema cache/i.test(payInsErr.message || '')) {
+          ({ error: payInsErr } = await supabase.from('payments').insert(basePayRow));
+        }
         if (payInsErr) return json({ ok: false, err: 'পেমেন্ট রেকর্ড তৈরি ব্যর্থ: ' + payInsErr.message });
 
-        return json({ ok: true, url: initRes.redirectUrl, basePrice, feePct, feeAmt, totalPayable });
+        return json({ ok: true, tx, url: initRes.redirectUrl, basePrice, feePct, feeAmt, totalPayable });
       } catch (err: any) {
         return json({ ok: false, err: err.message || 'পেমেন্ট শুরু করা যায়নি' });
       }
@@ -2910,6 +2930,9 @@ async function verifyPayment(supabase: any, tx: string) {
     }).eq('phone', p.phone);
     if (mErr) return { ok: false, err: 'মেম্বারশিপ আপডেট ব্যর্থ: ' + mErr.message };
 
+    // সার্ভার-সাইড Meta Conversions API (Purchase) — শুধু সফল পেমেন্টে একবারই পাঠানো হবে
+    await sendMetaCapiPurchase(supabase, p, mem, stMap);
+
     return { ok: true, status: 'success' };
   } else if (/fail|cancel|declin|expire|reject/.test(statusStr)) {
     await supabase.from('payments').update({
@@ -2921,4 +2944,73 @@ async function verifyPayment(supabase: any, tx: string) {
   }
 
   return { ok: true, status: p.status };
+}
+
+async function sha256Hex(val: string): Promise<string> {
+  const bytes = new TextEncoder().encode(val.trim());
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function normalizeBdPhone880(ph: string): string {
+  const digits = String(ph || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('880')) return digits;
+  if (digits.startsWith('0')) return '88' + digits;
+  if (digits.length === 10 && digits.startsWith('1')) return '880' + digits;
+  return digits;
+}
+
+async function sendMetaCapiPurchase(supabase: any, p: any, mem: any, stMap: Record<string, string>) {
+  try {
+    const token = Deno.env.get('META_CAPI_TOKEN') || '';
+    if (!token || p?.capi_sent) return;
+
+    const pixelId = String(stMap?.meta_pixel_id || '1793918596072788').trim() || '1793918596072788';
+    const normPh = normalizeBdPhone880(p?.phone || '');
+    const emailRaw = String(mem?.email || p?.email || '').trim().toLowerCase();
+    const extIdRaw = String(mem?.id || p?.phone || '').trim();
+
+    const userData: Record<string, any> = {};
+    if (normPh) userData.ph = [await sha256Hex(normPh)];
+    if (emailRaw) userData.em = [await sha256Hex(emailRaw)];
+    if (extIdRaw) userData.external_id = [await sha256Hex(extIdRaw)];
+    if (p?.fbp) userData.fbp = String(p.fbp);
+    if (p?.fbc) userData.fbc = String(p.fbc);
+    if (p?.client_ip) userData.client_ip_address = String(p.client_ip);
+    if (p?.client_ua) userData.client_user_agent = String(p.client_ua);
+
+    const orderId = String(p?.id || '');
+    const payload = {
+      data: [
+        {
+          event_name: 'Purchase',
+          event_time: Math.floor(Date.now() / 1000),
+          event_id: orderId,
+          action_source: 'website',
+          event_source_url: String(p?.source_url || 'https://www.ecomdesignsolution.com/app/checkout'),
+          user_data: userData,
+          custom_data: {
+            value: Number(p?.amount) || 0,
+            currency: 'BDT',
+            content_ids: ['annual_membership'],
+            content_type: 'product',
+            order_id: orderId
+          }
+        }
+      ]
+    };
+
+    const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok && orderId) {
+      await supabase.from('payments').update({ capi_sent: true }).eq('id', orderId);
+    }
+  } catch (err) {
+    console.error('Meta CAPI Purchase error:', err);
+  }
 }

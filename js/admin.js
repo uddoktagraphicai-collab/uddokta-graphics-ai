@@ -1804,8 +1804,13 @@ P.payments = function () {
 };
 AF.payments = function () { drawPays(); };
 function drawPays() {
-  var L = A.pays || [], C = ['সব', 'সফল', 'অপেক্ষায়', 'বাতিল'];
-  var list = L.filter(function (p) { return A.pf === 'সব' || p.status === A.pf; });
+  var L = A.pays || [], C = ['সব', 'সফল', 'অপেক্ষায়', 'বাতিল', 'ফলো-আপ (ফেল/পেন্ডিং)'];
+  var paidPhones = {};
+  L.forEach(function (p) { if (p.status === 'সফল' && p.phone) paidPhones[p.phone] = true; });
+  var followList = L.filter(function (p) { return (p.status === 'অপেক্ষায়' || p.status === 'বাতিল') && !paidPhones[p.phone]; });
+  var list = A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)'
+    ? followList
+    : L.filter(function (p) { return A.pf === 'সব' || p.status === A.pf; });
   A.pPage = Number(A.pPage) || 1;
   A.pPerPage = Number(A.pPerPage) || 20;
   var total = list.length;
@@ -1815,12 +1820,36 @@ function drawPays() {
   var start = (A.pPage - 1) * A.pPerPage;
   var slice = list.slice(start, start + A.pPerPage);
 
-  $('plist').innerHTML = '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(c === 'সব' ? L.length : L.filter(function (p) { return p.status === c; }).length) + '</b></a>'; }).join('') + '</div>' +
-    (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '') +
-    '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
+  var utmStats = {};
+  L.forEach(function (p) {
+    if (p.status !== 'সফল') return;
+    var key = String(p.utm_content || '').trim() || '(সরাসরি / UTM নেই)';
+    if (!utmStats[key]) utmStats[key] = { count: 0, amount: 0 };
+    utmStats[key].count += 1;
+    utmStats[key].amount += Number(p.amount) || 0;
+  });
+  var utmKeys = Object.keys(utmStats).sort(function (a, b) { return utmStats[b].count - utmStats[a].count; });
+  var utmSummaryHtml = utmKeys.length ? ('<div class="pn" style="padding:14px 16px;margin-bottom:14px"><div style="font-weight:700;font-size:14px;margin-bottom:10px">অ্যাড অনুযায়ী সফল সেল (utm_content)</div><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+    utmKeys.map(function (k) {
+      return '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px"><b>' + esc(k) + '</b><span>' + BN(utmStats[k].count) + 'টি · ৳' + BN(utmStats[k].amount) + '</span></span>';
+    }).join('') + '</div></div>') : '';
+
+  $('plist').innerHTML = utmSummaryHtml + '<div class="chips2">' + C.map(function (c) {
+    var cnt = c === 'সব' ? L.length : (c === 'ফলো-আপ (ফেল/পেন্ডিং)' ? followList.length : L.filter(function (p) { return p.status === c; }).length);
+    return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(cnt) + '</b></a>';
+  }).join('') + '</div>' +
+    (A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)' ? '<div class="note2"><div><b>ফলো-আপ লিস্ট:</b> যেসব কাস্টমার পেমেন্ট করতে গিয়ে ফেল বা পেন্ডিং হয়েছেন এবং পরে সফল হননি, তাদের তালিকা। সরাসরি <b>কল</b> বা <b>WhatsApp</b> করে সাহায্য করতে পারেন।</div></div>' : (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '')) +
+    '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
       slice.map(function (p) {
-        return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small>' + esc(p.phone) + '</small></div></div></td><td>' + esc(p.method) + '</td><td><b class="trx">' + esc(p.trx || '—') + '</b></td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
-          '<td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center">' +
+        var phRaw = String(p.phone || '').replace(/[^\d]/g, '');
+        var waNum = /^01\d{9}$/.test(phRaw) ? '88' + phRaw : phRaw;
+        var isPendingOrFail = p.status === 'অপেক্ষায়' || p.status === 'বাতিল';
+        var utmCell = (p.utm_content || p.utm_source || p.utm_campaign)
+          ? ('<b>' + esc(p.utm_content || p.utm_source || '—') + '</b>' + (p.utm_source || p.utm_campaign ? '<small class="mut2">' + esc([p.utm_source, p.utm_campaign].filter(Boolean).join(' · ')) + '</small>' : ''))
+          : '<span class="mut2">—</span>';
+        return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td><b class="trx">' + esc(p.trx || '—') + '</b></td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
+          '<td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap">' +
+            (isPendingOrFail && waNum ? '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" href="tel:' + esc(p.phone) + '">কল</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px;color:#16a34a;border-color:#bbf7d0" href="https://wa.me/' + esc(waNum) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
             (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:32px;font-size:12.5px;padding:0 10px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\')">ম্যানুয়াল অনুমোদন</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '') +
             '<a class="btn sm red" style="height:32px;font-size:12.5px;padding:0 10px" onclick="delPay(\'' + esc(p.id) + '\')">মুছুন</a></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
@@ -2970,9 +2999,12 @@ var DEFAULT_LANDING_CONFIG = {
     ]
   },
   "footer": {
-    "messenger_text": "Messenger",
-    "messenger_url": "https://m.me/112898561658576",
+    "messenger_text": "WhatsApp",
+    "messenger_url": "https://wa.me/8801978376462",
     "messenger_show": true,
+    "phone": "01978-376462",
+    "email": "uddoktagraphicai@gmail.com",
+    "address": "ঢাকা, বাংলাদেশ",
     "terms_text": "শর্তাবলি",
     "terms_url": "https://www.ecomdesignsolution.com/app/terms",
     "privacy_text": "প্রাইভেসি পলিসি",
@@ -3350,6 +3382,11 @@ function landingFooterHtml(ft) {
     '<div class="fl"><label><span>রিফান্ড পলিসি লেখা</span></label><input class="in" value="' + esc(ft.refund_text || '') + '" oninput="A.landingConfig.footer.refund_text=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>রিফান্ড পলিসি URL</span></label><input class="in" value="' + esc(ft.refund_url || '') + '" oninput="A.landingConfig.footer.refund_url=this.value;setDirty()"></div>' +
     '</div>' +
+    '<div class="g2">' +
+    '<div class="fl"><label><span>ফোন নম্বর</span></label><input class="in" value="' + esc(ft.phone || '') + '" placeholder="01978-376462" oninput="A.landingConfig.footer.phone=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ইমেইল</span></label><input class="in" value="' + esc(ft.email || '') + '" placeholder="uddoktagraphicai@gmail.com" oninput="A.landingConfig.footer.email=this.value;setDirty()"></div>' +
+    '</div>' +
+    '<div class="fl"><label><span>অফিস ঠিকানা</span></label><input class="in" value="' + esc(ft.address || '') + '" placeholder="ঢাকা, বাংলাদেশ" oninput="A.landingConfig.footer.address=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>ফুটার কপিরাইট লেখা</span></label><input class="in" value="' + esc(ft.copyright || '') + '" oninput="A.landingConfig.footer.copyright=this.value;setDirty()"></div>';
 }
 
