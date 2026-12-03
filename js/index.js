@@ -20,6 +20,29 @@
   function okImg(u) {
     return typeof u === 'string' && /^(\/|https?:\/\/|images\/|samples\/|logos\/)/i.test(u.trim());
   }
+  var WEBP_MAP = {
+    'images/logo-wordmark.png': 'images/logo-wordmark.webp',
+    'images/WhatsApp_Image_2026-10-29_at_2_40_20_PM.jpg': 'images/WhatsApp_Image_2026-10-29_at_2_40_20_PM.webp',
+    'images/699479716_953024277650243_4535624584844698246_n_51qr7.jpg': 'images/699479716_953024277650243_4535624584844698246_n_51qr7.webp',
+    'images/WhatsApp_Image_2026-10-29_at_2_40_21_PM.jpg': 'images/WhatsApp_Image_2026-10-29_at_2_40_21_PM.webp',
+    'images/compare-honey-chatgpt.jpg': 'images/compare-honey-chatgpt.webp',
+    'images/compare-honey-system.jpg': 'images/compare-honey-system.webp',
+    'images/compare-meril-chatgpt.jpg': 'images/compare-meril-chatgpt.webp',
+    'images/compare-meril-system.jpg': 'images/compare-meril-system.webp',
+    'images/howto-thumb.jpg': 'images/howto-thumb.webp',
+    'images/699479716_953024277650243_4535624584844698246_n_3xd0b.jpg': 'images/699479716_953024277650243_4535624584844698246_n_3xd0b.webp',
+    'images/WhatsApp_Image_2026-10-29_at_2_40_20_PM-2.jpg': 'images/WhatsApp_Image_2026-10-29_at_2_40_20_PM-2.webp',
+    'images/WhatsApp_Image_2026-10-29_at_2_40_22_PM.jpg': 'images/WhatsApp_Image_2026-10-29_at_2_40_22_PM.webp',
+    'images/Sundarban-Honey-web.jpg': 'images/Sundarban-Honey-web.webp',
+    'images/Moringa-Powder-Supermarket-web.jpg': 'images/Moringa-Powder-Supermarket-web.webp',
+    'images/Natural-Beetroot-Freshness-Ad.jpg': 'images/Natural-Beetroot-Freshness-Ad.webp',
+    'images/Premium_Ghee_Splash_Product_Ad.jpg': 'images/Premium_Ghee_Splash_Product_Ad.webp',
+    'images/pay-light-mobile.png': 'images/pay-light-mobile.webp'
+  };
+  function toWebpImg(u) {
+    var s = String(u || '').trim().replace(/^\//, '');
+    return WEBP_MAP[s] || String(u || '').trim();
+  }
   function extractYtId(val) {
     var s = String(val || '').trim();
     if (!s) return '';
@@ -78,7 +101,7 @@
       fr.className = 'rv-frame';
       if (vid) {
         fr.innerHTML = '<button class="rv-play" type="button" data-rvid="' + esc(vid) + '" aria-label="' + esc(v.name || '') + '-এর ভিডিও চালু করুন">'
-          + '<img loading="lazy" src="https://i.ytimg.com/vi/' + esc(vid) + '/oar2.jpg" alt="' + esc(v.name || '') + '-এর রিভিউ ভিডিও">'
+          + '<img loading="lazy" decoding="async" width="230" height="409" src="https://i.ytimg.com/vi/' + esc(vid) + '/oar2.jpg" alt="' + esc(v.name || '') + '-এর রিভিউ ভিডিও">'
           + '<span class="pbtn">' + PLAY_SVG + '</span></button>'
           + '<div class="rv-cap"><b>' + esc(v.name || '') + '</b><span>' + esc(v.biz || '') + '</span></div>';
       } else {
@@ -135,7 +158,7 @@
       var hd = cfg.header;
       var logoImg = document.querySelector('header.top .brand-logo');
       if (logoImg) {
-        if (hd.logo && okImg(hd.logo)) logoImg.src = hd.logo;
+        if (hd.logo && okImg(hd.logo)) logoImg.src = toWebpImg(hd.logo);
         if (hd.logo_alt) logoImg.alt = hd.logo_alt;
       }
       if (hd.favicon && okImg(hd.favicon)) {
@@ -194,11 +217,11 @@
       }
 
       var fanL = document.querySelector('#hero .fan .l');
-      if (fanL && h.img_left && okImg(h.img_left)) fanL.src = h.img_left;
+      if (fanL && h.img_left && okImg(h.img_left)) fanL.src = toWebpImg(h.img_left);
       var fanR = document.querySelector('#hero .fan .r');
-      if (fanR && h.img_right && okImg(h.img_right)) fanR.src = h.img_right;
+      if (fanR && h.img_right && okImg(h.img_right)) fanR.src = toWebpImg(h.img_right);
       var fanC = document.querySelector('#hero .fan .c');
-      if (fanC && h.img_center && okImg(h.img_center)) fanC.src = h.img_center;
+      if (fanC && h.img_center && okImg(h.img_center)) fanC.src = toWebpImg(h.img_center);
     }
 
     // 4. Notice Box
@@ -221,11 +244,11 @@
         var cmpList = document.getElementById('cmpList');
         if (cmpList) {
           cmpList.innerHTML = cmp.items.map(function (it) {
-            var bi = okImg(it.back_img) ? it.back_img : '';
-            var fi = okImg(it.front_img) ? it.front_img : '';
+            var bi = okImg(it.back_img) ? toWebpImg(it.back_img) : '';
+            var fi = okImg(it.front_img) ? toWebpImg(it.front_img) : '';
             return '<div class="cmp2">'
-              + '<button class="cmp2-back" type="button" data-zoom="' + esc(bi) + '" aria-label="' + esc(it.back_alt || it.back_label || '') + ' বড় করে দেখুন"><img loading="lazy" src="' + esc(bi) + '" alt="' + esc(it.back_alt || '') + '"></button>'
-              + '<button class="cmp2-front" type="button" data-zoom="' + esc(fi) + '" aria-label="' + esc(it.front_alt || it.front_label || '') + ' বড় করে দেখুন"><img loading="lazy" src="' + esc(fi) + '" alt="' + esc(it.front_alt || '') + '"></button>'
+              + '<button class="cmp2-back" type="button" data-zoom="' + esc(bi) + '" aria-label="' + esc(it.back_alt || it.back_label || '') + ' বড় করে দেখুন"><img loading="lazy" decoding="async" width="720" height="720" src="' + esc(bi) + '" alt="' + esc(it.back_alt || '') + '"></button>'
+              + '<button class="cmp2-front" type="button" data-zoom="' + esc(fi) + '" aria-label="' + esc(it.front_alt || it.front_label || '') + ' বড় করে দেখুন"><img loading="lazy" decoding="async" width="720" height="720" src="' + esc(fi) + '" alt="' + esc(it.front_alt || '') + '"></button>'
               + '<p class="cmp2-backcap"><b>' + esc(it.back_label || 'সাধারণ ChatGPT') + '</b></p>'
               + '<p class="cmp2-frontcap"><b>' + esc(it.front_label || 'উদ্যোক্তা গ্রাফিক্স AI') + '</b></p>'
               + '</div>';
@@ -257,7 +280,7 @@
       var hwSub = document.querySelector('#howto .sec-sub');
       if (hwSub && hw.subtitle != null) hwSub.textContent = hw.subtitle;
       var hwThumb = document.querySelector('#howtoFrame .howto-play img');
-      if (hwThumb && hw.thumb && okImg(hw.thumb)) hwThumb.src = hw.thumb;
+      if (hwThumb && hw.thumb && okImg(hw.thumb)) hwThumb.src = toWebpImg(hw.thumb);
       var hwCap = document.querySelector('#howtoFrame .howto-cap');
       if (hwCap && hw.caption != null) hwCap.textContent = hw.caption;
       if (hw.video_id) {
@@ -286,8 +309,8 @@
         var galGrid = document.querySelector('#gallery .gallery');
         if (galGrid) {
           galGrid.innerHTML = gal.items.map(function (it) {
-            var src = okImg(it.img) ? it.img : '';
-            return '<figure class="pol"><img loading="lazy" alt="' + esc(it.alt || '') + '" src="' + esc(src) + '"></figure>';
+            var src = okImg(it.img) ? toWebpImg(it.img) : '';
+            return '<figure class="pol"><img loading="lazy" decoding="async" width="640" height="640" alt="' + esc(it.alt || '') + '" src="' + esc(src) + '"></figure>';
           }).join('');
         }
       }
@@ -347,7 +370,7 @@
       var payD = document.querySelector('#price .pay-d');
       if (payD && pr.pay_text != null) payD.textContent = pr.pay_text;
       var payImg = document.querySelector('#price .pay-banner img');
-      if (payImg && pr.banner_img && okImg(pr.banner_img)) payImg.src = pr.banner_img;
+      if (payImg && pr.banner_img && okImg(pr.banner_img)) payImg.src = toWebpImg(pr.banner_img);
       var tryWrap = document.querySelector('#price .try');
       var tryPre = document.querySelector('#price .try-pre');
       if (tryPre && pr.try_pre != null) tryPre.textContent = pr.try_pre;
