@@ -1192,7 +1192,12 @@ html,body{overflow-x:hidden;max-width:100%}
   .payp .pp-body{padding:0 16px 18px}
 }
 
-/* --- অ্যাডমিন ইমপারসোনেশন ব্যানার --- */
-.impbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-bottom:14px;border-radius:10px;background:#0f172a;color:#fff;font-size:13.5px;flex-wrap:wrap}
-.impbar a{background:#fff;color:#0f172a;font-weight:700;padding:5px 12px;border-radius:7px;cursor:pointer;text-decoration:none;white-space:nowrap}
+/* --- অ্যাডমিন ইমপারসোনেশন ব্যানার (স্ক্রল করলেও উপরে ফিক্সড, মোবাইল রেসপনসিভ) --- */
+.impbar{position:sticky;top:0;z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;margin:0 0 8px;background:#0f172a;color:#fff;font-size:13.5px;box-shadow:0 4px 14px rgba(15,23,42,.22)}
+.impbar .imp-tx{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.impbar a{flex:none;background:#fff;color:#0f172a;font-weight:700;padding:6px 12px;border-radius:7px;cursor:pointer;text-decoration:none;white-space:nowrap;font-size:13px}
 .impbar a:hover{background:#e2e8f0}
+@media(max-width:559px){
+  .impbar{padding:9px 12px;gap:8px;font-size:12.5px}
+  .impbar a{padding:5px 10px;font-size:12px}
+}
