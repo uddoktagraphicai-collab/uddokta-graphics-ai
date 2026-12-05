@@ -923,3 +923,24 @@ footer a{transition:color .15s}
   .ov-desc{margin-top:20px;font-size:16px}
   .ov-btn{max-width:280px}
 }
+
+
+/* --- মোবাইল ভিউ: সেকশনগুলোর গ্যাপ ও ভিজ্যুয়াল কন্ট্রাস্ট --- */
+#overview{background:var(--soft)}
+@media (max-width:1023px){
+  section{padding:60px 0}
+  .btns{padding-top:28px;gap:14px}
+  #noticeWrap{padding-bottom:14px}
+  .note{margin-top:26px;background:#fff7f7;border:1px solid rgba(197,33,39,.18);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+  #compare{padding:56px 0}
+  .feats{margin-top:44px !important;margin-bottom:44px !important;gap:12px !important}
+  #overview{padding:56px 0}
+  .howto{padding:56px 0 52px}
+  #gallery{margin-top:0 !important;padding:60px 0}
+  #reviews,#price,#faq{padding:60px 0}
+}
+@media (min-width:1024px){
+  #overview{padding:76px 0}
+  .feats{margin-bottom:48px !important}
+  #gallery{margin-top:0 !important}
+}
