@@ -1239,5 +1239,24 @@ body:has(.impbar){padding-top:48px}
 .sk-kv-row:last-child{border-bottom:0}
 .sk-hist-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--card2,#f8fafc);border:1px solid var(--line,#dfe1e5);border-radius:10px}
 .sk-hist-thumb{width:44px;height:44px;border-radius:7px;flex:none}
-img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;color:transparent}
-img.sk-img-ready{animation:none;background:transparent}
+.sk-bstrip{display:grid;grid-template-columns:repeat(3,1fr);height:6px;border-radius:999px;overflow:hidden;gap:2px}
+.sk-sw{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.sk-sw-box{height:24px;border-radius:6px}
+.sk-tags{display:flex;flex-wrap:wrap;gap:6px}
+.sk-tag{height:22px;width:78px;border-radius:999px}
+.sk-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sk-step{height:34px;border-radius:10px}
+.sk-ol{display:flex;flex-direction:column;gap:10px}
+.sk-ol-row{display:flex;align-items:center;gap:10px}
+.sk-dot{width:24px;height:24px;border-radius:999px;flex:none}
+.sk-ups{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:700px){.sk-ups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sk-up{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:14px}
+.sk-up-img{width:64px;height:64px;border-radius:10px;flex:none}
+.sk-gl{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.sk-gl{grid-template-columns:1.1fr .9fr;gap:20px}}
+.sk-vid{aspect-ratio:16/9;width:100%;border-radius:16px}
+.sk-cl{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:14px}
+.sk-cl-ic{width:42px;height:42px;border-radius:12px;flex:none}
+img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;color:transparent;opacity:.88;transition:opacity .22s ease}
+img.sk-img-ready{animation:none;background:transparent;opacity:1}

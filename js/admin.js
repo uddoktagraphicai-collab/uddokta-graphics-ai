@@ -652,16 +652,29 @@ window.addEventListener('popstate', function (e) {
   A.dirty = false;
   render(s.p || 'dash', s.a || '');
 });
+function initAdminImgSkeletons(root) {
+  if (!root || !root.querySelectorAll) return;
+  var imgs = root.querySelectorAll('img');
+  for (var i = 0; i < imgs.length; i++) {
+    (function (im) {
+      if (im.complete && im.naturalWidth > 0) return;
+      im.classList.add('sk-img-wait');
+      function done() { im.classList.remove('sk-img-wait'); im.classList.add('sk-img-ready'); }
+      im.addEventListener('load', done, { once: true });
+      im.addEventListener('error', done, { once: true });
+    })(imgs[i]);
+  }
+}
 function adminSkeletonHtml(p) {
   var head = '<div class="sk-head">' +
     '<div class="sk-title-bar sk-pulse"></div>' +
     '<div class="sk-sub-bar sk-pulse"></div>' +
   '</div>';
-  var tblRows = function (n) {
+  var tblRows = function (n, thumbSq) {
     var s = '';
     for (var i = 0; i < n; i++) {
       s += '<div class="sk-tbl-row">' +
-        '<div class="sk-av sk-pulse"></div>' +
+        '<div class="' + (thumbSq ? 'sk-thumb-sq' : 'sk-av') + ' sk-pulse"></div>' +
         '<div class="sk-col"><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div></div>' +
         '<div class="sk-pill sk-pulse"></div>' +
         '<div class="sk-act sk-pulse"></div>' +
@@ -670,6 +683,10 @@ function adminSkeletonHtml(p) {
     return '<div class="sk-tbl">' + s + '</div>';
   };
   if (p === 'dash') {
+    var quick = '<div class="sk-quick-bar">' + [0, 1, 2, 3].map(function () { return '<div class="sk-qbtn sk-pulse"></div>'; }).join('') + '</div>';
+    var health = '<div class="sk-health-strip">' + [0, 1, 2].map(function () {
+      return '<div class="sk-health-card"><div class="sk-av sk-pulse"></div><div class="sk-col"><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div></div></div>';
+    }).join('') + '</div>';
     var kpis = '<div class="sk-kpi-grid">' + [0, 1, 2, 3].map(function () {
       return '<div class="sk-kpi"><div class="sk-bar sm sk-pulse"></div><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div></div>';
     }).join('') + '</div>';
@@ -677,16 +694,17 @@ function adminSkeletonHtml(p) {
       '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sk-pulse" style="height:120px;border-radius:10px"></div></div>' +
       '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div><div class="sk-bar md sk-pulse"></div></div>' +
     '</div>';
-    return '<div class="am-skeleton">' + head + kpis + panels + tblRows(4) + '</div>';
+    return '<div class="am-skeleton">' + head + quick + health + kpis + panels + tblRows(4, false) + '</div>';
   }
-  if (p === 'member' || p === 'settings' || p === 'payflow') {
+  if (p === 'member' || p === 'settings' || p === 'payflow' || p === 'style' || p === 'landing' || p === 'texts' || p === 'policies') {
     return '<div class="am-skeleton">' + head + '<div class="sk-panels">' +
-      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sk-pulse" style="height:40px"></div><div class="sk-bar sk-pulse" style="height:40px"></div></div>' +
-      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div><div class="sk-bar sk-pulse" style="height:84px"></div></div>' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sk-pulse" style="height:40px"></div><div class="sk-bar sk-pulse" style="height:40px"></div><div class="sk-bar sk-pulse" style="height:40px"></div></div>' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div><div class="sk-bar sk-pulse" style="height:96px"></div></div>' +
     '</div></div>';
   }
+  var isMediaTbl = (p === 'styles' || p === 'posts' || p === 'cats' || p === 'biz');
   var toolbar = '<div class="sk-toolbar"><div class="sk-search sk-pulse"></div><div class="sk-chips"><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div></div></div>';
-  return '<div class="am-skeleton">' + head + toolbar + tblRows(6) + '</div>';
+  return '<div class="am-skeleton">' + head + toolbar + tblRows(6, isMediaTbl) + '</div>';
 }
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
@@ -739,6 +757,7 @@ function render(p, arg) {
     if (A.page === p && h != null) {
       $('am').innerHTML = '<div class="am-fade">' + h + '</div>';
       if (AF[p]) AF[p]();
+      initAdminImgSkeletons($('am'));
     }
   }).catch(function () {
     finishTopProgress();
@@ -1668,6 +1687,7 @@ function loadAdminMemberHistory(ph) {
         '<div id="ahc-' + esc(h.id) + '" style="font-size:12px;color:var(--mut);background:var(--bg);padding:8px 10px;border-radius:6px;max-height:80px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;user-select:all">' + esc(h.cmd) + '</div>' +
       '</li>';
     }).join('') + '</ul>';
+    initAdminImgSkeletons(el);
   }).catch(function () {
     if (el) el.innerHTML = '<div class="empty">হিস্ট্রি লোড করা যায়নি</div>';
   });
@@ -2463,6 +2483,7 @@ function drawStyles() {
       return '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '</td><td class="r">' + BN(F.filter(function (f) { return f.sid === s.id; }).length) + '</td><td>' + (s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট')) + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
         '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
     }).join('') + '</tbody></table>' + (list.length ? '' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>';
+  initAdminImgSkeletons($('slist'));
 }
 function bulkTick(id, on) { if (on) A.sel[id] = 1; else delete A.sel[id]; drawStyles(); }
 function bulkAll(on) {

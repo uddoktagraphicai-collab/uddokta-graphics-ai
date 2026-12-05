@@ -454,18 +454,39 @@ function appSkeletonHtml(v) {
     }).join('') + '</div>';
     return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' + chips + cards + '</div>';
   }
+  if (v === 'guide') {
+    var cls = [0, 1, 2].map(function () {
+      return '<div class="sk-cl"><div class="sk-cl-ic sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div>';
+    }).join('');
+    return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' +
+      '<div class="sk-gl"><div class="sk-vid sk-pulse"></div><div style="display:flex;flex-direction:column;gap:10px">' + cls + '</div></div></div>';
+  }
   if (v === 'acct') {
     return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div></div><div class="sk-homegrid">' +
-      '<div class="sk-card"><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w40 sk-pulse"></div></div></div><div class="sk-line w100 sk-pulse"></div><div class="sk-btn sk-pulse"></div></div>' +
-      '<div class="sk-card"><div class="sk-line w55 sk-pulse"></div>' + skHistHtml() + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:14px">' +
+        '<div class="sk-card"><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w40 sk-pulse"></div></div></div><div class="sk-sw"><div class="sk-sw-box sk-pulse"></div><div class="sk-sw-box sk-pulse"></div><div class="sk-sw-box sk-pulse"></div></div></div>' +
+        '<div class="sk-card"><div class="sk-line w40 sk-pulse"></div>' + skPayHtml() + '<div class="sk-btn sk-pulse"></div></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:14px">' +
+        '<div class="sk-card"><div class="sk-line w55 sk-pulse"></div>' + skHistHtml() + '</div>' +
+        '<div class="sk-card"><div class="sk-line w40 sk-pulse"></div>' + skPayHtml() + '</div>' +
+      '</div>' +
     '</div></div>';
   }
+  if (v === 'write' || v === 'ready' || v === 'setup' || v === 'member') {
+    return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' +
+      '<div class="sk-steps"><div class="sk-step sk-pulse"></div><div class="sk-step sk-pulse"></div><div class="sk-step sk-pulse"></div></div>' +
+      '<div class="sk-card"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w100 sk-pulse" style="height:42px"></div><div class="sk-line w100 sk-pulse" style="height:42px"></div><div class="sk-btn sk-pulse"></div></div></div>';
+  }
+  var ups = '<div class="sk-ups">' + [0, 1].map(function () {
+    return '<div class="sk-up"><div class="sk-up-img sk-pulse"></div><div class="sk-lines"><div class="sk-line w40 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div>';
+  }).join('') + '</div>';
   return '<div class="sk-wrap">' +
-    '<div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' +
+    '<div class="sk-head"><div class="sk-line w40 sk-pulse" style="width:120px"></div><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' +
     '<div class="sk-homegrid">' +
-      '<div class="sk-card"><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div><div class="sk-line w70 sk-pulse"></div><div class="sk-line w100 sk-pulse"></div></div>' +
-      '<div class="sk-card"><div class="sk-line w70 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div><div class="sk-line w55 sk-pulse"></div><div class="sk-btn sk-pulse"></div></div>' +
-    '</div>' +
+      '<div class="sk-card"><div class="sk-bstrip"><span class="sk-pulse"></span><span class="sk-pulse"></span><span class="sk-pulse"></span></div><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div><div class="sk-tags"><div class="sk-tag sk-pulse"></div><div class="sk-tag sk-pulse"></div></div><div class="sk-sw"><div class="sk-sw-box sk-pulse"></div><div class="sk-sw-box sk-pulse"></div><div class="sk-sw-box sk-pulse"></div></div></div>' +
+      '<div class="sk-card"><div class="sk-line w70 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div><div class="sk-ol"><div class="sk-ol-row"><div class="sk-dot sk-pulse"></div><div class="sk-line w70 sk-pulse"></div></div><div class="sk-ol-row"><div class="sk-dot sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div><div class="sk-ol-row"><div class="sk-dot sk-pulse"></div><div class="sk-line w55 sk-pulse"></div></div></div><div class="sk-btn sk-pulse"></div></div>' +
+    '</div>' + ups +
   '</div>';
 }
 function skHistHtml() {

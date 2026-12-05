@@ -550,9 +550,17 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:38px}
 }
 .sk-tbl-row:last-child { border-bottom: 0; }
 .sk-av { width: 34px; height: 34px; border-radius: 8px; flex: none; }
+.sk-thumb-sq { width: 42px; height: 42px; border-radius: 8px; flex: none; }
 .sk-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .sk-pill { width: 74px; height: 24px; border-radius: 999px; flex: none; }
 .sk-act { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+.sk-quick-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-qbtn { height: 36px; width: 124px; border-radius: 10px; }
+.sk-health-strip { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 760px) { .sk-health-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sk-health-card { background: var(--card, #ffffff); border: 1px solid var(--line, #dfe1e5); border-radius: 11px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+img.sk-img-wait { background: linear-gradient(90deg, #eceff3 0%, #f7f9fc 50%, #eceff3 100%); background-size: 200% 100%; animation: skShimmer 1.45s ease-in-out infinite; opacity: .88; transition: opacity .22s ease; }
+img.sk-img-ready { animation: none; background: transparent; opacity: 1; }
 @media (max-width: 640px) {
   .sk-pill { display: none; }
 }

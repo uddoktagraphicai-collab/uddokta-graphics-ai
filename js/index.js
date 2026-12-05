@@ -118,6 +118,7 @@
       fig.appendChild(fr);
       strip.appendChild(fig);
     });
+    initLpImgSkeletons(strip);
   }
 
   function setBtn(el, txt, targetEl) {
@@ -555,6 +556,7 @@
       if (ftCopy && ft.copyright != null) ftCopy.textContent = ft.copyright;
     }
     fixCtaLinks();
+    initLpImgSkeletons(document);
   }
 
   // --- Initial Interactive Setup ---
@@ -784,11 +786,17 @@
 
   window.__lpApplyConfig = applyLandingConfig;
 
-  function initLpImgSkeletons() {
-    var imgs = document.querySelectorAll('img');
+  function initLpImgSkeletons(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var imgs = scope.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       (function (im) {
-        if (im.complete && im.naturalWidth > 0) return;
+        if (im.complete && im.naturalWidth > 0) {
+          im.classList.remove('sk-img-wait');
+          im.classList.add('sk-img-ready');
+          return;
+        }
+        im.classList.remove('sk-img-ready');
         im.classList.add('sk-img-wait');
         function done() { im.classList.remove('sk-img-wait'); im.classList.add('sk-img-ready'); }
         im.addEventListener('load', done, { once: true });
