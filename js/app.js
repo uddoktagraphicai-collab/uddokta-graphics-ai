@@ -373,7 +373,7 @@ function go(v, fromHist) {
   CUR = v; drawer(false);
   var tab = FLOW[v] || v;
   document.body.className = BARE.indexOf(v) > -1 ? 'bare' : '';
-  $('app').innerHTML = (BARE.indexOf(v) > -1 ? '' : side(tab)) + '<section class="view on">' + passBanner(v) + V[v]() + '</section>' + (BARE.indexOf(v) > -1 ? '' : drawerHtml(tab));
+  $('app').innerHTML = (BARE.indexOf(v) > -1 ? '' : side(tab)) + '<section class="view on">' + adminImpBanner(v) + passBanner(v) + V[v]() + '</section>' + (BARE.indexOf(v) > -1 ? '' : drawerHtml(tab));
   window.scrollTo(0, 0);
   if (prevCur && v !== prevCur && FB_LAST_VIEW !== v) {
     FB_LAST_VIEW = v;
@@ -1306,6 +1306,20 @@ function openPassSheet(forLogout) {
   openSheet(passBoxHtml(forLogout) + '<a class="btn sec" style="margin-top:10px;height:46px;font-size:15px" onclick="closeSheet()">পরে করব</a>');
   setTimeout(function () { var p = $('qpass'); if (p) p.focus(); }, 80);
 }
+function adminImpBanner(v) {
+  if (!S.phone || BARE.indexOf(v) > -1) return '';
+  var imp = LS.get('eds_admin_imp');
+  if (!imp || !imp.phone) return '';
+  return '<div class="impbar"><span class="imp-tx"><b>অ্যাডমিন মোড:</b> ' + esc(S.phone) + ' হিসেবে লগইন আছেন</span><a onclick="exitAdminImp()">অ্যাডমিনে ফিরুন ↩</a></div>';
+}
+function exitAdminImp() {
+  var imp = LS.get('eds_admin_imp');
+  var backUrl = (imp && imp.returnUrl) || (location.protocol === 'file:' ? 'admin.html' : '/admin/members');
+  if (S.tok) rpc('logout_member_session', { p_session_token: S.tok }).catch(function () {});
+  ['eds_admin_imp', 'eds_phone', 'eds_tok', 'eds_m', 'eds_logo'].forEach(LS.del);
+  S.phone = ''; S.tok = ''; S.member = null;
+  location.href = backUrl;
+}
 function passBanner(v) {
   if (!needsPass() || v === 'paid' || v === 'login' || v === 'off') return '';
   return '<div class="pbanner"><span class="pb-ic">' + I.lock + '</span><span class="pb-tx"><b>পাসওয়ার্ড এখনো দেওয়া হয়নি</b><small>অন্য ফোনে ঢুকতে ও লগআউট করতে পাসওয়ার্ড লাগবে</small></span><a onclick="openPassSheet()">এখনই দিন</a></div>';
@@ -1960,6 +1974,7 @@ AFTER.policy = function () {
 };
 V.logout = function () { return V.acct(); };
 AFTER.logout = function () {
+  if (LS.get('eds_admin_imp')) return exitAdminImp();
   if (needsPass()) { history.replaceState({ v: 'acct' }, '', routeUrl('acct')); CUR = 'acct'; AFTER.acct(); return openPassSheet(true); }
   history.replaceState({ v: 'acct' }, '', routeUrl('acct')); CUR = 'acct'; AFTER.acct();
   openSheet('<div class="sic" style="background:rgba(240,96,106,.1);border:1px solid rgba(240,96,106,.35);color:#F0606A">' + I.out + ('</div><h3>' + T('t3117d148', 'লগআউট করবেন?') + '</h3><p>' + T('td2b63e14', 'আবার ঢুকতে মোবাইল নম্বর লাগবে। আপনার ব্র্যান্ড আর মেম্বারশিপ ঠিক থাকবে।') + '</p><a class="btn out" style="margin-top:0" onclick="doLogout()">' + T('tc2e8e6fc', 'লগআউট করুন') + '</a><a class="btn sec" onclick="closeSheet()">' + T('tca21daf1', 'বাতিল') + '</a>'));

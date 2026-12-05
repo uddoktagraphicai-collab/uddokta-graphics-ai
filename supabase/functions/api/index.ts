@@ -2110,6 +2110,23 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, fb_joined: isJ });
       }
 
+      // অ্যাডমিন থেকে সরাসরি যেকোনো ইউজার অ্যাকাউন্টে লগইন (Impersonation)
+      if (action === 'a_member_impersonate') {
+        const mId = normPhone(q.phone);
+        if (!mId) return json({ ok: false, err: 'সঠিক মোবাইল নম্বর বা ইমেইল দিন' });
+        const mem = await findMemberById(supabase, mId);
+        if (!mem) return json({ ok: false, err: 'মেম্বার পাওয়া যায়নি' });
+        const sessTok = `ms_${crypto.randomUUID().replace(/-/g, '')}`;
+        const { error: sErr } = await supabase.from('member_sessions').insert({
+          token: sessTok,
+          phone: mem.phone,
+          expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString()
+        });
+        if (sErr) return json({ ok: false, err: 'সেশন তৈরি করা যায়নি: ' + sErr.message });
+        await logActivity(supabase, 'ইউজার অ্যাকাউন্টে লগইন (অ্যাডমিন)', `সদস্য: ${mem.phone}`);
+        return json({ ok: true, phone: mem.phone, session_token: sessTok, member: formatPubMember(mem) });
+      }
+
       // মেম্বার ও তাদের সম্পূর্ণ ডেটা ডিলিট (Cascade Delete)
       if (action === 'a_member_del') {
         const mPhone = normPhone(q.phone);
