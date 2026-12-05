@@ -1073,43 +1073,34 @@ function renderPayPopup() {
   } else {
     var autoAmt = pc.total, manAmt = pc.base;
     var cur = String(PAYP.id || ''), curOk = !!normPayInput(cur).type;
-    h = '<div class="payp" id="payp">' +
+        h = '<div class="payp pp-v4" id="payp">' +
       '<div class="pp-top"><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>মেম্বারশিপ নিন</h3><span class="pp-price">৳' + BN(pc.base) + '<small>/বছর</small></span></div>' +
-      '<div class="pp-trust"><span>' + PI.shield + 'নিরাপদ পেমেন্ট</span><span>' + PI.key + 'ওটিপি লাগবে না</span><span>' + PI.clock + '২ মিনিটের কাজ</span></div>' +
-      '<div class="pp-step"><span class="pp-sn">১</span><span class="pp-si">' + PI.user + '</span><b>আপনার মোবাইল নম্বর বা Gmail লিখুন</b></div>' +
+      '<div class="pp-step" style="margin-top:14px"><span class="pp-sn">১</span><b>আপনার মোবাইল নম্বর বা Gmail লিখুন</b></div>' +
       '<div class="pp-inw' + (curOk ? ' ok' : '') + '"><span class="pp-iic">' + (cur.indexOf('@') > -1 ? PI.mail : (cur ? PI.phone : PI.user)) + '</span>' +
         '<input class="in pp-in" id="ppid" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="01XXXXXXXXX বা Gmail" value="' + esc(PAYP.id) + '" oninput="ppLive(this)">' +
         '<span class="pp-okic">' + PI.ok + '</span></div>' +
-      '<p class="pp-help">' + PI.info + 'এই নম্বর/Gmail দিয়েই পরে লগইন করবেন।</p>' +
+      '<p class="pp-help">' + PI.info + 'ওটিপি লাগবে না · এই নম্বর/Gmail দিয়েই পরে ঢুকবেন।</p>' +
       '<div class="pp-err" id="pperr" role="alert"></div>' +
-      '<div class="pp-step" style="margin-top:20px"><span class="pp-sn">২</span><span class="pp-si">' + PI.wallet + '</span><b>টাকা কীভাবে দেবেন? যেকোনো একটা চাপুন</b></div>' +
+      '<div class="pp-step" style="margin-top:14px"><span class="pp-sn">২</span><b>টাকা দেওয়ার উপায় বেছে নিন (চাপুন)</b></div>' +
       '<div class="pp-cards">' +
         '<a class="pp-card pp-auto" onclick="payAuto()" role="button">' +
           '<span class="pp-badge">' + PI.ok + 'সবচেয়ে সহজ</span>' +
-          '<span class="pp-row">' +
-            '<span class="pp-ic">' + PI.bolt + '</span>' +
-            '<span class="pp-tx"><b>বিকাশ/নগদ দিয়ে এখনই পে করুন</b><small>টাকা দিলেই সাথে সাথে অ্যাপ চালু হবে</small>' +
-              '<span class="pp-wal"><i style="background:#e2136e">বিকাশ</i><i style="background:#f7941d">নগদ</i><i style="background:#8c3494">রকেট</i><i style="background:#1a56db">কার্ড</i></span></span>' +
-          '</span>' +
-          '<span class="pp-flow"><i>পেমেন্ট পেজ খুলবে</i><em>›</em><i>পিন দিন</i><em>›</em><i>অ্যাপ চালু</i></span>' +
-          '<span class="pp-go">এখনই পে করুন · ৳' + BN(autoAmt) + I.arr + '</span>' +
+          '<span class="pp-ic">' + PI.bolt + '</span>' +
+          '<span class="pp-tx"><b>অটোমেটিক পেমেন্ট</b><small>বিকাশ, নগদ, রকেট বা কার্ডে পে করলেই সাথে সাথে চালু</small></span>' +
+          '<span class="pp-cta">৳' + BN(autoAmt) + I.arr + '</span>' +
         '</a>' +
         '<a class="pp-card pp-man" onclick="payManualOpen()" role="button">' +
-          (pc.fee > 0 ? '<span class="pp-badge gr">' + PI.nofee + 'কোনো চার্জ নেই</span>' : '') +
-          '<span class="pp-row">' +
-            '<span class="pp-ic">' + PI.send + '</span>' +
-            '<span class="pp-tx"><b>নিজে সেন্ড মানি করুন</b><small>আমাদের বিকাশ/নগদ নম্বরে টাকা পাঠাবেন</small></span>' +
-          '</span>' +
-          '<span class="pp-flow"><i>নম্বরে টাকা পাঠান</i><em>›</em><i>TrxID দিন</i><em>›</em><i>আমরা চালু করব</i></span>' +
-          '<span class="pp-go">সেন্ড মানি করব · ৳' + BN(manAmt) + I.arr + '</span>' +
+          (pc.fee > 0 ? '<span class="pp-badge gr">' + PI.nofee + 'চার্জ নেই</span>' : '') +
+          '<span class="pp-ic">' + PI.send + '</span>' +
+          '<span class="pp-tx"><b>সেন্ড মানি করে দিন</b><small>আমাদের বিকাশ/নগদ নম্বরে টাকা পাঠালে চালু করে দেব</small></span>' +
+          '<span class="pp-cta">৳' + BN(manAmt) + I.arr + '</span>' +
         '</a>' +
       '</div>' +
-      (pc.fee > 0 ? '<p class="pp-note">অটোমেটিক পেমেন্টে গেটওয়ে চার্জ (' + BN(pc.pct) + '%) যুক্ত আছে।</p>' : '') +
-      '<p class="pp-pick">' + PI.info + '<span>কোনটা বাছবেন বুঝতে পারছেন না? উপরের <b>লাল বাটনটা</b> চাপুন, এটাই সবচেয়ে সহজ।</span></p>' +
-      ppHelpWa() +
-      '<a class="pp-cancel" onclick="closeSheet()">এখন না, পরে নেব</a>' +
-    '</div>';
-  }
+      '<div class="pp-foot">' +
+        (pc.fee > 0 ? '<span class="pp-note">অটো পেমেন্টে গেটওয়ে চার্জ (' + BN(pc.pct) + '%) যুক্ত</span>' : '') +
+        '<a class="pp-wa-mini" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ নিতে চাই, একটু সাহায্য দরকার।' + (PAYP.id ? ' আমার নম্বর/Gmail: ' + PAYP.id : ''))) + '" target="_blank" rel="noopener">' + I.wa + 'সাহায্য লাগলে WhatsApp করুন</a>' +
+      '</div>' +
+    '</div>';  }
   openSheet(h);
   var shp = $('sheet'); if (shp) shp.scrollTop = 0;
 }
