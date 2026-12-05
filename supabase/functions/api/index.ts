@@ -377,7 +377,7 @@ function normPayIdentifier(input: string | null | undefined): { val: string; typ
 const PAY_FLOW_KEYS = [
   'bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp',
   'auto_video', 'auto_steps', 'manual_video', 'manual_steps',
-  'cred_video', 'app_link'
+  'cred_video', 'app_link', 'fb_group', 'fb_group_video', 'fb_group_note'
 ];
 function parsePayFlow(raw: string | null | undefined): Record<string, string> {
   let obj: any = {};
@@ -515,6 +515,8 @@ function formatPubMember(m: any) {
     left: 0,
     verified: Boolean(m.verified),
     hasPassword: Boolean(m.password_hash),
+    fb_joined: Boolean(m.fb_joined),
+    fb_joined_at: m.fb_joined_at || '',
     brand_locked: Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]'))),
     brand_unlocked: !Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]')))
   };
@@ -1245,7 +1247,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // মেম্বার প্রটেক্টেড অ্যাকশনগুলোর জন্য বাধ্যতামূলক সেশন টোকেন যাচাই
-    const memberProtectedActions = ['me', 'mypay', 'brand', 'cmd', 'my_history', 'clear_history', 'pay_start'];
+    const memberProtectedActions = ['me', 'mypay', 'brand', 'cmd', 'my_history', 'clear_history', 'pay_start', 'fb_group_join'];
     if (memberProtectedActions.includes(action)) {
       const mTok = String(q.tok || '').trim();
       if (!mTok) {
@@ -1265,6 +1267,14 @@ Deno.serve(async (req: Request) => {
           return json({ ok: false, auth: false, err: 'অননুমোদিত সেশন টোকেন' });
         }
       }
+    }
+
+    if (action === 'fb_group_join') {
+      const m = await findMemberById(supabase, phone);
+      if (!m) return json({ ok: false, err: 'মেম্বার পাওয়া যায়নি' });
+      const nowIso = new Date().toISOString();
+      await supabase.from('members').update({ fb_joined: true, fb_joined_at: nowIso }).eq('phone', m.phone);
+      return json({ ok: true, fb_joined: true, fb_joined_at: nowIso });
     }
 
     // -----------------------------------------------------------------
@@ -2174,7 +2184,8 @@ Deno.serve(async (req: Request) => {
           password: newPass,
           has_password: hasPass,
           app_link: flowCfg.app_link || stMap.app_url || 'https://www.ecomdesignsolution.com/app',
-          cred_video: flowCfg.cred_video || ''
+          cred_video: flowCfg.cred_video || '',
+          fb_group: flowCfg.fb_group || ''
         });
       }
 
@@ -2203,7 +2214,8 @@ Deno.serve(async (req: Request) => {
           password: gPass,
           has_password: true,
           app_link: gFlow.app_link || gMap.app_url || 'https://www.ecomdesignsolution.com/app',
-          cred_video: gFlow.cred_video || ''
+          cred_video: gFlow.cred_video || '',
+          fb_group: gFlow.fb_group || ''
         });
       }
 

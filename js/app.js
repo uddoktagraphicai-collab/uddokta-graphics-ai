@@ -461,6 +461,7 @@ V.home = function () {
   else if (!paid() && manualOrder()) sub = 'আপনার সেন্ড মানি পেমেন্ট যাচাই হচ্ছে। WhatsApp-এ স্ক্রিনশট পাঠিয়ে থাকলে একটু অপেক্ষা করুন।';
   return topm() + '<div class="main">' + head(('<span style="display:block;font-size:14px;color:var(--mut);font-weight:400;margin-bottom:4px">' + T('tc802677e', 'আসসালামু আলাইকুম') + '</span>') + title, sub, 1) +
     (m.expired ? '<div class="lockbar" data-go="member">' + I.lock + ('<div><b>' + T('tbae2d2ef', 'মেম্বারশিপের মেয়াদ শেষ') + '</b><span>' + T('tf04447c9', 'মেয়াদ বাড়ালে আবার সব স্টাইল খুলে যাবে') + '</span></div></div>') : '') +
+    (paid() && !m.fb_joined ? fbGroupCardHtml(true) : '') +
     '<div class="homegrid">' + card + start + '</div>' + mob + ups + '</div>' + tabs2('home');
 };
 V.style = function () {
@@ -1456,6 +1457,45 @@ function checkPaid() {
     if (paid()) { go('paid'); } else { if (CUR !== 'wait') go('wait'); toast((T('tc0b3e194', 'এখনো চালু হয়নি। পেমেন্ট করে থাকলে একটু পরে আবার দেখুন।'))); }
   }).catch(function (e) { busy(0); toast(errMsg(e), 1); });
 }
+// প্রাইভেট Facebook গ্রুপ কার্ড (শুধুমাত্র পেইড মেম্বারদের জন্য; লিংক না থাকলে লুকানো)
+var FB_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z"/></svg>';
+function fbGroupCardHtml(allowDismiss) {
+  if (!paid()) return '';
+  var f = PF(), url = String(f.fb_group || '').trim();
+  if (!url || !/^https?:\/\//i.test(url)) return '';
+  var notes = stepLines(f.fb_group_note, [
+    'নতুন সব স্টাইল, ফিচার আর জরুরি আপডেট সবার আগে পাবেন।',
+    'কোনো ডিজাইনে আটকে গেলে বা সমস্যা হলে সরাসরি সাপোর্ট পাবেন।',
+    'অন্যান্য পেইড উদ্যোক্তাদের ডিজাইন আর আইডিয়া দেখে শিখতে পারবেন।'
+  ]);
+  var vid = nVidHtml(f.fb_group_video, 'কেন গ্রুপে জয়েন করবেন (ভিডিও)');
+  var m = M();
+  return '<div class="ncard fbgrp">' +
+    '<div class="fbgrp-hd"><span class="fbgrp-ic">' + FB_SVG + '</span><div><h3>প্রাইভেট Facebook গ্রুপে জয়েন করুন</h3><small>শুধুমাত্র পেইড মেম্বারদের জন্য — আপডেট ও সাপোর্ট</small></div></div>' +
+    nStepsHtml(notes) +
+    vid +
+    '<a class="btn pp-big fb-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" onclick="openFbGroup()">' + FB_SVG + 'Facebook গ্রুপে জয়েন করুন' + I.arr + '</a>' +
+    (allowDismiss && !m.fb_joined ? '<a class="fbgrp-done" onclick="markFbJoined()">' + I.chk + 'আমি গ্রুপে জয়েন করেছি</a>' : '') +
+  '</div>';
+}
+function openFbGroup() {
+  if (!(S.phone && S.tok)) return;
+  api('fb_group_join', { phone: S.phone, tok: S.tok }).then(function (r) {
+    if (r && r.ok) {
+      var m = M(); m.fb_joined = true; setMember(m);
+    }
+  }).catch(function () {});
+}
+function markFbJoined() {
+  if (!(S.phone && S.tok)) return;
+  busy(1);
+  api('fb_group_join', { phone: S.phone, tok: S.tok }).then(function (r) {
+    busy(0);
+    var m = M(); m.fb_joined = true; setMember(m);
+    toast('ধন্যবাদ! গ্রুপে জয়েন নিশ্চিত হয়েছে ✓');
+    rerender();
+  }).catch(function (e) { busy(0); toast(errMsg(e), 1); });
+}
 // পেমেন্ট সফল হওয়ার পরের "Next Steps" পেজ
 V.paid = function () {
   var m = M(), pc = payCalc(), f = PF();
@@ -1485,6 +1525,7 @@ V.paid = function () {
     (needPass ? passBoxHtml() : (S.phone ? '<div class="nok">' + I.chk + 'পাসওয়ার্ড দেওয়া আছে, যেকোনো ফোন থেকে লগইন করতে পারবেন</div>' : '')) +
     (needPass ? '' : go2) +
     vid +
+    fbGroupCardHtml(false) +
     '<div class="ncard"><h3>এরপর যা করবেন</h3>' + nStepsHtml(steps) + '</div>' +
     '<div class="meta nmeta">' +
       (S.phone ? '<div><span>অ্যাকাউন্ট</span><b>' + esc(S.phone) + '</b></div>' : '') +

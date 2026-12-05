@@ -26,3 +26,7 @@ on conflict (key) do nothing;
 insert into public.settings (key, value)
 values ('pay_flow', '{"bkash":"01978376462","nagad":"01978376462","whatsapp":"01978376462"}')
 on conflict (key) do nothing;
+
+-- ৫. প্রাইভেট Facebook গ্রুপে জয়েন ট্র্যাকিং
+alter table public.members add column if not exists fb_joined boolean default false;
+alter table public.members add column if not exists fb_joined_at timestamptz;

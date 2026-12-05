@@ -1088,6 +1088,7 @@ function exportMembers(type) {
     verified: function (m) { return !!m.verified; },
     unverified: function (m) { return !m.verified; },
     soon: function (m) { return m.paid && m.daysLeft <= 15; },
+    fb_no: function (m) { return m.paid && !m.fb_joined; },
     new: function (m) { return !m.paid && !m.expired && m.status !== 'বন্ধ'; },
     expired: function (m) { return m.expired; },
     blocked: function (m) { return m.status === 'বন্ধ'; }
@@ -1203,6 +1204,7 @@ function drawMembers() {
     verified: function (m) { return !!m.verified; },
     unverified: function (m) { return !m.verified; },
     soon: function (m) { return m.paid && m.daysLeft <= 15; },
+    fb_no: function (m) { return m.paid && !m.fb_joined; },
     new: function (m) { return !m.paid && !m.expired && m.status !== 'বন্ধ'; },
     expired: function (m) { return m.expired; },
     blocked: function (m) { return m.status === 'বন্ধ'; }
@@ -1213,6 +1215,7 @@ function drawMembers() {
     ['verified', 'ভেরিফাইড'],
     ['unverified', 'আনভেরিফাইড'],
     ['soon', 'শেষের পথে'],
+    ['fb_no', 'গ্রুপে নেই'],
     ['new', 'নতুন (পেমেন্ট করেনি)'],
     ['expired', 'মেয়াদ শেষ'],
     ['blocked', 'বন্ধ']
@@ -1232,7 +1235,8 @@ function drawMembers() {
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' +
       slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
-        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
+        var fbTag = m.paid ? ('<small class="mut2" style="margin-top:3px;color:' + (m.fb_joined ? '#15803d;font-weight:600' : '#b45309') + '">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓' : 'গ্রুপ: জয়েন করেনি') + '</small>') : '';
+        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
       renderPagination({
         total: total,
@@ -1904,6 +1908,7 @@ function credMsg(r) {
   if (r.expiry) L.push('মেয়াদ: ' + r.expiry + ' পর্যন্ত');
   L.push('', 'যেভাবে লগইন করবেন:', '১. উপরের লিংকে ঢুকে "লগইন" চাপুন', '২. ' + (isMail ? 'Gmail' : 'মোবাইল নম্বর') + ' লিখে "চালিয়ে যান" চাপুন', '৩. পাসওয়ার্ড দিয়ে লগইন করুন, তারপর ব্র্যান্ড সেটআপ করে ডিজাইন শুরু করুন');
   if (String(r.cred_video || '').trim()) L.push('', 'লগইন গাইড ভিডিও: ' + String(r.cred_video).trim());
+  if (String(r.fb_group || '').trim()) L.push('', 'প্রাইভেট Facebook গ্রুপ (সব আপডেট ও সাপোর্ট): ' + String(r.fb_group).trim());
   L.push('', 'যেকোনো সমস্যায় এই নম্বরে মেসেজ দিন। ধন্যবাদ!');
   return L.join('\n');
 }
@@ -4332,9 +4337,10 @@ window.sendBrevoTest = function () {
 var PAYFLOW_DEF = {
   manual_note: 'উপরের যেকোনো নম্বরে মেম্বারশিপের টাকা সেন্ড মানি করুন (পার্সোনাল নম্বর)।\nযে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID নিচের ঘরে লিখুন।\nপেমেন্টের স্ক্রিনশট রেখে দিন, পরের ধাপে WhatsApp-এ পাঠাতে হবে।',
   auto_steps: 'নিচের গাইড ভিডিওটা দেখে নিন, কীভাবে অ্যাপ ব্যবহার করবেন ২ মিনিটেই বুঝে যাবেন।\nএকটা সহজ পাসওয়ার্ড সেট করুন, যাতে অন্য ফোন বা কম্পিউটার থেকেও ঢুকতে পারেন।\nআপনার ব্র্যান্ডের নাম, রং আর লোগো সেটআপ করুন।\nপছন্দের স্টাইল বেছে কমান্ড বানান, ChatGPT-তে দিন, ডিজাইন রেডি!',
-  manual_steps: 'নিচের সবুজ বাটনে চাপ দিন, WhatsApp খুলবে আর মেসেজ আগে থেকেই লেখা থাকবে।\nমেসেজের সাথে পেমেন্টের স্ক্রিনশটটি যুক্ত করে পাঠিয়ে দিন।\nযাচাই হলেই আপনার নম্বর/Gmail আর পাসওয়ার্ড WhatsApp-এ পাঠিয়ে দেওয়া হবে।\nসেই পাসওয়ার্ড দিয়ে লগইন করে ব্র্যান্ড সেটআপ করুন, তারপর ডিজাইন শুরু।'
+  manual_steps: 'নিচের সবুজ বাটনে চাপ দিন, WhatsApp খুলবে আর মেসেজ আগে থেকেই লেখা থাকবে।\nমেসেজের সাথে পেমেন্টের স্ক্রিনশটটি যুক্ত করে পাঠিয়ে দিন।\nযাচাই হলেই আপনার নম্বর/Gmail আর পাসওয়ার্ড WhatsApp-এ পাঠিয়ে দেওয়া হবে।\nসেই পাসওয়ার্ড দিয়ে লগইন করে ব্র্যান্ড সেটআপ করুন, তারপর ডিজাইন শুরু।',
+  fb_group_note: 'নতুন সব স্টাইল, ফিচার আর জরুরি আপডেট সবার আগে পাবেন।\nকোনো ডিজাইনে আটকে গেলে বা সমস্যা হলে সরাসরি সাপোর্ট পাবেন।\nঅন্যান্য পেইড উদ্যোক্তাদের ডিজাইন আর আইডিয়া দেখে শিখতে পারবেন।'
 };
-var PAYFLOW_KEYS = ['bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp', 'auto_video', 'auto_steps', 'manual_video', 'manual_steps', 'cred_video', 'app_link'];
+var PAYFLOW_KEYS = ['bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp', 'auto_video', 'auto_steps', 'manual_video', 'manual_steps', 'cred_video', 'app_link', 'fb_group', 'fb_group_video', 'fb_group_note'];
 P.payflow = function () {
   return load(['settings'], true).then(function () {
     var s = kv('settings'), pf = {};
@@ -4342,10 +4348,10 @@ P.payflow = function () {
     var v = {};
     PAYFLOW_KEYS.forEach(function (k) { v[k] = pf[k] != null ? String(pf[k]) : ''; });
     // প্রথমবার: স্টেপের ঘরে অর্থবহ ডিফল্ট লেখা বসানো থাকবে
-    ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) { if (!v[k]) v[k] = PAYFLOW_DEF[k]; });
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) { if (!v[k]) v[k] = PAYFLOW_DEF[k]; });
     v.eps_default_phone = s.eps_default_phone || '01978376462';
     var steps = {};
-    ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) {
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) {
       steps[k] = String(v[k] || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     });
     A.edit = { pf: v, pfSteps: steps };
@@ -4380,6 +4386,13 @@ P.payflow = function () {
           f('app_link', 'অ্যাপ লিংক', 'খালি থাকলে সেটিংসের অ্যাপ URL', 'https://www.ecomdesignsolution.com/app') +
           f('cred_video', 'লগইন গাইড ভিডিও URL', 'খালি = মেসেজে যোগ হবে না', 'https://youtu.be/...') +
         '</div>' +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">প্রাইভেট Facebook গ্রুপ (শুধুমাত্র পেইড মেম্বার)</div>' +
+        '<div class="g2">' +
+          f('fb_group', 'Facebook গ্রুপ লিংক', 'খালি রাখলে পুরোটা লুকানো থাকবে', 'https://www.facebook.com/groups/...') +
+          f('fb_group_video', 'গ্রুপ ওভারভিউ ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
+        '</div>' +
+        sl('fb_group_note', 'কেন গ্রুপে জয়েন করবেন (তথ্য)') +
       '</div>' +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">Gmail ইউজারদের EPS পেমেন্ট</div>' +
         '<div class="fl"><label><span>EPS ডিফল্ট মোবাইল নম্বর</span><small>Gmail দিয়ে অটোমেটিক পেমেন্ট করলে EPS-এ এই নম্বর যাবে</small></label><input class="in" value="' + esc(v.eps_default_phone) + '" placeholder="01XXXXXXXXX" oninput="A.edit.pf.eps_default_phone=this.value;setDirty()"></div>' +
@@ -4441,7 +4454,7 @@ function savePayFlow() {
   var out = {};
   PAYFLOW_KEYS.forEach(function (k) { out[k] = String(v[k] || '').trim(); });
   if (A.edit.pfSteps) {
-    ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) {
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) {
       if (Array.isArray(A.edit.pfSteps[k])) {
         out[k] = A.edit.pfSteps[k].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join('\n');
         v[k] = out[k];
