@@ -12,6 +12,7 @@ export interface EpsConfig {
   base: string;
   ready: boolean;
   email?: string;
+  defaultPhone?: string;
 }
 
 const EPS_BASE = {
@@ -42,6 +43,8 @@ export function getEpsConfig(overrideMap?: Record<string, string>): EpsConfig {
   const base = EPS_BASE[mode] || EPS_BASE.sandbox;
   const ready = Boolean(merchantId && storeId && user && pass && key);
   const email = get('EPS_EMAIL') || 'billing@uddoktagraphics.com';
+  // Gmail ইউজারদের EPS পেমেন্টে customerPhone হিসেবে এই নম্বর যায় (অ্যাডমিন > পেমেন্ট ফ্লো)
+  const defaultPhone = get('EPS_DEFAULT_PHONE') || '01978376462';
 
   return {
     merchantId,
@@ -52,7 +55,8 @@ export function getEpsConfig(overrideMap?: Record<string, string>): EpsConfig {
     mode: mode === 'live' ? 'live' : 'sandbox',
     base,
     ready,
-    email
+    email,
+    defaultPhone
   };
 }
 
@@ -165,7 +169,7 @@ export async function initializePayment(
   c: EpsConfig,
   tx: string,
   price: number,
-  member: { phone: string; brand?: string },
+  member: { phone: string; brand?: string; email?: string },
   returnUrl: string,
   clientIp?: string
 ) {
@@ -174,6 +178,14 @@ export async function initializePayment(
   }
 
   const token = await getEpsToken(c);
+
+  // Gmail দিয়ে আসা ইউজার: ফোনের ঘরে ডিফল্ট নম্বর, ইমেইলের ঘরে ইউজারের নিজের Gmail
+  const rawId = String(member.phone || '').trim();
+  const isEmailId = rawId.includes('@');
+  const memberEmail = String(member.email || (isEmailId ? rawId : '')).trim();
+  const custPhone = isEmailId ? (c.defaultPhone || '01978376462') : rawId;
+  const custEmail = memberEmail || c.email || Deno.env.get('EPS_EMAIL') || 'billing@uddoktagraphics.com';
+  const custName = member.brand || (isEmailId ? 'Customer ' + rawId.split('@')[0].slice(0, 20) : 'Customer ' + rawId.slice(-4));
 
   const body = {
     merchantId: c.merchantId,
@@ -189,14 +201,14 @@ export async function initializePayment(
     successUrl: returnUrl,
     failUrl: returnUrl,
     cancelUrl: returnUrl,
-    customerName: member.brand || 'Customer ' + member.phone.slice(-4),
-    customerEmail: c.email || Deno.env.get('EPS_EMAIL') || 'billing@uddoktagraphics.com',
+    customerName: custName,
+    customerEmail: custEmail,
     customerAddress: 'Bangladesh',
     customerCity: 'Dhaka',
     customerState: 'Dhaka',
     customerPostcode: '1200',
     customerCountry: 'BD',
-    customerPhone: member.phone,
+    customerPhone: custPhone,
     productName: 'উদ্যোক্তা গ্রাফিক্স AI মেম্বারশিপ',
     productProfile: 'general',
     productCategory: 'Membership',

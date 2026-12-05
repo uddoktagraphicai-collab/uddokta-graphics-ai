@@ -131,6 +131,47 @@
     }
   }
 
+  function renderOverview(o, visible) {
+    var sec = document.getElementById('overview');
+    if (!sec) return;
+    if (!o || typeof o !== 'object') { sec.hidden = true; return; }
+    var shots = (Array.isArray(o.shots) ? o.shots : []).filter(function (it) { return it && okImg(it.img); });
+    if (!visible || !shots.length) { sec.hidden = true; return; }
+    var q = function (sel) { return sec.querySelector(sel); };
+    if (q('.ov-tpre') && o.title_pre != null) q('.ov-tpre').textContent = o.title_pre;
+    if (q('.sec-title .hl') && o.title_hl != null) q('.sec-title .hl').textContent = o.title_hl;
+    if (q('.ov-name') && o.app_name) q('.ov-name').textContent = o.app_name;
+    if (q('.ov-dev') && o.app_sub != null) q('.ov-dev').textContent = o.app_sub;
+    if (q('.ov-icon') && o.icon && okImg(o.icon)) q('.ov-icon').src = toWebpImg(o.icon);
+    if (q('.ov-desc') && o.desc != null) q('.ov-desc').textContent = o.desc;
+    var tags = String(o.tags || '').split(/[,\n]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+    if (q('.ov-tags')) q('.ov-tags').innerHTML = tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+    var box = document.getElementById('ovShots');
+    if (box) {
+      box.innerHTML = shots.map(function (it, i) {
+        var src = toWebpImg(it.img);
+        return '<button type="button" class="ov-shot" data-zoom="' + esc(src) + '" aria-label="স্ক্রিনশট ' + (i + 1) + ' বড় করে দেখুন"><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(it.alt || ('অ্যাপের স্ক্রিনশট ' + (i + 1))) + '" width="360" height="720"></button>';
+      }).join('');
+    }
+    var btn = q('.ov-btn');
+    if (btn) {
+      setBtn(btn, o.btn_text != null ? o.btn_text : 'ফ্রি ঘুরে দেখুন');
+      if (o.btn_link && ok(o.btn_link)) btn.setAttribute('href', localLink(o.btn_link));
+    }
+    sec.hidden = false;
+  }
+
+  // যেকোনো "মেম্বারশিপ নিন" বাটন সরাসরি পেমেন্ট পপ-আপে (/app/checkout) নিয়ে যাবে
+  function fixCtaLinks() {
+    var list = document.querySelectorAll('a.hb-main, a.btn-main, a.buy, a.top-cta, #mobStickyCta a');
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (a.classList.contains('ov-btn')) continue;
+      var h = (a.getAttribute('href') || '').trim();
+      if (h === '#price' || h === '#' || h === '') a.setAttribute('href', '/app/checkout');
+    }
+  }
+
   // --- Apply Dynamic Landing Config ---
   function applyLandingConfig(cfg) {
     if (!cfg || typeof cfg !== 'object') return;
@@ -296,6 +337,9 @@
         if (hvid) _howtoVideoId = hvid;
       }
     }
+
+    // 7.5 App Overview (প্লে স্টোর স্টাইল) — স্ক্রিনশট থাকলেই সেকশন দেখাবে
+    renderOverview(cfg.overview, !(cfg.visibility && cfg.visibility.overview === false));
 
     // 8. Gallery
     if (cfg.gallery) {
@@ -482,9 +526,11 @@
       var ftCopy = document.querySelector('#footer .ft-copy');
       if (ftCopy && ft.copyright != null) ftCopy.textContent = ft.copyright;
     }
+    fixCtaLinks();
   }
 
   // --- Initial Interactive Setup ---
+  fixCtaLinks();
   renderReviews(DEFAULT_REVIEWS);
   initComparePop();
 

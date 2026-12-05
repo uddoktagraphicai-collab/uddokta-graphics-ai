@@ -182,7 +182,8 @@ const PUBLIC_SETTING_KEYS = [
   'eps_checkout_banner',
   'eps_footer_desktop',
   'eps_footer_mobile',
-  'home_route_mode'
+  'home_route_mode',
+  'pay_flow'
 ];
 
 function makeResponders(cors: Record<string, string>) {
@@ -353,6 +354,100 @@ function normPhone(p: string | null | undefined): string {
   return norm.type === 'phone' ? norm.val : (norm.type === 'email' ? norm.val : '');
 }
 
+// পেমেন্ট পপ-আপের কড়া ভ্যালিডেশন: বাংলাদেশি মোবাইল (013–019, ১১ ডিজিট) অথবা শুধু @gmail.com
+function normPayIdentifier(input: string | null | undefined): { val: string; type: 'phone' | 'email' | ''; err: string } {
+  const raw = String(input || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!raw) return { val: '', type: '', err: 'মোবাইল নম্বর অথবা Gmail দিন' };
+
+  if (raw.includes('@')) {
+    if (/^[a-z0-9](?:[a-z0-9._+-]*[a-z0-9])?@gmail\.com$/.test(raw) && !raw.includes('..')) {
+      return { val: raw, type: 'email', err: '' };
+    }
+    return { val: '', type: '', err: 'শুধু সঠিক @gmail.com ইমেইল দিন' };
+  }
+
+  let p = raw.replace(/\D/g, '');
+  if (p.startsWith('880')) p = p.slice(2);
+  else if (p.length === 10 && p.startsWith('1')) p = '0' + p;
+  if (/^01[3-9]\d{8}$/.test(p)) return { val: p, type: 'phone', err: '' };
+  return { val: '', type: '', err: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (013–019 দিয়ে শুরু)' };
+}
+
+// অ্যাডমিন > পেমেন্ট ফ্লো সেটিংস (JSON) — শুধু পরিচিত স্ট্রিং কি-গুলো রাখা হয়
+const PAY_FLOW_KEYS = [
+  'bkash', 'nagad', 'rocket', 'manual_note', 'whatsapp',
+  'auto_video', 'auto_steps', 'manual_video', 'manual_steps',
+  'cred_video', 'app_link'
+];
+function parsePayFlow(raw: string | null | undefined): Record<string, string> {
+  let obj: any = {};
+  try { obj = JSON.parse(String(raw || '{}')) || {}; } catch { obj = {}; }
+  const out: Record<string, string> = {};
+  for (const k of PAY_FLOW_KEYS) out[k] = String(obj[k] ?? '').slice(0, 2000);
+  return out;
+}
+
+async function findMemberById(supabase: any, id: string) {
+  const { data } = await supabase
+    .from('members')
+    .select('*')
+    .or(`phone.eq.${id},email.eq.${id}`)
+    .maybeSingle();
+  return data || null;
+}
+
+// পপ-আপ থেকে আসা নম্বর/Gmail দিয়ে মেম্বার খুঁজে বের করা, না থাকলে নতুন তৈরি
+async function ensureMember(supabase: any, id: string, type: 'phone' | 'email'): Promise<{ member: any; err: string }> {
+  const existing = await findMemberById(supabase, id);
+  if (existing) return { member: existing, err: '' };
+  const { data, error } = await supabase
+    .from('members')
+    .insert({
+      phone: id,
+      email: type === 'email' ? id : '',
+      status: 'new',
+      joined: todayDhaka(),
+      made: 0,
+      verified: false,
+      last_seen: new Date().toISOString()
+    })
+    .select()
+    .single();
+  if (error || !data) {
+    // একই সময়ে দুটি রিকোয়েস্ট এলে অন্যটি হয়তো তৈরি করে ফেলেছে
+    const again = await findMemberById(supabase, id);
+    if (again) return { member: again, err: '' };
+    return { member: null, err: 'অ্যাকাউন্ট তৈরি করা যায়নি: ' + ((error && error.message) || 'অজানা ত্রুটি') };
+  }
+  return { member: data, err: '' };
+}
+
+function randomDigits(n: number): string {
+  const arr = new Uint32Array(n);
+  crypto.getRandomValues(arr);
+  let s = '';
+  for (let i = 0; i < n; i++) s += String(arr[i] % 10);
+  // প্রথম অঙ্ক ০ হলে অনেকে ভুল করে বাদ দেন, তাই ১–৯ রাখা হয়
+  if (s[0] === '0') s = String(1 + (arr[0] % 9)) + s.slice(1);
+  return s;
+}
+
+async function createMemberSession(supabase: any, memPhone: string): Promise<string> {
+  const sessTok = `ms_${crypto.randomUUID().replace(/-/g, '')}`;
+  await supabase.from('member_sessions').insert({
+    token: sessTok,
+    phone: memPhone,
+    expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString()
+  });
+  return sessTok;
+}
+
+function isManualPaymentRow(p: any): boolean {
+  if (!p) return false;
+  if (String(p.id || '').startsWith('mp')) return true;
+  return Boolean(p.sender || p.user_trx);
+}
+
 function todayDhaka(): string {
   // Asia/Dhaka date YYYY-MM-DD
   const now = new Date();
@@ -462,6 +557,9 @@ function formatAdminPayment(p: any) {
     phone: p.phone,
     method: p.method || 'EPS',
     trx: p.trx || '',
+    sender: p.sender || '',
+    user_trx: p.user_trx || '',
+    manual: isManualPaymentRow(p),
     amount: p.amount,
     status: statusMap[p.status] || p.status || 'অপেক্ষায়',
     done_at: p.done_at,
@@ -624,7 +722,8 @@ Deno.serve(async (req: Request) => {
           site_logo: String(settingsMap.site_logo || '').trim(),
           eps_checkout_banner: String(settingsMap.eps_checkout_banner || '').trim(),
           eps_footer_desktop: String(settingsMap.eps_footer_desktop || '').trim(),
-          eps_footer_mobile: String(settingsMap.eps_footer_mobile || '').trim()
+          eps_footer_mobile: String(settingsMap.eps_footer_mobile || '').trim(),
+          pay_flow: parsePayFlow(settingsMap.pay_flow)
         },
         texts: textsMap,
         cats: (catsList || []).map((c: any) => ({ id: c.id, name: c.name })),
@@ -670,7 +769,8 @@ Deno.serve(async (req: Request) => {
           eps_checkout_banner: String(pMap.eps_checkout_banner || '').trim(),
           eps_footer_desktop: String(pMap.eps_footer_desktop || '').trim(),
           eps_footer_mobile: String(pMap.eps_footer_mobile || '').trim(),
-          home_route_mode: String(pMap.home_route_mode || 'landing').trim()
+          home_route_mode: String(pMap.home_route_mode || 'landing').trim(),
+          pay_flow: parsePayFlow(pMap.pay_flow)
         }
       }, 200, {
         'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
@@ -831,22 +931,44 @@ Deno.serve(async (req: Request) => {
       const pass = String(q.password || '').trim();
       if (!pass || pass.length < 6) return json({ ok: false, err: 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন' });
       const setupTok = String(q.setup_token || '').trim();
+      const sessTokIn = String(q.tok || '').trim();
 
-      if (!setupTok) {
+      if (setupTok) {
+        // ওটিপি যাচাইয়ের পর পাসওয়ার্ড সেট/রিসেট (পাসওয়ার্ড ভুলে গেছেন?)
+        const { data: tRow } = await supabase
+          .from('otp_verified_tokens')
+          .select('token, expires_at')
+          .eq('token', setupTok)
+          .eq('phone', phone)
+          .single();
+        if (!tRow || new Date(tRow.expires_at).getTime() <= Date.now()) {
+          return json({ ok: false, err: 'ওটিপি সেশনের মেয়াদ শেষ বা অবৈধ! আবার ওটিপি যাচাই করুন।' }, 401);
+        }
+        await supabase.from('otp_verified_tokens').delete().eq('token', setupTok);
+      } else if (sessTokIn) {
+        // পেমেন্টের পর অটো-লগইন হওয়া ইউজার প্রথমবার পাসওয়ার্ড সেট করছেন (শুধু যদি আগে পাসওয়ার্ড না থাকে)
+        const { data: sRow } = await supabase
+          .from('member_sessions')
+          .select('token, expires_at, phone')
+          .eq('token', sessTokIn)
+          .maybeSingle();
+        if (!sRow || new Date(sRow.expires_at).getTime() <= Date.now()) {
+          return json({ ok: false, auth: false, err: 'সেশনের মেয়াদ শেষ, আবার লগইন করুন' }, 401);
+        }
+        const { data: sMem } = await supabase
+          .from('members')
+          .select('phone, email, password_hash')
+          .eq('phone', sRow.phone)
+          .maybeSingle();
+        if (!sMem || (sMem.phone !== phone && sMem.email !== phone)) {
+          return json({ ok: false, err: 'অননুমোদিত সেশন টোকেন' }, 401);
+        }
+        if (sMem.password_hash) {
+          return json({ ok: false, err: 'পাসওয়ার্ড আগেই সেট করা আছে। বদলাতে চাইলে লগইন পেজে "পাসওয়ার্ড ভুলে গেছেন?" ব্যবহার করুন।' }, 401);
+        }
+      } else {
         return json({ ok: false, err: 'অনুমোদিত নয়! পাসওয়ার্ড সেট বা রিসেট করতে ওটিপি যাচাই প্রয়োজন।' }, 401);
       }
-
-      // সর্বদা বৈধ OTP setup_token বাধ্যতামূলক (কোনো বাইপাস অনুমোদিত নয়)
-      const { data: tRow } = await supabase
-        .from('otp_verified_tokens')
-        .select('token, expires_at')
-        .eq('token', setupTok)
-        .eq('phone', phone)
-        .single();
-      if (!tRow || new Date(tRow.expires_at).getTime() <= Date.now()) {
-        return json({ ok: false, err: 'ওটিপি সেশনের মেয়াদ শেষ বা অবৈধ! আবার ওটিপি যাচাই করুন।' }, 401);
-      }
-      await supabase.from('otp_verified_tokens').delete().eq('token', setupTok);
 
       const pHash = await hashPasswordPbkdf2(pass);
       const { data: existingMem } = await supabase
@@ -950,6 +1072,155 @@ Deno.serve(async (req: Request) => {
         expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString()
       });
       return json({ ok: true, member: formatPubMember(member), session_token: sessTok });
+    }
+
+    // -----------------------------------------------------------------
+    // ২.ক সহজ পেমেন্ট ফ্লো: লগইন ছাড়াই পেমেন্ট (আগে পেমেন্ট, পরে লগইন)
+    // -----------------------------------------------------------------
+
+    // অটোমেটিক পেমেন্ট: নম্বর/Gmail দিয়ে সরাসরি EPS গেটওয়ে
+    if (action === 'pay_init') {
+      if (!checkRateLimit(`payinit_ip:${clientIp}`, 15, 10 * 60 * 1000)) {
+        return json({ ok: false, err: 'অনেকবার চেষ্টা করা হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন।' }, 429);
+      }
+      const pid = normPayIdentifier(q.phone || q.identifier);
+      if (!pid.type) return json({ ok: false, err: pid.err });
+
+      const { member, err: memErr } = await ensureMember(supabase, pid.val, pid.type);
+      if (!member) return json({ ok: false, err: memErr });
+      if (formatPubMember(member).blocked) return json({ ok: false, err: 'অ্যাকাউন্টটা বন্ধ আছে, WhatsApp-এ যোগাযোগ করুন' });
+
+      // এই ব্রাউজারের জন্য গোপন claim টোকেন: পেমেন্ট সফল হলে শুধু এটা দিয়েই অটো-লগইন হবে
+      const claim = `pc_${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+      const claimHash = await sha256Hex(claim);
+
+      const res = await createEpsPayment(supabase, member, q, req, clientIp, claimHash);
+      if (!res.ok) return json(res);
+      const claimStored = Boolean(res.claimStored);
+      delete res.claimStored;
+      return json({ ...res, claim: claimStored ? claim : '', phone: member.phone });
+    }
+
+    // EPS থেকে ফেরার পর: পেমেন্ট সফল হলে (আর পাসওয়ার্ড না থাকলে) অটো-লগইন সেশন
+    if (action === 'pay_claim') {
+      if (!checkRateLimit(`payclaim_ip:${clientIp}`, 60, 10 * 60 * 1000)) {
+        return json({ ok: false, err: 'অনেকবার চেষ্টা করা হয়েছে। একটু পরে আবার দেখুন।' }, 429);
+      }
+      const tx = String(q.tx || '').trim();
+      const claim = String(q.claim || '').trim();
+      if (!/^\d{10,}$/.test(tx) || !claim) return json({ ok: false, err: 'অবৈধ অনুরোধ' });
+
+      const { data: pRow } = await supabase.from('payments').select('*').eq('id', tx).maybeSingle();
+      if (!pRow || !pRow.claim_hash) return json({ ok: false, err: 'পেমেন্ট রেকর্ড পাওয়া যায়নি' });
+      const claimHash = await sha256Hex(claim);
+      if (!timingSafeEqual(claimHash, String(pRow.claim_hash))) return json({ ok: false, err: 'অননুমোদিত অনুরোধ' });
+      if (Date.now() - new Date(pRow.created_at).getTime() > 3 * 24 * 3600 * 1000) {
+        return json({ ok: false, expired: true, err: 'অটো-লগইনের মেয়াদ শেষ। নম্বর/Gmail দিয়ে লগইন করুন।' });
+      }
+
+      let st = String(pRow.status || '');
+      if (st === 'pending' || st === 'অপেক্ষায়') {
+        try {
+          const v = await verifyPayment(supabase, tx);
+          st = String(v.status || st);
+        } catch {}
+      }
+      const isOk = st === 'success' || st === 'সফল';
+      const isFail = st === 'cancelled' || st === 'বাতিল';
+      if (!isOk) return json({ ok: true, status: isFail ? 'fail' : 'pending', phone: pRow.phone });
+
+      const { data: cMem } = await supabase.from('members').select('*').eq('phone', pRow.phone).maybeSingle();
+      if (!cMem) return json({ ok: false, err: 'মেম্বার পাওয়া যায়নি' });
+
+      // আগে থেকে পাসওয়ার্ড থাকা অ্যাকাউন্টে পাসওয়ার্ড ছাড়া ঢোকা যাবে না
+      if (cMem.password_hash) {
+        return json({ ok: true, status: 'success', has_password: true, phone: cMem.phone });
+      }
+
+      const sessTok = await createMemberSession(supabase, cMem.phone);
+      await supabase.from('payments').update({ claimed_at: new Date().toISOString() }).eq('id', tx);
+      await supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('phone', cMem.phone);
+      return json({ ok: true, status: 'success', session_token: sessTok, phone: cMem.phone, member: formatPubMember(cMem) });
+    }
+
+    // সেন্ড মানি / ম্যানুয়াল পেমেন্ট সাবমিট (প্রেরকের নম্বর বা TrxID)
+    if (action === 'manual_pay') {
+      if (!checkRateLimit(`manual_ip:${clientIp}`, 6, 10 * 60 * 1000)) {
+        return json({ ok: false, err: 'অনেকবার সাবমিট করা হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন বা WhatsApp-এ যোগাযোগ করুন।' }, 429);
+      }
+      const pid = normPayIdentifier(q.phone || q.identifier);
+      if (!pid.type) return json({ ok: false, err: pid.err });
+
+      const senderRaw = String(q.sender || '').trim();
+      const trxRaw = String(q.trx || '').trim();
+      let senderNorm = '';
+      if (senderRaw) {
+        let d = senderRaw.replace(/\D/g, '');
+        if (d.startsWith('880')) d = d.slice(2);
+        if (!/^01[3-9]\d{8}$/.test(d)) return json({ ok: false, err: 'প্রেরকের নম্বর সঠিক নয় (১১ ডিজিট, 013–019)' });
+        senderNorm = d;
+      }
+      let trxNorm = '';
+      if (trxRaw) {
+        trxNorm = trxRaw.replace(/\s+/g, '').toUpperCase();
+        if (!/^[A-Z0-9]{6,20}$/.test(trxNorm)) return json({ ok: false, err: 'TrxID সঠিক নয় (৬–২০ অক্ষরের ইংরেজি অক্ষর/সংখ্যা)' });
+      }
+      if (!senderNorm && !trxNorm) return json({ ok: false, err: 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID দিন' });
+
+      const methodMap: Record<string, string> = { bkash: 'বিকাশ (সেন্ড মানি)', nagad: 'নগদ (সেন্ড মানি)', rocket: 'রকেট (সেন্ড মানি)' };
+      const methodLabel = methodMap[String(q.method || '').toLowerCase()] || 'সেন্ড মানি (ম্যানুয়াল)';
+
+      const { member, err: memErr } = await ensureMember(supabase, pid.val, pid.type);
+      if (!member) return json({ ok: false, err: memErr });
+      if (formatPubMember(member).blocked) return json({ ok: false, err: 'অ্যাকাউন্টটা বন্ধ আছে, WhatsApp-এ যোগাযোগ করুন' });
+
+      // একই TrxID দুবার জমা পড়া আটকানো
+      if (trxNorm) {
+        const { data: dup } = await supabase
+          .from('payments')
+          .select('id, phone, amount, method, sender, user_trx, created_at')
+          .ilike('user_trx', trxNorm)
+          .limit(1);
+        if (dup && dup.length) {
+          if (dup[0].phone === member.phone) {
+            return json({ ok: true, dup: true, id: dup[0].id, amount: dup[0].amount, method: dup[0].method, phone: member.phone, sender: dup[0].sender || '', trx: dup[0].user_trx || '' });
+          }
+          return json({ ok: false, err: 'এই TrxID দিয়ে আগেই একটি পেমেন্ট জমা পড়েছে। ভুল হলে WhatsApp-এ যোগাযোগ করুন।' });
+        }
+      }
+
+      const { data: prRow } = await supabase.from('settings').select('value').eq('key', 'price').maybeSingle();
+      const amount = Number(prRow?.value) || 399;
+      const mpId = 'mp' + Date.now() + Math.floor(100 + Math.random() * 900);
+      const infoNote = ['ম্যানুয়াল সেন্ড মানি — যাচাই বাকি', senderNorm ? `প্রেরক: ${senderNorm}` : '', trxNorm ? `TrxID: ${trxNorm}` : ''].filter(Boolean).join(' · ');
+      const baseRow = {
+        id: mpId,
+        phone: member.phone,
+        method: methodLabel,
+        amount,
+        status: 'pending',
+        note: infoNote
+      };
+      const extRow = {
+        ...baseRow,
+        sender: senderNorm || null,
+        user_trx: trxNorm || null,
+        utm_source: String(q.utm_source || '').slice(0, 120) || null,
+        utm_campaign: String(q.utm_campaign || '').slice(0, 160) || null,
+        utm_content: String(q.utm_content || '').slice(0, 160) || null,
+        fbclid: String(q.fbclid || '').slice(0, 250) || null,
+        client_ip: clientIp && clientIp !== 'unknown' ? clientIp : null,
+        client_ua: String(req.headers.get('user-agent') || '').slice(0, 400) || null,
+        source_url: String(q.source_url || '').slice(0, 500) || null
+      };
+      let { error: mpErr } = await supabase.from('payments').insert(extRow);
+      if (mpErr && /column|schema cache/i.test(mpErr.message || '')) {
+        ({ error: mpErr } = await supabase.from('payments').insert(baseRow));
+      }
+      if (mpErr) return json({ ok: false, err: 'পেমেন্ট জমা দেওয়া যায়নি: ' + mpErr.message });
+
+      await logActivity(supabase, 'ম্যানুয়াল পেমেন্ট সাবমিট', `আইডি: ${mpId}, ${member.phone}, ৳${amount}, ${methodLabel}${senderNorm ? ', প্রেরক: ' + senderNorm : ''}${trxNorm ? ', TrxID: ' + trxNorm : ''}`, 'customer');
+      return json({ ok: true, id: mpId, amount, method: methodLabel, phone: member.phone, sender: senderNorm, trx: trxNorm });
     }
 
     if (!phone && !action.startsWith('a_')) {
@@ -1264,77 +1535,9 @@ Deno.serve(async (req: Request) => {
       const pub = formatPubMember(member);
       if (pub.blocked) return json({ ok: false, err: 'অ্যাকাউন্টটা বন্ধ আছে' });
 
-      const { data: stList } = await supabase.from('settings').select('*');
-      const stMap: Record<string, string> = {};
-      (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
-
-      const epsCfg = getEpsConfig(stMap);
-      if (!epsCfg.ready) return json({ ok: false, err: 'পেমেন্ট গেটওয়ে কনফিগারেশন এখনো সম্পন্ন হয়নি' });
-
-      const basePrice = Number(stMap.price) || 399;
-      const rawFee = stMap.gateway_fee;
-      const feePct = (rawFee !== undefined && rawFee !== null && String(rawFee).trim() !== '')
-        ? Math.max(0, Number(rawFee) || 0)
-        : 0;
-      const feeAmt = (basePrice > 0 && feePct > 0)
-        ? Math.ceil(Number(((basePrice * feePct) / 100).toFixed(4)))
-        : 0;
-      const totalPayable = basePrice + feeAmt;
-
-      const tx = String(Date.now()) + String(Math.floor(100 + Math.random() * 900));
-      
-      // EPS requires returnUrl domain to match the registered merchant BaseUrl (e.g. ecomdesignsolution.com)
-      let returnBase = '';
-      const appUrlSetting = stMap.app_url || Deno.env.get('APP_URL') || '';
-      if (appUrlSetting) {
-        try {
-          const u = new URL(appUrlSetting);
-          const host = u.host.replace(/^www\./i, '');
-          returnBase = `${u.protocol}//${host}/api`;
-        } catch {}
-      }
-      if (!returnBase) {
-        returnBase = 'https://ecomdesignsolution.com/api';
-      }
-      const returnUrl = `${returnBase}?eps=back&tx=${tx}`;
-
-      try {
-        const initRes = await initializePayment(epsCfg, tx, totalPayable, member, returnUrl, clientIp);
-
-        const feeNote = feeAmt > 0 ? `প্যাকেজ ৳${basePrice} + গেটওয়ে চার্জ (${feePct}%) ৳${feeAmt}` : '';
-        const modeNote = epsCfg.mode === 'sandbox' ? 'টেস্ট (sandbox)' : '';
-        const payNote = [feeNote, modeNote].filter(Boolean).join(' · ');
-
-        const basePayRow = {
-          id: tx,
-          phone: member.phone,
-          method: 'EPS',
-          amount: totalPayable,
-          status: 'pending',
-          note: payNote
-        };
-        const extPayRow = {
-          ...basePayRow,
-          utm_source: String(q.utm_source || '').slice(0, 120) || null,
-          utm_campaign: String(q.utm_campaign || '').slice(0, 160) || null,
-          utm_content: String(q.utm_content || '').slice(0, 160) || null,
-          fbclid: String(q.fbclid || '').slice(0, 250) || null,
-          fbp: String(q.fbp || '').slice(0, 200) || null,
-          fbc: String(q.fbc || '').slice(0, 250) || null,
-          client_ip: clientIp && clientIp !== 'unknown' ? clientIp : null,
-          client_ua: String(req.headers.get('user-agent') || '').slice(0, 400) || null,
-          source_url: String(q.source_url || '').slice(0, 500) || null
-        };
-        let { error: payInsErr } = await supabase.from('payments').insert(extPayRow);
-        if (payInsErr && /column|schema cache/i.test(payInsErr.message || '')) {
-          ({ error: payInsErr } = await supabase.from('payments').insert(basePayRow));
-        }
-        if (payInsErr) return json({ ok: false, err: 'পেমেন্ট রেকর্ড তৈরি ব্যর্থ: ' + payInsErr.message });
-
-        return json({ ok: true, tx, url: initRes.redirectUrl, basePrice, feePct, feeAmt, totalPayable });
-      } catch (err: any) {
-        return json({ ok: false, err: err.message || 'পেমেন্ট শুরু করা যায়নি' });
-      }
+      const res = await createEpsPayment(supabase, member, q, req, clientIp);
+      if (res.ok) delete res.claimStored;
+      return json(res);
     }
 
     // -----------------------------------------------------------------
@@ -1893,6 +2096,10 @@ Deno.serve(async (req: Request) => {
         const { data: payRow } = await supabase.from('payments').select('*').eq('id', payId).single();
         if (!payRow) return json({ ok: false, err: 'পেমেন্ট রেকর্ড পাওয়া যায়নি' });
 
+        if (payRow.status === 'success' || payRow.status === 'সফল') {
+          return json({ ok: false, err: 'এই পেমেন্ট আগেই অনুমোদন করা হয়েছে। লগইন মেসেজ লাগলে মেম্বার পেজ থেকে "নতুন পাসওয়ার্ড" তৈরি করুন।' });
+        }
+
         const { data: stList } = await supabase.from('settings').select('*');
         const stMap: Record<string, string> = {};
         (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
@@ -1911,7 +2118,7 @@ Deno.serve(async (req: Request) => {
           if (memUpErr) return json({ ok: false, err: 'মেম্বারশিপ সক্রিয় ব্যর্থ: ' + memUpErr.message });
         }
 
-        const manualTrx = payRow.trx || ('MANUAL-' + Date.now().toString().slice(-6));
+        const manualTrx = payRow.trx || payRow.user_trx || ('MANUAL-' + Date.now().toString().slice(-6));
         const manualMethod = (payRow.method && payRow.method !== 'EPS') ? payRow.method : 'ম্যানুয়াল (বিকাশ/নগদ)';
         const noteAdd = payRow.note ? (payRow.note + ' (অ্যাডমিন দ্বারা ম্যানুয়াল অনুমোদন)') : 'ম্যানুয়াল অনুমোদন (অ্যাডমিন)';
 
@@ -1926,8 +2133,61 @@ Deno.serve(async (req: Request) => {
 
         if (payErr) return json({ ok: false, err: payErr.message });
 
-        await logActivity(supabase, 'পেমেন্ট ম্যানুয়াল অনুমোদন', `আইডি: ${payId}, ফোন: ${payRow.phone}, টাকা: ৳${payRow.amount}`);
-        return json({ ok: true, status: 'success' });
+        // লগইন তৈরি: পাসওয়ার্ড না থাকলে (অথবা অ্যাডমিন নতুন চাইলে) ৬ ডিজিটের সহজ পাসওয়ার্ড
+        let newPass = '';
+        let hasPass = Boolean(mem && mem.password_hash);
+        if (mem && (!mem.password_hash || q.regen)) {
+          newPass = randomDigits(6);
+          const { error: pwErr } = await supabase
+            .from('members')
+            .update({ password_hash: await hashPasswordPbkdf2(newPass), verified: true })
+            .eq('phone', payRow.phone);
+          if (pwErr) newPass = '';
+          else hasPass = true;
+        }
+
+        await logActivity(supabase, 'পেমেন্ট ম্যানুয়াল অনুমোদন', `আইডি: ${payId}, ফোন: ${payRow.phone}, টাকা: ৳${payRow.amount}${newPass ? ' · লগইন পাসওয়ার্ড তৈরি' : ''}`);
+        const flowCfg = parsePayFlow(stMap.pay_flow);
+        return json({
+          ok: true,
+          status: 'success',
+          phone: payRow.phone,
+          email: (mem && mem.email) || '',
+          expiry: mem ? newExpiry : '',
+          password: newPass,
+          has_password: hasPass,
+          app_link: flowCfg.app_link || stMap.app_url || 'https://www.ecomdesignsolution.com/app',
+          cred_video: flowCfg.cred_video || ''
+        });
+      }
+
+      // মেম্বারের জন্য নতুন ৬ ডিজিটের পাসওয়ার্ড তৈরি (লগইন মেসেজ পাঠানোর জন্য)
+      if (action === 'a_member_gen_pass') {
+        const mId = normPhone(q.phone);
+        if (!mId) return json({ ok: false, err: 'সঠিক মোবাইল নম্বর বা ইমেইল দিন' });
+        const gMem = await findMemberById(supabase, mId);
+        if (!gMem) return json({ ok: false, err: 'মেম্বার পাওয়া যায়নি' });
+        const gPass = randomDigits(6);
+        const { error: gErr } = await supabase
+          .from('members')
+          .update({ password_hash: await hashPasswordPbkdf2(gPass), verified: true })
+          .eq('phone', gMem.phone);
+        if (gErr) return json({ ok: false, err: 'পাসওয়ার্ড সেট করা যায়নি: ' + gErr.message });
+        const { data: gSt } = await supabase.from('settings').select('key,value').in('key', ['pay_flow', 'app_url']);
+        const gMap: Record<string, string> = {};
+        (gSt || []).forEach((r: any) => (gMap[r.key] = r.value));
+        const gFlow = parsePayFlow(gMap.pay_flow);
+        await logActivity(supabase, 'মেম্বারের নতুন পাসওয়ার্ড তৈরি', `ফোন/ইমেইল: ${gMem.phone}`);
+        return json({
+          ok: true,
+          phone: gMem.phone,
+          email: gMem.email || '',
+          expiry: gMem.expiry || '',
+          password: gPass,
+          has_password: true,
+          app_link: gFlow.app_link || gMap.app_url || 'https://www.ecomdesignsolution.com/app',
+          cred_video: gFlow.cred_video || ''
+        });
       }
 
       // মেম্বারের জন্য সরাসরি ম্যানুয়াল পেমেন্ট/অর্ডার এন্ট্রি
@@ -2871,6 +3131,102 @@ Deno.serve(async (req: Request) => {
 /**
  * EPS লেনদেন স্ট্যাটাস ভেরিফাই ও মেম্বারশিপ অ্যাক্টিভেশন
  */
+// EPS পেমেন্ট শুরু করা (pay_start ও pay_init দুটোই এটা ব্যবহার করে)
+async function createEpsPayment(
+  supabase: any,
+  member: any,
+  q: any,
+  req: Request,
+  clientIp: string,
+  claimHash = ''
+): Promise<Record<string, any>> {
+  const { data: stList } = await supabase.from('settings').select('*');
+  const stMap: Record<string, string> = {};
+  (stList || []).forEach((r: any) => (stMap[r.key] = r.value));
+
+  const epsCfg = getEpsConfig(stMap);
+  if (!epsCfg.ready) return { ok: false, err: 'পেমেন্ট গেটওয়ে কনফিগারেশন এখনো সম্পন্ন হয়নি' };
+
+  const basePrice = Number(stMap.price) || 399;
+  const rawFee = stMap.gateway_fee;
+  const feePct = (rawFee !== undefined && rawFee !== null && String(rawFee).trim() !== '')
+    ? Math.max(0, Number(rawFee) || 0)
+    : 0;
+  const feeAmt = (basePrice > 0 && feePct > 0)
+    ? Math.ceil(Number(((basePrice * feePct) / 100).toFixed(4)))
+    : 0;
+  const totalPayable = basePrice + feeAmt;
+
+  const tx = String(Date.now()) + String(Math.floor(100 + Math.random() * 900));
+
+  // EPS requires returnUrl domain to match the registered merchant BaseUrl (e.g. ecomdesignsolution.com)
+  let returnBase = '';
+  const appUrlSetting = stMap.app_url || Deno.env.get('APP_URL') || '';
+  if (appUrlSetting) {
+    try {
+      const u = new URL(appUrlSetting);
+      const host = u.host.replace(/^www\./i, '');
+      returnBase = `${u.protocol}//${host}/api`;
+    } catch {}
+  }
+  if (!returnBase) {
+    returnBase = 'https://ecomdesignsolution.com/api';
+  }
+  const returnUrl = `${returnBase}?eps=back&tx=${tx}`;
+
+  try {
+    const memPhone = String(member.phone || '');
+    const initRes = await initializePayment(epsCfg, tx, totalPayable, {
+      phone: memPhone,
+      brand: member.brand || '',
+      email: member.email || (memPhone.includes('@') ? memPhone : '')
+    }, returnUrl, clientIp);
+
+    const feeNote = feeAmt > 0 ? `প্যাকেজ ৳${basePrice} + গেটওয়ে চার্জ (${feePct}%) ৳${feeAmt}` : '';
+    const modeNote = epsCfg.mode === 'sandbox' ? 'টেস্ট (sandbox)' : '';
+    const payNote = [feeNote, modeNote].filter(Boolean).join(' · ');
+
+    const basePayRow = {
+      id: tx,
+      phone: memPhone,
+      method: 'EPS',
+      amount: totalPayable,
+      status: 'pending',
+      note: payNote
+    };
+    const extPayRow = {
+      ...basePayRow,
+      utm_source: String(q.utm_source || '').slice(0, 120) || null,
+      utm_campaign: String(q.utm_campaign || '').slice(0, 160) || null,
+      utm_content: String(q.utm_content || '').slice(0, 160) || null,
+      fbclid: String(q.fbclid || '').slice(0, 250) || null,
+      fbp: String(q.fbp || '').slice(0, 200) || null,
+      fbc: String(q.fbc || '').slice(0, 250) || null,
+      client_ip: clientIp && clientIp !== 'unknown' ? clientIp : null,
+      client_ua: String(req.headers.get('user-agent') || '').slice(0, 400) || null,
+      source_url: String(q.source_url || '').slice(0, 500) || null
+    };
+
+    // claim_hash কলাম না থাকলে (মাইগ্রেশন রান না হলে) অটো-লগইন ছাড়াই পেমেন্ট চলবে
+    let claimStored = Boolean(claimHash);
+    let { error: payInsErr } = await supabase
+      .from('payments')
+      .insert(claimHash ? { ...extPayRow, claim_hash: claimHash } : extPayRow);
+    if (payInsErr && claimHash && /column|schema cache/i.test(payInsErr.message || '')) {
+      claimStored = false;
+      ({ error: payInsErr } = await supabase.from('payments').insert(extPayRow));
+    }
+    if (payInsErr && /column|schema cache/i.test(payInsErr.message || '')) {
+      ({ error: payInsErr } = await supabase.from('payments').insert(basePayRow));
+    }
+    if (payInsErr) return { ok: false, err: 'পেমেন্ট রেকর্ড তৈরি ব্যর্থ: ' + payInsErr.message };
+
+    return { ok: true, tx, url: initRes.redirectUrl, basePrice, feePct, feeAmt, totalPayable, claimStored };
+  } catch (err: any) {
+    return { ok: false, err: err.message || 'পেমেন্ট শুরু করা যায়নি' };
+  }
+}
+
 async function verifyPayment(supabase: any, tx: string) {
   const { data: stList } = await supabase.from('settings').select('*');
   const stMap: Record<string, string> = {};
@@ -2884,6 +3240,11 @@ async function verifyPayment(supabase: any, tx: string) {
 
   if (p.status !== 'pending' && p.status !== 'অপেক্ষায়') {
     return { ok: true, status: p.status };
+  }
+
+  // ম্যানুয়াল সেন্ড মানি EPS-এ যাচাই হয় না — অ্যাডমিন অনুমোদন করবেন
+  if (isManualPaymentRow(p)) {
+    return { ok: true, status: p.status, manual: true };
   }
 
   const res = await checkTransactionStatus(epsCfg, tx);
