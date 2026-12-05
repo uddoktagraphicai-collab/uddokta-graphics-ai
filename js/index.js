@@ -131,12 +131,20 @@
     }
   }
 
+  var DEFAULT_OVERVIEW_SHOTS = [
+    { img: 'images/app-overview-1.jpg', alt: 'অ্যাপের হোম স্ক্রিন ও ক্যাটাগরি' },
+    { img: 'images/app-overview-2.jpg', alt: 'স্টাইল বাছাইয়ের স্ক্রিন' },
+    { img: 'images/app-overview-3.jpg', alt: '২-লাইনের সহজ ফর্ম' },
+    { img: 'images/app-overview-4.jpg', alt: 'রেডি কমান্ড ও ChatGPT কপি স্ক্রিন' }
+  ];
+
   function renderOverview(o, visible) {
     var sec = document.getElementById('overview');
     if (!sec) return;
-    if (!o || typeof o !== 'object') { sec.hidden = true; return; }
+    if (!visible) { sec.hidden = true; return; }
+    o = (o && typeof o === 'object') ? o : {};
     var shots = (Array.isArray(o.shots) ? o.shots : []).filter(function (it) { return it && okImg(it.img); });
-    if (!visible || !shots.length) { sec.hidden = true; return; }
+    if (!shots.length) shots = DEFAULT_OVERVIEW_SHOTS;
     var q = function (sel) { return sec.querySelector(sel); };
     if (q('.ov-tpre') && o.title_pre != null) q('.ov-tpre').textContent = o.title_pre;
     if (q('.sec-title .hl') && o.title_hl != null) q('.sec-title .hl').textContent = o.title_hl;

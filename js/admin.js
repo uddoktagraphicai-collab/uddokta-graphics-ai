@@ -3083,7 +3083,12 @@ var DEFAULT_LANDING_CONFIG = {
     "desc": "অ্যাপে ঢুকে স্টাইল বাছুন, দুই লাইন লিখুন, কমান্ড কপি করে ChatGPT-তে দিন। কেনার আগে সব স্টাইল ফ্রিতে ঘুরে দেখতে পারবেন।",
     "btn_text": "ফ্রি ঘুরে দেখুন",
     "btn_link": "/app/home",
-    "shots": []
+    "shots": [
+      { "img": "images/app-overview-1.jpg", "alt": "অ্যাপের হোম স্ক্রিন ও ক্যাটাগরি" },
+      { "img": "images/app-overview-2.jpg", "alt": "স্টাইল বাছাইয়ের স্ক্রিন" },
+      { "img": "images/app-overview-3.jpg", "alt": "২-লাইনের সহজ ফর্ম" },
+      { "img": "images/app-overview-4.jpg", "alt": "রেডি কমান্ড ও ChatGPT কপি স্ক্রিন" }
+    ]
   },
   "visibility": {
     "hero": true,
