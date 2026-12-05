@@ -387,7 +387,35 @@ function parsePayFlow(raw: string | null | undefined): Record<string, string> {
   return out;
 }
 
+function canonicalGmail(id: string): string {
+  const s = String(id || '').trim().toLowerCase();
+  const at = s.indexOf('@');
+  if (at < 1) return '';
+  const dom = s.slice(at + 1);
+  if (dom !== 'gmail.com' && dom !== 'googlemail.com') return '';
+  const local = s.slice(0, at).split('+')[0].replace(/\./g, '');
+  return local ? `${local}@gmail.com` : '';
+}
+
 async function findMemberById(supabase: any, id: string) {
+  const cg = canonicalGmail(id);
+  if (cg) {
+    const firstChar = cg[0];
+    const { data: rows } = await supabase
+      .from('members')
+      .select('*')
+      .or(`phone.ilike.${firstChar}%@gmail.com,phone.ilike.${firstChar}%@googlemail.com,email.ilike.${firstChar}%@gmail.com`);
+    const matches = (rows || []).filter((r: any) => canonicalGmail(r.phone) === cg || canonicalGmail(r.email) === cg);
+    if (matches.length) {
+      matches.sort((a: any, b: any) => {
+        const ap = (a.status === 'paid' || a.status === 'পেইড') ? 1 : 0;
+        const bp = (b.status === 'paid' || b.status === 'পেইড') ? 1 : 0;
+        if (ap !== bp) return bp - ap;
+        return String(b.last_seen || '').localeCompare(String(a.last_seen || ''));
+      });
+      return matches[0];
+    }
+  }
   const { data } = await supabase
     .from('members')
     .select('*')
