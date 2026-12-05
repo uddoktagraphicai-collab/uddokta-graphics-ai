@@ -1174,3 +1174,6 @@ html,body{overflow-x:hidden;max-width:100%}
 .btn.fb-btn svg:first-child{width:20px;height:20px}
 .fbgrp-done{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:8px;font-size:14.5px;font-weight:700;color:#15803d;cursor:pointer}
 .fbgrp-done svg{width:16px;height:16px}
+
+.pp-mfs-img{display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e4e4e7;border-radius:8px;padding:3px 8px;height:36px}
+.pp-mfs-img img{height:28px;width:auto;object-fit:contain;display:block}
