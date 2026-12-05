@@ -948,16 +948,22 @@ footer a{transition:color .15s}
 /* --- পাবলিক পেজ ইমেজ ও ডায়নামিক সেকশন শিমার স্কেলিটন --- */
 @keyframes lpSkShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .fan img,.cmp2-back img,.cmp2-front img,.pol img,.ov-shot img,.howto-play img,.rv-play img,.pay-banner img{
-  background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);
+  background:linear-gradient(90deg,#e2e8f0 20%,#f8fafc 50%,#e2e8f0 80%);
   background-size:200% 100%;
-  animation:lpSkShimmer 1.45s ease-in-out infinite;
+  animation:lpSkShimmer 1.35s ease-in-out infinite;
   color:transparent;
 }
 .pol img,.cmp2-back img,.cmp2-front img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
 .ov-shot img,.rv-play img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
 .howto-play img{display:block;width:100%;height:100%;object-fit:cover}
-img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:lpSkShimmer 1.45s ease-in-out infinite;color:transparent}
-img.sk-img-ready{animation:none !important;background:transparent !important;color:inherit}
+.sk-img-host{position:relative;overflow:hidden}
+.sk-img-host::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,#e2e8f0 20%,#f8fafc 50%,#e2e8f0 80%);
+  background-size:200% 100%;animation:lpSkShimmer 1.35s ease-in-out infinite;
+}
+.sk-img-host > img.sk-img-wait{opacity:0;transition:opacity .25s ease}
+img.sk-img-ready{animation:none !important;background:transparent !important;opacity:1 !important;color:inherit}
 body.lp-loading .gallery .pol,
 body.lp-loading #ovShots .ov-shot,
 body.lp-loading #cmpList .cmp2-back,
@@ -966,8 +972,8 @@ body.lp-loading .gallery .pol::after,
 body.lp-loading #ovShots .ov-shot::after,
 body.lp-loading #cmpList .cmp2-back::after,
 body.lp-loading #cmpList .cmp2-front::after{
-  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);
-  background-size:200% 100%;animation:lpSkShimmer 1.45s ease-in-out infinite;
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,#e2e8f0 20%,#f8fafc 50%,#e2e8f0 80%);
+  background-size:200% 100%;animation:lpSkShimmer 1.35s ease-in-out infinite;
 }
-.rv-sk-box{width:100%;aspect-ratio:9/16;border-radius:14px;background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:lpSkShimmer 1.45s ease-in-out infinite;border:1px solid rgba(0,0,0,.06)}
+.rv-sk-box{width:100%;aspect-ratio:9/16;border-radius:14px;background:linear-gradient(90deg,#e2e8f0 20%,#f8fafc 50%,#e2e8f0 80%);background-size:200% 100%;animation:lpSkShimmer 1.35s ease-in-out infinite;border:1px solid rgba(0,0,0,.06)}

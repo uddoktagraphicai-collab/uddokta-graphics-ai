@@ -817,16 +817,27 @@
     var imgs = scope.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       (function (im) {
+        var host = im.closest ? im.closest('.pol, .cmp2-back, .cmp2-front, .ov-shot, .howto-play, .rv-play, .pay-banner') : null;
         if (im.complete && im.naturalWidth > 0) {
           im.classList.remove('sk-img-wait');
           im.classList.add('sk-img-ready');
+          if (host) host.classList.remove('sk-img-host');
           return;
         }
         im.classList.remove('sk-img-ready');
         im.classList.add('sk-img-wait');
-        function done() { im.classList.remove('sk-img-wait'); im.classList.add('sk-img-ready'); }
+        if (host) host.classList.add('sk-img-host');
+        var finished = false;
+        function done() {
+          if (finished) return;
+          finished = true;
+          im.classList.remove('sk-img-wait');
+          im.classList.add('sk-img-ready');
+          if (host) host.classList.remove('sk-img-host');
+        }
         im.addEventListener('load', done, { once: true });
         im.addEventListener('error', done, { once: true });
+        setTimeout(done, 4500);
       })(imgs[i]);
     }
   }
