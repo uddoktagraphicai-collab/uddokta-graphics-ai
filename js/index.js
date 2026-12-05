@@ -130,6 +130,32 @@
     var dotsBox = document.getElementById('rvDots');
     var cards = strip.querySelectorAll('.rv:not(.rv-sk)');
 
+    var rvGlideId = 0;
+    function smoothSlideTo(targetLeft) {
+      if (rvGlideId) cancelAnimationFrame(rvGlideId);
+      var maxLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      var dest = Math.max(0, Math.min(maxLeft, targetLeft));
+      var start = strip.scrollLeft;
+      var diff = dest - start;
+      if (Math.abs(diff) < 2) return;
+      strip.classList.add('is-gliding');
+      var t0 = performance.now();
+      var dur = 420;
+      function step(now) {
+        var p = Math.min(1, (now - t0) / dur);
+        var ease = 1 - Math.pow(1 - p, 3);
+        strip.scrollLeft = start + diff * ease;
+        if (p < 1) {
+          rvGlideId = requestAnimationFrame(step);
+        } else {
+          strip.classList.remove('is-gliding');
+          rvGlideId = 0;
+          sync();
+        }
+      }
+      rvGlideId = requestAnimationFrame(step);
+    }
+
     if (dotsBox) {
       dotsBox.innerHTML = '';
       if (cards.length > 1) {
@@ -141,7 +167,7 @@
             b.setAttribute('aria-label', 'রিভিউ ' + (idx + 1));
             b.addEventListener('click', function () {
               var c = cards[idx];
-              if (c) strip.scrollTo({ left: c.offsetLeft - Math.max(0, (strip.clientWidth - c.offsetWidth) / 2), behavior: 'smooth' });
+              if (c) smoothSlideTo(c.offsetLeft - Math.max(0, (strip.clientWidth - c.offsetWidth) / 2));
             });
             dotsBox.appendChild(b);
           })(i);
@@ -152,6 +178,7 @@
     var sync = function () {
       var canScroll = strip.scrollWidth > strip.clientWidth + 6;
       strip.classList.toggle('is-centered', !canScroll);
+      strip.classList.toggle('has-slider', canScroll);
       if (prev) {
         prev.hidden = !canScroll;
         prev.disabled = strip.scrollLeft <= 6;
@@ -160,19 +187,21 @@
         next.hidden = !canScroll;
         next.disabled = (strip.scrollLeft + strip.clientWidth) >= (strip.scrollWidth - 6);
       }
+      var best = 0;
+      if (cards.length) {
+        var center = strip.scrollLeft + strip.clientWidth / 2;
+        var bestDist = Infinity;
+        for (var j = 0; j < cards.length; j++) {
+          var cardCenter = cards[j].offsetLeft + cards[j].offsetWidth / 2;
+          var d = Math.abs(cardCenter - center);
+          if (d < bestDist) { bestDist = d; best = j; }
+        }
+        for (var a = 0; a < cards.length; a++) cards[a].classList.toggle('is-active', !canScroll || a === best);
+      }
       if (dotsBox) {
         dotsBox.style.display = canScroll ? 'flex' : 'none';
         var dots = dotsBox.querySelectorAll('.rv-dot');
-        if (dots.length && cards.length) {
-          var center = strip.scrollLeft + strip.clientWidth / 2;
-          var best = 0, bestDist = Infinity;
-          for (var j = 0; j < cards.length; j++) {
-            var cardCenter = cards[j].offsetLeft + cards[j].offsetWidth / 2;
-            var d = Math.abs(cardCenter - center);
-            if (d < bestDist) { bestDist = d; best = j; }
-          }
-          for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === best);
-        }
+        for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === best);
       }
     };
 
@@ -181,13 +210,36 @@
       strip.addEventListener('scroll', sync, { passive: true });
       window.addEventListener('resize', sync);
       if (prev) prev.addEventListener('click', function () {
-        var step = (cards[0] ? cards[0].offsetWidth + 16 : 240);
-        strip.scrollBy({ left: -step, behavior: 'smooth' });
+        var c0 = strip.querySelector('.rv:not(.rv-sk)');
+        var step = c0 ? c0.offsetWidth + 16 : 240;
+        smoothSlideTo(strip.scrollLeft - step);
       });
       if (next) next.addEventListener('click', function () {
-        var step = (cards[0] ? cards[0].offsetWidth + 16 : 240);
-        strip.scrollBy({ left: step, behavior: 'smooth' });
+        var c0 = strip.querySelector('.rv:not(.rv-sk)');
+        var step = c0 ? c0.offsetWidth + 16 : 240;
+        smoothSlideTo(strip.scrollLeft + step);
       });
+      var dragDown = false, dragMoved = false, startX = 0, startLeft = 0;
+      strip.addEventListener('mousedown', function (e) {
+        if (e.button !== 0 || !strip.classList.contains('has-slider')) return;
+        dragDown = true; dragMoved = false; startX = e.pageX; startLeft = strip.scrollLeft;
+        strip.classList.add('is-dragging');
+      });
+      window.addEventListener('mousemove', function (e) {
+        if (!dragDown) return;
+        var dx = e.pageX - startX;
+        if (Math.abs(dx) > 5) dragMoved = true;
+        if (dragMoved) strip.scrollLeft = startLeft - dx;
+      });
+      window.addEventListener('mouseup', function () {
+        if (!dragDown) return;
+        dragDown = false;
+        strip.classList.remove('is-dragging');
+        if (dragMoved) setTimeout(function () { dragMoved = false; }, 40);
+      });
+      strip.addEventListener('click', function (e) {
+        if (dragMoved) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
     }
     requestAnimationFrame(sync);
   }
