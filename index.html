@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/index.css?v=3.1">
+<link rel="stylesheet" href="css/index.css?v=3.5">
 <script>
 (function() {
   try {
@@ -56,7 +56,7 @@
       <span class="tag tall">উদ্যোক্তাদের জন্য</span>
     </div>
     <div class="hero-btns">
-      <a class="hb-main" href="#price"><span class="hb-main-txt">মেম্বারশিপ নিন</span>
+      <a class="hb-main" href="/app/checkout"><span class="hb-main-txt">মেম্বারশিপ নিন</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
       <button class="hb-play" type="button" data-video>
@@ -75,7 +75,7 @@
 <main>
   <!-- ২. দুইটা বাটন -->
   <div class="wrap narrow btns" id="heroMobBtns">
-    <a class="btn btn-main" href="#price">মেম্বারশিপ নিন</a>
+    <a class="btn btn-main" href="/app/checkout">মেম্বারশিপ নিন</a>
     <button class="btn btn-soft" type="button" data-video>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
       <span class="bm-vtxt">মেম্বারশিপ নেওয়ার ভিডিও দেখুন</span>
@@ -139,6 +139,35 @@
     </div>
   </div>
 
+  <!-- অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল) — অ্যাডমিন > ল্যান্ডিং পেজ > অ্যাপ ওভারভিউ থেকে কন্ট্রোল হয় -->
+  <section id="overview" class="ovw">
+    <div class="wrap">
+      <h2 class="sec-title ak mid"><span class="ov-tpre">অ্যাপের ভেতরে </span><span class="hl">কী আছে দেখুন</span></h2>
+      <div class="ov-card">
+        <div class="ov-app">
+          <img class="ov-icon" src="images/logo-icon.png" alt="" width="72" height="72" loading="lazy" decoding="async">
+          <div class="ov-meta">
+            <b class="ov-name">উদ্যোক্তা গ্রাফিক্স AI</b>
+            <small class="ov-dev">by eCom Design Solution</small>
+            <div class="ov-tags"><span>ফ্রি ঘুরে দেখা যায়</span><span>মোবাইল ও কম্পিউটার</span><span>পুরোটা বাংলায়</span></div>
+          </div>
+        </div>
+        <div class="ov-stage">
+          <button type="button" class="ov-nav prev" aria-label="আগের স্ক্রিনশট" hidden>‹</button>
+          <div class="ov-shots" id="ovShots">
+            <button type="button" class="ov-shot" data-zoom="images/app-overview-1.jpg" aria-label="স্ক্রিনশট ১ বড় করে দেখুন"><img loading="lazy" decoding="async" src="images/app-overview-1.jpg" alt="অ্যাপের হোম স্ক্রিন ও ক্যাটাগরি" width="360" height="720"></button>
+            <button type="button" class="ov-shot" data-zoom="images/app-overview-2.jpg" aria-label="স্ক্রিনশট ২ বড় করে দেখুন"><img loading="lazy" decoding="async" src="images/app-overview-2.jpg" alt="স্টাইল বাছাইয়ের স্ক্রিন" width="360" height="720"></button>
+            <button type="button" class="ov-shot" data-zoom="images/app-overview-3.jpg" aria-label="স্ক্রিনশট ৩ বড় করে দেখুন"><img loading="lazy" decoding="async" src="images/app-overview-3.jpg" alt="২-লাইনের সহজ ফর্ম" width="360" height="720"></button>
+            <button type="button" class="ov-shot" data-zoom="images/app-overview-4.jpg" aria-label="স্ক্রিনশট ৪ বড় করে দেখুন"><img loading="lazy" decoding="async" src="images/app-overview-4.jpg" alt="রেডি কমান্ড ও ChatGPT কপি স্ক্রিন" width="360" height="720"></button>
+          </div>
+          <button type="button" class="ov-nav next" aria-label="পরের স্ক্রিনশট" hidden>›</button>
+        </div>
+        <p class="ov-desc">অ্যাপে ঢুকে স্টাইল বাছুন, দুই লাইন লিখুন, কমান্ড কপি করে ChatGPT-তে দিন। কেনার আগে সব স্টাইল ফ্রিতে ঘুরে দেখতে পারবেন।</p>
+        <a class="btn btn-main ov-btn" href="/app/home">ফ্রি ঘুরে দেখুন</a>
+      </div>
+    </div>
+  </section>
+
   <!-- কীভাবে কাজ করে: ভিডিও -->
   <section id="howto" class="howto">
     <div class="wrap">
@@ -169,7 +198,7 @@
         <figure class="pol"><img loading="lazy" decoding="async" width="640" height="640" alt="প্রোডাক্ট এনভায়রনমেন্ট" src="images/Premium_Ghee_Splash_Product_Ad.webp"></figure>
         <figure class="pol"><img loading="lazy" decoding="async" width="720" height="720" alt="আরও অনেক স্টাইল" src="images/WhatsApp_Image_2026-10-29_at_2_40_21_PM.webp"></figure>
       </div>
-      <a class="btn btn-main center-btn" href="#price">মেম্বারশিপ নিন</a>
+      <a class="btn btn-main center-btn" href="/app/checkout">মেম্বারশিপ নিন</a>
     </div>
   </section>
 
@@ -222,7 +251,7 @@
         <details><summary>এক অ্যাকাউন্টে কয়টা ব্র্যান্ড?</summary><p>একটা অ্যাকাউন্টে একটা ব্র্যান্ড।</p></details>
         <details><summary>মোবাইলে চলবে?</summary><p>হ্যাঁ। মোবাইলের ব্রাউজারেই পুরো অ্যাপ চলে।</p></details>
       </div>
-      <a class="btn btn-main center-btn" href="#price">মেম্বারশিপ নিন</a>
+      <a class="btn btn-main center-btn" href="/app/checkout">মেম্বারশিপ নিন</a>
     </div>
   </section>
 </main>
@@ -267,6 +296,6 @@
 <!-- তুলনার ছবি বড় করে দেখা -->
 <div class="zoombox" id="zoombox" role="dialog" aria-label="ছবি বড় করে দেখা"><button type="button" aria-label="বন্ধ করুন">×</button><img alt=""></div>
 
-<script src="js/index.js?v=3.1" defer></script>
+<script src="js/index.js?v=3.2" defer></script>
 </body>
 </html>

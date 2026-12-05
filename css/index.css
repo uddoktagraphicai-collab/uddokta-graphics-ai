@@ -886,3 +886,61 @@ footer a{transition:color .15s}
 }
 .ft-info a{text-decoration:underline;text-underline-offset:2px}
 .ft-info a:hover{opacity:1}
+
+
+/* --- অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল v2) --- */
+.ovw[hidden]{display:none!important}
+.ovw{padding:20px 0 10px}
+.ov-card{max-width:960px;margin:24px auto 0;background:#fff;border:1px solid #ececec;border-radius:22px;padding:20px 18px 22px;box-shadow:0 10px 32px rgba(0,0,0,.06)}
+.ov-app{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid #f1f1f1}
+.ov-icon{width:64px;height:64px;border-radius:16px;object-fit:cover;border:1px solid #eee;box-shadow:0 4px 12px rgba(0,0,0,.08);flex:none}
+.ov-meta{min-width:0;flex:1}
+.ov-name{display:block;font-size:20px;font-weight:700;line-height:1.25;color:#111}
+.ov-dev{display:block;font-size:13.5px;color:#16a34a;font-weight:600;margin-top:2px}
+.ov-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ov-tags span{font-size:12px;font-weight:600;color:#444;border:1px solid #e6e6e6;border-radius:999px;padding:3px 10px;background:#f9f9fb}
+.ov-stage{position:relative;margin-top:18px}
+.ov-shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;margin:0 -18px;padding:4px 18px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.ov-shots::-webkit-scrollbar{display:none}
+.ov-shot{flex:0 0 60%;max-width:210px;scroll-snap-align:start;border:3px solid #18181b;padding:0;background:#18181b;cursor:zoom-in;border-radius:18px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.13);transition:transform .2s ease,box-shadow .2s ease}
+.ov-shot:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.18)}
+.ov-shot img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;display:block;background:#f3f3f3}
+.ov-nav{display:none}
+.ov-desc{font-size:15.5px;color:#4a4a4a;line-height:1.65;margin:14px auto 0;max-width:680px;text-align:center}
+.ov-btn{margin:16px auto 0;width:100%;max-width:320px;display:flex;justify-content:center}
+@media (min-width:760px){
+  .ov-card{padding:28px 30px}
+  .ov-icon{width:72px;height:72px;border-radius:18px}
+  .ov-name{font-size:22px}
+  .ov-stage{margin-top:22px}
+  .ov-shots{gap:16px;margin:0;padding:4px 0 8px}
+  .ov-shot{flex:0 0 calc((100% - 48px) / 4);max-width:none}
+  .ov-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid #e5e5e5;background:rgba(255,255,255,.96);color:#111;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+  .ov-nav[hidden]{display:none!important}
+  .ov-nav.prev{left:-16px}
+  .ov-nav.next{right:-16px}
+  .ov-nav:hover{border-color:#c52127;color:#c52127}
+  .ov-desc{margin-top:20px;font-size:16px}
+  .ov-btn{max-width:280px}
+}
+
+
+/* --- মোবাইল ভিউ: সেকশনগুলোর গ্যাপ ও ভিজ্যুয়াল কন্ট্রাস্ট --- */
+#overview{background:var(--soft)}
+@media (max-width:1023px){
+  section{padding:60px 0}
+  .btns{padding-top:28px;gap:14px}
+  #noticeWrap{padding-bottom:14px}
+  .note{margin-top:26px;background:#fff7f7;border:1px solid rgba(197,33,39,.18);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+  #compare{padding:56px 0}
+  .feats{margin-top:44px !important;margin-bottom:44px !important;gap:12px !important}
+  #overview{padding:56px 0}
+  .howto{padding:56px 0 52px}
+  #gallery{margin-top:0 !important;padding:60px 0}
+  #reviews,#price,#faq{padding:60px 0}
+}
+@media (min-width:1024px){
+  #overview{padding:76px 0}
+  .feats{margin-bottom:48px !important}
+  #gallery{margin-top:0 !important}
+}

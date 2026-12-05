@@ -488,7 +488,7 @@ function typeConfirmBox(title, text, targetPhrase, yesTxt, fn, danger) {
 
 // --- ৫. সাইডবার নেভিগেশন ও রাউটার ---
 var NAV = [
-  ['grp', 'পরিচালনা'], ['dash', 'ড্যাশবোর্ড', 'dash'], ['members', 'মেম্বার', 'users'], ['payments', 'পেমেন্ট', 'pay'], ['withdraws', 'উইথড্র ও ব্যালেন্স', 'wallet'],
+  ['grp', 'পরিচালনা'], ['dash', 'ড্যাশবোর্ড', 'dash'], ['members', 'মেম্বার', 'users'], ['payments', 'পেমেন্ট', 'pay'], ['payflow', 'পেমেন্ট ফ্লো', 'pay'], ['withdraws', 'উইথড্র ও ব্যালেন্স', 'wallet'],
   ['grp', 'স্টাইল ও কমান্ড'], ['styles', 'স্টাইল ও ঘর', 'grid'], ['base', 'বেস কমান্ড', 'cmd'], ['cats', 'ক্যাটাগরি', 'tag'], ['biz', 'ব্যবসার ধরন', 'biz'],
   ['grp', 'ওয়েবসাইট ও কন্টেন্ট'], ['landing', 'ল্যান্ডিং পেজ কন্ট্রোল', 'globe'], ['texts', 'অ্যাপের সব লেখা', 'text'], ['posts', 'আপডেট পোস্ট', 'post'], ['contact', 'গাইড ও যোগাযোগ', 'help'], ['policies', 'পলিসি', 'doc'], ['fixes', 'ঠিক করার লাইন', 'fix'],
   ['grp', 'সিস্টেম'], ['settings', 'সেটিংস', 'gear'], ['log', 'অ্যাক্টিভিটি লগ', 'hist']
@@ -500,7 +500,7 @@ function side() {
   var isSup = isSuperAdmin();
   var filteredNav = NAV.filter(function (n) {
     if (n[0] === 'grp') return true;
-    if (!isSup && (n[0] === 'payments' || n[0] === 'withdraws' || n[0] === 'settings')) return false;
+    if (!isSup && (n[0] === 'payments' || n[0] === 'payflow' || n[0] === 'withdraws' || n[0] === 'settings')) return false;
     return true;
   });
   var roleLabel = isSup ? 'সুপার অ্যাডমিন' : 'অ্যাডমিন';
@@ -548,7 +548,7 @@ function getAdminRoute() {
 }
 function nav(p, arg) {
   if (A.dirty) return confirmBox('সেভ না করে চলে যাবেন?', 'এই পেজে যে পরিবর্তন করেছেন, সেটা সেভ হয়নি।', 'সেভ ছাড়াই যান', function () { A.dirty = false; nav(p, arg); }, 1);
-  if (!isSuperAdmin() && (p === 'payments' || p === 'withdraws' || p === 'settings')) {
+  if (!isSuperAdmin() && (p === 'payments' || p === 'payflow' || p === 'withdraws' || p === 'settings')) {
     return toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
   }
   history.pushState({ p: p, a: arg }, '', routeAdmin(p, arg));
@@ -563,7 +563,7 @@ window.addEventListener('popstate', function (e) {
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
   if (!A.tok) p = 'login';
-  if (p !== 'login' && !isSuperAdmin() && (p === 'payments' || p === 'withdraws' || p === 'settings')) {
+  if (p !== 'login' && !isSuperAdmin() && (p === 'payments' || p === 'payflow' || p === 'withdraws' || p === 'settings')) {
     toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
     p = 'dash';
     history.replaceState({ p: 'dash', a: '' }, '', routeAdmin('dash'));
@@ -1088,6 +1088,7 @@ function exportMembers(type) {
     verified: function (m) { return !!m.verified; },
     unverified: function (m) { return !m.verified; },
     soon: function (m) { return m.paid && m.daysLeft <= 15; },
+    fb_no: function (m) { return m.paid && !m.fb_joined; },
     new: function (m) { return !m.paid && !m.expired && m.status !== 'বন্ধ'; },
     expired: function (m) { return m.expired; },
     blocked: function (m) { return m.status === 'বন্ধ'; }
@@ -1203,6 +1204,7 @@ function drawMembers() {
     verified: function (m) { return !!m.verified; },
     unverified: function (m) { return !m.verified; },
     soon: function (m) { return m.paid && m.daysLeft <= 15; },
+    fb_no: function (m) { return m.paid && !m.fb_joined; },
     new: function (m) { return !m.paid && !m.expired && m.status !== 'বন্ধ'; },
     expired: function (m) { return m.expired; },
     blocked: function (m) { return m.status === 'বন্ধ'; }
@@ -1213,6 +1215,7 @@ function drawMembers() {
     ['verified', 'ভেরিফাইড'],
     ['unverified', 'আনভেরিফাইড'],
     ['soon', 'শেষের পথে'],
+    ['fb_no', 'গ্রুপে নেই'],
     ['new', 'নতুন (পেমেন্ট করেনি)'],
     ['expired', 'মেয়াদ শেষ'],
     ['blocked', 'বন্ধ']
@@ -1232,7 +1235,8 @@ function drawMembers() {
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' +
       slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
-        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
+        var fbTag = m.paid ? ('<small class="mut2" style="margin-top:3px;color:' + (m.fb_joined ? '#15803d;font-weight:600' : '#b45309') + '">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓' : 'গ্রুপ: জয়েন করেনি') + '</small>') : '';
+        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
       renderPagination({
         total: total,
@@ -1440,6 +1444,7 @@ P.member = function (ph) {
       : 'এই সদস্য এখনো ভেরিফাইড নন। কাস্টমার অ্যাপে এই নম্বর দিলে ৪ সংখ্যার ওটিপি কোড পাঠাবে।';
     var authCard = '<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>লগইন ও ভেরিফিকেশন নিরাপত্তা</h3>' + authBadge + '</div>' +
       '<p style="color:var(--mut);font-size:13.5px;margin:8px 0 14px;line-height:1.5">' + authDesc + '</p><div style="display:flex;gap:10px;flex-wrap:wrap">' +
+      '<a class="btn sm" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="regenCred(\'' + esc(m.phone) + '\')">লগইন মেসেজ (নতুন পাসওয়ার্ড)</a>' +
       '<a class="btn sm" onclick="openAdminSetPassModal(\'' + esc(m.phone) + '\')">' + (m.hasPassword ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'পাসওয়ার্ড সেট করুন') + '</a>' +
       (!m.verified ? '<a class="btn sm sec" onclick="adminToggleVerify(\'' + esc(m.phone) + '\', true)">ম্যানুয়াল ভেরিফাই করুন</a>' : '') +
       '<a class="btn sm' + (m.verified ? ' red' : ' sec') + '" onclick="adminResetAuth(\'' + esc(m.phone) + '\')">' + (m.verified ? 'ভেরিফিকেশন রিসেট (OTP মোড)' : 'ভেরিফিকেশন ও পাসওয়ার্ড রিসেট') + '</a>' +
@@ -1847,10 +1852,10 @@ function drawPays() {
         var utmCell = (p.utm_content || p.utm_source || p.utm_campaign)
           ? ('<b>' + esc(p.utm_content || p.utm_source || '—') + '</b>' + (p.utm_source || p.utm_campaign ? '<small class="mut2">' + esc([p.utm_source, p.utm_campaign].filter(Boolean).join(' · ')) + '</small>' : ''))
           : '<span class="mut2">—</span>';
-        return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td><b class="trx">' + esc(p.trx || '—') + '</b></td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
+        return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
           '<td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap">' +
             (isPendingOrFail && waNum ? '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" href="tel:' + esc(p.phone) + '">কল</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px;color:#16a34a;border-color:#bbf7d0" href="https://wa.me/' + esc(waNum) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-            (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:32px;font-size:12.5px;padding:0 10px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\')">ম্যানুয়াল অনুমোদন</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '') +
+            (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:32px;font-size:12.5px;padding:0 10px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\')">অনুমোদন ও লগইন তৈরি করুন</a>' + (p.manual ? '' : '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>') : '') +
             '<a class="btn sm red" style="height:32px;font-size:12.5px;padding:0 10px" onclick="delPay(\'' + esc(p.id) + '\')">মুছুন</a></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
       renderPagination({
@@ -1871,23 +1876,83 @@ window.changePayPerPage = function (pp) {
   drawPays();
 };
 function payCheck(id) { call('a_pay_check', { id: id }).then(function (r) { toast('অবস্থা: ' + (r.status || '—') + (r.eps ? ' (EPS: ' + r.eps + ')' : '')); render(A.page || 'payments'); }).catch(function () {}); }
+// --- ১-ক্লিক অনুমোদন ও লগইন তৈরি (সহজ পেমেন্ট ফ্লো) ---
 function payApprove(id, ph) {
   var p = (A.pays || []).filter(function (x) { return x.id === id; })[0];
   var amt = p ? p.amount : '';
   var phone = ph || (p ? p.phone : '');
-  confirmBox('ম্যানুয়াল পেমেন্ট অনুমোদন করবেন?',
-    'অর্ডার আইডি: #' + esc(id) + (phone ? '<br>মেম্বার: <b>' + esc(phone) + '</b>' : '') + (amt ? '<br>টাকার পরিমাণ: <b>৳' + BN(amt) + '</b>' : '') + '<br><br>এই পেমেন্টটি সফল হিসেবে গণ্য হবে, মেম্বারের প্যাকেজের মেয়াদ বৃদ্ধি পাবে এবং অ্যাডমিন ড্যাশবোর্ডের মোট ও চলতি আয়ে যুক্ত হবে।',
+  var payInfo = p && (p.user_trx || p.sender) ? ('<br>' + (p.user_trx ? 'TrxID: <b>' + esc(p.user_trx) + '</b>' : 'প্রেরক: <b>' + esc(p.sender) + '</b>')) : '';
+  confirmBox('অনুমোদন ও লগইন তৈরি করবেন?',
+    'অর্ডার আইডি: #' + esc(id) + (phone ? '<br>মেম্বার: <b>' + esc(phone) + '</b>' : '') + (amt ? '<br>টাকার পরিমাণ: <b>৳' + BN(amt) + '</b>' : '') + payInfo +
+    '<br><br>এক ক্লিকে: পেমেন্ট সফল হবে, মেম্বারশিপ চালু হবে, আর পাসওয়ার্ড না থাকলে ৬ ডিজিটের সহজ পাসওয়ার্ড তৈরি হবে। তারপর লগইন মেসেজ কপি বা WhatsApp-এ পাঠাতে পারবেন।',
     'হ্যাঁ, অনুমোদন করুন',
     function () {
-      call('a_pay_approve', { id: id }, 'পেমেন্ট সফলভাবে অনুমোদন করা হয়েছে ✓').then(function () {
-        if (A.page === 'member' && phone) {
-          render('member', phone);
-        } else {
-          render(A.page || 'payments');
-        }
+      call('a_pay_approve', { id: id }, 'পেমেন্ট অনুমোদন হয়েছে ✓').then(function (r) {
+        if (A.page === 'member' && phone) render('member', phone);
+        else render(A.page || 'payments');
+        setTimeout(function () { showCredModal(r); }, 350);
       }).catch(function () {});
     }
   );
+}
+function credMsg(r) {
+  var id = String(r.phone || '');
+  var isMail = id.indexOf('@') > -1;
+  var L = [
+    'অভিনন্দন! আপনার উদ্যোক্তা গ্রাফিক্স AI প্রিমিয়াম মেম্বারশিপ চালু হয়েছে।',
+    '',
+    'অ্যাপ লিংক: ' + (r.app_link || 'https://www.ecomdesignsolution.com/app'),
+    (isMail ? 'Gmail: ' : 'মোবাইল নম্বর: ') + id,
+    r.password ? ('পাসওয়ার্ড: ' + r.password) : 'পাসওয়ার্ড: আপনার আগের পাসওয়ার্ড (মনে না থাকলে লগইন পেজে "পাসওয়ার্ড ভুলে গেছেন?" চাপুন)'
+  ];
+  if (r.expiry) L.push('মেয়াদ: ' + r.expiry + ' পর্যন্ত');
+  L.push('', 'যেভাবে লগইন করবেন:', '১. উপরের লিংকে ঢুকে "লগইন" চাপুন', '২. ' + (isMail ? 'Gmail' : 'মোবাইল নম্বর') + ' লিখে "চালিয়ে যান" চাপুন', '৩. পাসওয়ার্ড দিয়ে লগইন করুন, তারপর ব্র্যান্ড সেটআপ করে ডিজাইন শুরু করুন');
+  if (String(r.cred_video || '').trim()) L.push('', 'লগইন গাইড ভিডিও: ' + String(r.cred_video).trim());
+  if (String(r.fb_group || '').trim()) L.push('', 'প্রাইভেট Facebook গ্রুপ (সব আপডেট ও সাপোর্ট): ' + String(r.fb_group).trim());
+  L.push('', 'যেকোনো সমস্যায় এই নম্বরে মেসেজ দিন। ধন্যবাদ!');
+  return L.join('\n');
+}
+function credWaHref(id) {
+  var t = ($('credmsg') && $('credmsg').value) || '';
+  var d = String(id || '').replace(/\D/g, '');
+  var num = /^01\d{9}$/.test(d) ? '88' + d : (/^8801\d{9}$/.test(d) ? d : '');
+  return 'https://wa.me/' + num + '?text=' + encodeURIComponent(t);
+}
+function showCredModal(r) {
+  if (!r || !r.phone) return;
+  var id = String(r.phone);
+  var isMail = id.indexOf('@') > -1;
+  var h = '<h3>অনুমোদন সম্পন্ন · লগইন রেডি</h3>' +
+    '<p>নিচের মেসেজটা কপি করুন অথবা সরাসরি কাস্টমারের WhatsApp-এ পাঠান।</p>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">' +
+      '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg)"><small class="mut2">' + (isMail ? 'Gmail' : 'মোবাইল নম্বর') + '</small><div style="font-size:16px;font-weight:700;word-break:break-all">' + esc(id) + '</div></div>' +
+      '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg)"><small class="mut2">পাসওয়ার্ড</small><div style="font-size:20px;font-weight:800;letter-spacing:2px">' + (r.password ? esc(r.password) : '<span style="font-size:13px;font-weight:600;letter-spacing:0">আগের পাসওয়ার্ড আছে</span>') + '</div></div>' +
+    '</div>' +
+    (!r.password ? '<div class="note2" style="margin-bottom:10px"><div>এই মেম্বারের আগে থেকেই পাসওয়ার্ড আছে, তাই নতুন তৈরি হয়নি। দরকার হলে "নতুন পাসওয়ার্ড" চাপুন।</div></div>' : '') +
+    '<textarea class="in" id="credmsg" rows="13" style="height:auto;padding:12px;font-size:14px;line-height:1.6;white-space:pre-wrap">' + esc(credMsg(r)) + '</textarea>' +
+    (isMail ? '<p class="mut2" style="margin-top:8px;font-size:12.5px">Gmail কাস্টমারের WhatsApp নম্বর জানা নেই, তাই WhatsApp খুললে কন্টাক্ট বেছে নিন।</p>' : '') +
+    '<div class="macts">' +
+      '<a class="btn sm sec" onclick="regenCred(\'' + esc(id) + '\')">নতুন পাসওয়ার্ড</a>' +
+      '<a class="btn sm sec" onclick="copyEl(\'credmsg\')">কপি করুন</a>' +
+      '<a class="btn sm" style="background:#16a34a;border-color:#16a34a;color:#fff" href="#" target="_blank" rel="noopener" onclick="this.href=credWaHref(\'' + esc(id) + '\')">WhatsApp-এ পাঠান</a>' +
+    '</div>';
+  modal(h, 1);
+}
+function regenCred(ph) {
+  confirmBox('নতুন পাসওয়ার্ড তৈরি করবেন?', '<b>' + esc(ph) + '</b>-এর জন্য নতুন ৬ ডিজিটের পাসওয়ার্ড তৈরি হবে। আগের পাসওয়ার্ড আর কাজ করবে না।', 'হ্যাঁ, নতুন তৈরি করুন', function () {
+    call('a_member_gen_pass', { phone: ph }, 'নতুন পাসওয়ার্ড তৈরি হয়েছে ✓').then(function (r) {
+      setTimeout(function () { showCredModal(r); }, 300);
+    }).catch(function () {});
+  });
+}
+function payTrxCell(p) {
+  if (p.manual || p.user_trx || p.sender) {
+    return (p.user_trx ? '<b class="trx">' + esc(p.user_trx) + '</b>' : '') +
+      (p.sender ? '<small class="mut2">প্রেরক: ' + esc(p.sender) + '</small>' : '') +
+      (!p.user_trx && !p.sender ? '<b class="trx">' + esc(p.trx || '—') + '</b>' : '') +
+      '<small class="mut2" style="color:#b45309">সেন্ড মানি</small>';
+  }
+  return '<b class="trx">' + esc(p.trx || '—') + '</b>';
 }
 function addManualPayment() {
   load(['settings']).then(function () {
@@ -3013,8 +3078,26 @@ var DEFAULT_LANDING_CONFIG = {
     "refund_url": "https://www.ecomdesignsolution.com/app/refund",
     "copyright": "উদ্যোক্তা গ্রাফিক্স AI · by eCom Design Solution"
   },
+  "overview": {
+    "title_pre": "অ্যাপের ভেতরে ",
+    "title_hl": "কী আছে দেখুন",
+    "app_name": "উদ্যোক্তা গ্রাফিক্স AI",
+    "app_sub": "by eCom Design Solution",
+    "icon": "images/logo-icon.png",
+    "tags": "ফ্রি ঘুরে দেখা যায়, মোবাইল ও কম্পিউটার, পুরোটা বাংলায়",
+    "desc": "অ্যাপে ঢুকে স্টাইল বাছুন, দুই লাইন লিখুন, কমান্ড কপি করে ChatGPT-তে দিন। কেনার আগে সব স্টাইল ফ্রিতে ঘুরে দেখতে পারবেন।",
+    "btn_text": "ফ্রি ঘুরে দেখুন",
+    "btn_link": "/app/home",
+    "shots": [
+      { "img": "images/app-overview-1.jpg", "alt": "অ্যাপের হোম স্ক্রিন ও ক্যাটাগরি" },
+      { "img": "images/app-overview-2.jpg", "alt": "স্টাইল বাছাইয়ের স্ক্রিন" },
+      { "img": "images/app-overview-3.jpg", "alt": "২-লাইনের সহজ ফর্ম" },
+      { "img": "images/app-overview-4.jpg", "alt": "রেডি কমান্ড ও ChatGPT কপি স্ক্রিন" }
+    ]
+  },
   "visibility": {
     "hero": true,
+    "overview": true,
     "notice": true,
     "compare": true,
     "features": true,
@@ -3044,6 +3127,7 @@ function mergeLandingConfig(saved) {
     features: (Array.isArray(saved.features) && saved.features.length) ? saved.features : def.features,
     howto: Object.assign({}, def.howto, saved.howto || {}),
     gallery: Object.assign({}, def.gallery, saved.gallery || {}),
+    overview: Object.assign({}, def.overview, saved.overview || {}),
     reviews: Object.assign({}, def.reviews, saved.reviews || {}),
     pricing: Object.assign({}, def.pricing, saved.pricing || {}),
     faqs: Object.assign({}, def.faqs, saved.faqs || {}),
@@ -3052,6 +3136,7 @@ function mergeLandingConfig(saved) {
   };
   if (!Array.isArray(res.compare.items) || !res.compare.items.length) res.compare.items = def.compare.items;
   if (!Array.isArray(res.gallery.items) || !res.gallery.items.length) res.gallery.items = def.gallery.items;
+  if (!Array.isArray(res.overview.shots)) res.overview.shots = [];
   if (!Array.isArray(res.reviews.items)) res.reviews.items = def.reviews.items;
   if (!Array.isArray(res.pricing.features) || !res.pricing.features.length) res.pricing.features = def.pricing.features;
   if (!Array.isArray(res.faqs.items) || !res.faqs.items.length) res.faqs.items = def.faqs.items;
@@ -3095,6 +3180,7 @@ function drawLandingUi() {
     ['header', 'হেডার ও লোগো'],
     ['compare', 'তুলনা (' + BN(cfg.compare.items.length) + ')'],
     ['features', 'পাওয়ার কার্ড (' + BN(cfg.features.length) + ')'],
+    ['overview', 'অ্যাপ ওভারভিউ (' + BN(cfg.overview.shots.length) + ')'],
     ['howto', 'কীভাবে কাজ করে ভিডিও'],
     ['gallery', 'গ্যালারি (' + BN(cfg.gallery.items.length) + ')'],
     ['reviews', 'রিভিউ ভিডিও (' + BN(cfg.reviews.items.length) + ')'],
@@ -3118,6 +3204,7 @@ function getLandingTabHtml(t, cfg) {
   if (t === 'hero') return landingHeroHtml(cfg.hero, cfg.notice);
   if (t === 'compare') return landingCompareHtml(cfg.compare);
   if (t === 'features') return landingFeaturesHtml(cfg.features);
+  if (t === 'overview') return landingOverviewHtml(cfg.overview);
   if (t === 'howto') return landingHowtoHtml(cfg.howto);
   if (t === 'gallery') return landingGalleryHtml(cfg.gallery);
   if (t === 'reviews') return landingReviewsHtml(cfg.reviews);
@@ -3266,6 +3353,71 @@ function landingGalleryHtml(gal) {
     '<button type="button" class="btn sm" onclick="addGalleryItem()">' + I.plus + 'নতুন গ্যালারি ছবি যোগ করুন</button>';
 }
 
+// অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল) — স্ক্রিনশট না থাকলে ল্যান্ডিং পেজে সেকশনটা লুকানো থাকে
+function landingOverviewHtml(o) {
+  o = o || { shots: [] };
+  var shots = o.shots || [];
+  var shotsHtml = shots.map(function (it, idx) {
+    return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>স্ক্রিনশট ' + BN(idx + 1) + '</b>' +
+      '<div style="display:flex;gap:6px">' +
+      (idx > 0 ? '<button type="button" class="btn sm sec" onclick="moveOverviewShot(' + idx + ',-1)">↑</button>' : '') +
+      (idx < shots.length - 1 ? '<button type="button" class="btn sm sec" onclick="moveOverviewShot(' + idx + ',1)">↓</button>' : '') +
+      '<button type="button" class="btn sm red" onclick="delOverviewShot(' + idx + ')">মুছুন</button></div></div>' +
+      lpImgField('অ্যাপের স্ক্রিনশট (মোবাইল, লম্বা ছবি ভালো দেখায়)', it.img, 'A.landingConfig.overview.shots[' + idx + '].img=this.value;setDirty()', 'uploadOverviewShot(' + idx + ',this)', 'delOverviewShot(' + idx + ')', 64) +
+      '<div class="fl"><label><span>ছবির বিবরণ (Alt)</span></label><input class="in" value="' + esc(it.alt || '') + '" oninput="A.landingConfig.overview.shots[' + idx + '].alt=this.value;setDirty()"></div>' +
+      '</div>';
+  }).join('');
+  var f = function (k, l, ph) { return '<div class="fl"><label><span>' + l + '</span></label><input class="in" value="' + esc(o[k] || '') + '" placeholder="' + esc(ph || '') + '" oninput="A.landingConfig.overview.' + k + '=this.value;setDirty()"></div>'; };
+  return '<div class="h3">অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল)</div>' +
+    '<div class="note2" style="margin-bottom:12px"><div>অ্যাপের ভেতরের স্ক্রিনশট যোগ করলেই ল্যান্ডিং পেজে এই সেকশন দেখাবে। কোনো স্ক্রিনশট না থাকলে সেকশনটা নিজে থেকে লুকানো থাকবে।</div></div>' +
+    '<div class="g2">' +
+    f('title_pre', 'শিরোনাম (শুরু)', 'অ্যাপের ভেতরে ') +
+    f('title_hl', 'শিরোনাম (হাইলাইট)', 'কী আছে দেখুন') +
+    f('app_name', 'অ্যাপের নাম', 'উদ্যোক্তা গ্রাফিক্স AI') +
+    f('app_sub', 'নামের নিচের লেখা', 'by eCom Design Solution') +
+    f('tags', 'ছোট ট্যাগ (কমা দিয়ে আলাদা করুন)', 'ফ্রি ঘুরে দেখা যায়, মোবাইল ও কম্পিউটার, পুরোটা বাংলায়') +
+    f('btn_text', 'বাটনের লেখা', 'ফ্রি ঘুরে দেখুন') +
+    f('btn_link', 'বাটনের লিংক', '/app/home') +
+    '</div>' +
+    '<div class="fl"><label><span>বিবরণ</span></label><textarea class="in" rows="3" style="height:auto;padding:10px 12px" oninput="A.landingConfig.overview.desc=this.value;setDirty()">' + esc(o.desc || '') + '</textarea></div>' +
+    lpImgField('অ্যাপ আইকন', o.icon, 'A.landingConfig.overview.icon=this.value;setDirty()', 'uploadLandingFile(\'overview\',\'icon\',this,\'landing/overview\')', 'resetLandingFile(\'overview\',\'icon\')', 56) +
+    '<div class="h3" style="margin-top:18px">স্ক্রিনশট (' + BN(shots.length) + ')</div>' +
+    shotsHtml +
+    '<button type="button" class="btn sm" onclick="addOverviewShot()">' + I.plus + 'নতুন স্ক্রিনশট যোগ করুন</button>';
+}
+function addOverviewShot() {
+  A.landingConfig.overview.shots = A.landingConfig.overview.shots || [];
+  A.landingConfig.overview.shots.push({ img: '', alt: '' });
+  setDirty();
+  setLandingTab('overview');
+}
+function delOverviewShot(idx) {
+  confirmBox('স্ক্রিনশটটি মুছবেন?', 'এই স্ক্রিনশটটি অ্যাপ ওভারভিউ থেকে মুছে ফেলা হবে।', 'হ্যাঁ, মুছুন', function () {
+    var it = A.landingConfig.overview.shots[idx];
+    if (it && it.img && it.img.indexOf('res.cloudinary.com') > -1) api('a_cloudinary_delete', { url: it.img }).catch(function () {});
+    A.landingConfig.overview.shots.splice(idx, 1);
+    setDirty();
+    setLandingTab('overview');
+  }, 1);
+}
+function moveOverviewShot(idx, d) {
+  var L = A.landingConfig.overview.shots, j = idx + d;
+  if (j < 0 || j >= L.length) return;
+  var t = L[idx]; L[idx] = L[j]; L[j] = t;
+  setDirty();
+  setLandingTab('overview');
+}
+function uploadOverviewShot(idx, inp) {
+  var f = inp.files && inp.files[0];
+  if (!f) return;
+  var prev = (A.landingConfig.overview.shots[idx] && A.landingConfig.overview.shots[idx].img) || '';
+  upload(f, function (url) {
+    A.landingConfig.overview.shots[idx].img = url;
+    setDirty();
+    setLandingTab('overview');
+  }, 'landing/overview', prev);
+}
 function landingReviewsHtml(rv) {
   rv = rv || { items: [] };
   var itemsHtml = (rv.items || []).map(function (it, idx) {
@@ -3431,6 +3583,7 @@ function landingVisibilityHtml(v) {
     ['notice', '২. জেনে রাখুন বক্স'],
     ['compare', '৩. তুলনা ("পার্থক্যটা নিজেই দেখুন")'],
     ['features', '৪. ৬টা পাওয়ার কার্ড'],
+    ['overview', '৪.ক অ্যাপ ওভারভিউ (স্ক্রিনশট)'],
     ['howto', '৫. দেখুন কীভাবে কাজ করে (ভিডিও)'],
     ['gallery', '৬. স্টাইল গ্যালারি'],
     ['reviews', '৭. কাস্টমার রিভিউ (Shorts)'],
@@ -4179,6 +4332,140 @@ window.sendBrevoTest = function () {
     }
   });
 };
+
+// --- পেমেন্ট ফ্লো সেটিংস: সেন্ড মানি নম্বর, ভিডিও, স্টেপ, লগইন মেসেজ ---
+var PAYFLOW_DEF = {
+  manual_note: 'উপরের যেকোনো নম্বরে মেম্বারশিপের টাকা সেন্ড মানি করুন (পার্সোনাল নম্বর)।\nযে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID নিচের ঘরে লিখুন।\nপেমেন্টের স্ক্রিনশট রেখে দিন, পরের ধাপে WhatsApp-এ পাঠাতে হবে।',
+  auto_steps: 'নিচের গাইড ভিডিওটা দেখে নিন, কীভাবে অ্যাপ ব্যবহার করবেন ২ মিনিটেই বুঝে যাবেন।\nএকটা সহজ পাসওয়ার্ড সেট করুন, যাতে অন্য ফোন বা কম্পিউটার থেকেও ঢুকতে পারেন।\nআপনার ব্র্যান্ডের নাম, রং আর লোগো সেটআপ করুন।\nপছন্দের স্টাইল বেছে কমান্ড বানান, ChatGPT-তে দিন, ডিজাইন রেডি!',
+  manual_steps: 'নিচের সবুজ বাটনে চাপ দিন, WhatsApp খুলবে আর মেসেজ আগে থেকেই লেখা থাকবে।\nমেসেজের সাথে পেমেন্টের স্ক্রিনশটটি যুক্ত করে পাঠিয়ে দিন।\nযাচাই হলেই আপনার নম্বর/Gmail আর পাসওয়ার্ড WhatsApp-এ পাঠিয়ে দেওয়া হবে।\nসেই পাসওয়ার্ড দিয়ে লগইন করে ব্র্যান্ড সেটআপ করুন, তারপর ডিজাইন শুরু।',
+  fb_group_note: 'নতুন সব স্টাইল, ফিচার আর জরুরি আপডেট সবার আগে পাবেন।\nকোনো ডিজাইনে আটকে গেলে বা সমস্যা হলে সরাসরি সাপোর্ট পাবেন।\nঅন্যান্য পেইড উদ্যোক্তাদের ডিজাইন আর আইডিয়া দেখে শিখতে পারবেন।'
+};
+var PAYFLOW_KEYS = ['bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp', 'auto_video', 'auto_steps', 'manual_video', 'manual_steps', 'cred_video', 'app_link', 'fb_group', 'fb_group_video', 'fb_group_note'];
+P.payflow = function () {
+  return load(['settings'], true).then(function () {
+    var s = kv('settings'), pf = {};
+    try { pf = JSON.parse(s.pay_flow || '{}') || {}; } catch (e) { pf = {}; }
+    var v = {};
+    PAYFLOW_KEYS.forEach(function (k) { v[k] = pf[k] != null ? String(pf[k]) : ''; });
+    // প্রথমবার: স্টেপের ঘরে অর্থবহ ডিফল্ট লেখা বসানো থাকবে
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) { if (!v[k]) v[k] = PAYFLOW_DEF[k]; });
+    v.eps_default_phone = s.eps_default_phone || '01978376462';
+    var steps = {};
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) {
+      steps[k] = String(v[k] || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    });
+    A.edit = { pf: v, pfSteps: steps };
+    var f = function (k, l, n, ph) { return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label><input class="in" value="' + esc(v[k]) + '" placeholder="' + esc(ph || '') + '" oninput="A.edit.pf.' + k + '=this.value;setDirty()"></div>'; };
+    var sl = function (k, l) {
+      return '<div class="fl"><label><span>' + l + '</span><small>ধাপ যোগ, আপডেট, উপরে-নিচে বা মুছতে পারবেন</small></label>' +
+        '<div id="pf_list_' + k + '" style="display:grid;gap:8px">' + pfStepsRowsHtml(k) + '</div>' +
+        '<button type="button" class="btn sm sec" style="margin-top:8px" onclick="pfStepAdd(\'' + k + '\')">+ নতুন ধাপ যোগ করুন</button>' +
+      '</div>';
+    };
+    return ah('পেমেন্ট ফ্লো', 'পেমেন্ট পপ-আপ, পেমেন্টের পরের Next Steps পেজ আর লগইন মেসেজ এখান থেকে কন্ট্রোল হয়। ভিডিও URL খালি রাখলে ওই ভিডিও অংশটা লুকানো থাকবে।') +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">সেন্ড মানি / ম্যানুয়াল পেমেন্ট</div>' +
+        '<div class="g2">' +
+          f('bkash', 'বিকাশ নম্বর (পার্সোনাল)', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
+          f('nagad', 'নগদ নম্বর (পার্সোনাল)', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
+          f('rocket', 'রকেট নম্বর', 'খালি রাখলে দেখাবে না', '01XXXXXXXXXX') +
+          f('upay', 'উপায় নম্বর', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
+          f('whatsapp', 'WhatsApp নম্বর', 'স্ক্রিনশট এই নম্বরে যাবে', '8801XXXXXXXXX') +
+        '</div>' +
+        sl('manual_note', 'পপ-আপে সেন্ড মানির নির্দেশনা') +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">অটোমেটিক পেমেন্ট সফল হলে (Next Steps)</div>' +
+        f('auto_video', 'সেটআপ ও ব্যবহারের গাইড ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
+        sl('auto_steps', 'স্টেপ গাইড') +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">ম্যানুয়াল পেমেন্ট সাবমিটের পর (Next Steps)</div>' +
+        f('manual_video', 'ম্যানুয়াল স্টেপ গাইড ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
+        sl('manual_steps', 'স্টেপ গাইড') +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">অনুমোদনের পর লগইন মেসেজ</div>' +
+        '<div class="g2">' +
+          f('app_link', 'অ্যাপ লিংক', 'খালি থাকলে সেটিংসের অ্যাপ URL', 'https://www.ecomdesignsolution.com/app') +
+          f('cred_video', 'লগইন গাইড ভিডিও URL', 'খালি = মেসেজে যোগ হবে না', 'https://youtu.be/...') +
+        '</div>' +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">প্রাইভেট Facebook গ্রুপ (শুধুমাত্র পেইড মেম্বার)</div>' +
+        '<div class="g2">' +
+          f('fb_group', 'Facebook গ্রুপ লিংক', 'খালি রাখলে পুরোটা লুকানো থাকবে', 'https://www.facebook.com/groups/...') +
+          f('fb_group_video', 'গ্রুপ ওভারভিউ ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
+        '</div>' +
+        sl('fb_group_note', 'কেন গ্রুপে জয়েন করবেন (তথ্য)') +
+      '</div>' +
+      '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">Gmail ইউজারদের EPS পেমেন্ট</div>' +
+        '<div class="fl"><label><span>EPS ডিফল্ট মোবাইল নম্বর</span><small>Gmail দিয়ে অটোমেটিক পেমেন্ট করলে EPS-এ এই নম্বর যাবে</small></label><input class="in" value="' + esc(v.eps_default_phone) + '" placeholder="01XXXXXXXXX" oninput="A.edit.pf.eps_default_phone=this.value;setDirty()"></div>' +
+      '</div>' +
+      savebar('savePayFlow()');
+  });
+};
+function pfStepsRowsHtml(k) {
+  var arr = (A.edit && A.edit.pfSteps && A.edit.pfSteps[k]) || [];
+  if (!arr.length) return '<div class="mut2" style="padding:8px 0;font-size:13px">কোনো ধাপ নেই। নিচের বাটনে চাপ দিয়ে নতুন ধাপ যোগ করুন।</div>';
+  return arr.map(function (txt, idx) {
+    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg)">' +
+      '<span style="font-size:12.5px;font-weight:700;color:var(--or);min-width:44px">ধাপ ' + BN(idx + 1) + '</span>' +
+      '<input class="in" style="flex:1;min-width:200px" value="' + esc(txt) + '" placeholder="ধাপের লেখা লিখুন…" oninput="A.edit.pfSteps.' + k + '[' + idx + ']=this.value;setDirty()">' +
+      '<div style="display:flex;gap:4px">' +
+        (idx > 0 ? '<button type="button" class="btn sm sec" style="padding:0 9px" onclick="pfStepMove(\'' + k + '\',' + idx + ',-1)" title="উপরে নিন">↑</button>' : '') +
+        (idx < arr.length - 1 ? '<button type="button" class="btn sm sec" style="padding:0 9px" onclick="pfStepMove(\'' + k + '\',' + idx + ',1)" title="নিচে নিন">↓</button>' : '') +
+        '<button type="button" class="btn sm red" onclick="pfStepDel(\'' + k + '\',' + idx + ')">মুছুন</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function pfStepRedraw(k) {
+  var el = $('pf_list_' + k);
+  if (el) el.innerHTML = pfStepsRowsHtml(k);
+}
+function pfStepAdd(k) {
+  if (!A.edit || !A.edit.pfSteps) return;
+  A.edit.pfSteps[k] = A.edit.pfSteps[k] || [];
+  A.edit.pfSteps[k].push('');
+  pfStepRedraw(k);
+  setDirty();
+  var el = $('pf_list_' + k);
+  if (el) {
+    var ins = el.querySelectorAll('input');
+    if (ins.length) ins[ins.length - 1].focus();
+  }
+}
+function pfStepDel(k, idx) {
+  if (!A.edit || !A.edit.pfSteps || !A.edit.pfSteps[k]) return;
+  A.edit.pfSteps[k].splice(idx, 1);
+  pfStepRedraw(k);
+  setDirty();
+}
+function pfStepMove(k, idx, dir) {
+  var arr = A.edit && A.edit.pfSteps && A.edit.pfSteps[k];
+  if (!arr || idx + dir < 0 || idx + dir >= arr.length) return;
+  var tmp = arr[idx]; arr[idx] = arr[idx + dir]; arr[idx + dir] = tmp;
+  pfStepRedraw(k);
+  setDirty();
+}
+function savePayFlow() {
+  var v = A.edit && A.edit.pf; if (!v) return;
+  var dp = String(v.eps_default_phone || '').replace(/\D/g, '');
+  if (dp.indexOf('880') === 0) dp = dp.slice(2);
+  if (dp && !/^01[3-9]\d{8}$/.test(dp)) return toast('EPS ডিফল্ট নম্বর ১১ ডিজিটের সঠিক মোবাইল নম্বর দিন', 1);
+  var badNum = ['bkash', 'nagad'].filter(function (k) { var d = String(v[k] || '').replace(/\D/g, ''); return d && !/^01[3-9]\d{8}$/.test(d); });
+  if (badNum.length) return toast((badNum[0] === 'bkash' ? 'বিকাশ' : 'নগদ') + ' নম্বর ১১ ডিজিটের সঠিক মোবাইল নম্বর দিন', 1);
+  var out = {};
+  PAYFLOW_KEYS.forEach(function (k) { out[k] = String(v[k] || '').trim(); });
+  if (A.edit.pfSteps) {
+    ['manual_note', 'auto_steps', 'manual_steps', 'fb_group_note'].forEach(function (k) {
+      if (Array.isArray(A.edit.pfSteps[k])) {
+        out[k] = A.edit.pfSteps[k].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join('\n');
+        v[k] = out[k];
+      }
+    });
+  }
+  call('a_save', { tab: 'settings', rows: [{ key: 'pay_flow', value: JSON.stringify(out) }, { key: 'eps_default_phone', value: dp || '01978376462' }] }, 'পেমেন্ট ফ্লো সেভ হয়েছে ✓').then(function () {
+    A.dirty = false;
+    var b = $('savebar'); if (b) b.classList.remove('dirty');
+  }).catch(function () {});
+}
 
 P.settings = function () {
   return load(['settings'], true).then(function () {
