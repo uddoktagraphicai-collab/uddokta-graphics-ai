@@ -1231,6 +1231,7 @@ function payManualSubmit() {
     var o = { id: r.id, who: r.phone || PAYP.id, sender: r.sender || sender, trx: r.trx || trx, amount: r.amount, method: r.method, at: Date.now() };
     S.manualOrder = o; LS.set('eds_manual_order', o);
     S.epsBack = false;
+    S.lastTx = ''; LS.del('eds_last_tx'); LS.del('eds_pay_claim');
     fbTrack('AddPaymentInfo', { content_name: 'Annual Membership', value: Number(r.amount) || 0, currency: 'BDT', payment_type: 'manual' });
     closeSheet();
     go('wait');
@@ -1255,6 +1256,7 @@ function tryClaim() {
         go('paid');
       }
     } else if (r.status === 'fail') {
+      LS.del('eds_pay_claim'); LS.del('eds_last_tx'); S.lastTx = '';
       if (CUR !== 'payfail') go('payfail');
     }
     return r;
@@ -1366,6 +1368,7 @@ V.wait = function () {
 };
 AFTER.wait = function () {
   if (_waitPollTimer) { clearInterval(_waitPollTimer); _waitPollTimer = null; }
+  if (!S.epsBack && !paid() && manualOrder()) return;
   var useClaim = !(S.phone && S.tok) && !!claimFor(S.lastTx);
   if (!useClaim && (!S.phone || !S.tok)) return;
   var tries = 0;
