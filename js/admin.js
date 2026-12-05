@@ -234,33 +234,50 @@ var I = {
 
 // --- টেবিল ৩-ডট অ্যাকশন ও রাইট-ক্লিক কনটেক্সট মেনু ---
 var _ctxMap = {}, _ctxSeq = 0;
-function regRowMenu(items) {
+function regRowMenu(items, meta) {
   var id = 'rm_' + (++_ctxSeq);
   if (_ctxSeq > 5000) { _ctxMap = {}; _ctxSeq = 1; id = 'rm_1'; }
-  _ctxMap[id] = items;
+  _ctxMap[id] = { items: items, meta: meta || {} };
   return id;
 }
 function rowMenuCell(id) {
   return '<button type="button" class="dot-btn" onclick="event.stopPropagation();openRowMenu(event,\'' + id + '\',this)" aria-label="অ্যাকশন মেনু" title="অ্যাকশন">' + I.dots + '</button>';
 }
 function closeRowMenu() {
-  var el = $('ctxmenu');
-  if (el) el.remove();
+  var ov = $('ctxov'); if (ov) ov.remove();
+  var el = $('ctxmenu'); if (el) el.remove();
 }
 function openRowMenu(ev, id, anchor) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   closeRowMenu();
-  var items = _ctxMap[id];
+  var entry = _ctxMap[id];
+  var items = entry && (Array.isArray(entry) ? entry : entry.items);
+  var meta = (entry && entry.meta) || {};
   if (!items || !items.length) return;
+  var ov = document.createElement('div');
+  ov.id = 'ctxov';
+  ov.className = 'ctx-ov';
+  ov.onclick = closeRowMenu;
+  document.body.appendChild(ov);
+
   var box = document.createElement('div');
   box.id = 'ctxmenu';
   box.className = 'ctx-menu';
-  items.forEach(function (it, idx) {
+  var hd = document.createElement('div');
+  hd.className = 'ctx-hd';
+  hd.innerHTML = '<div class="ctx-meta"><b>' + esc(meta.title || 'অ্যাকশন') + '</b>' + (meta.sub ? '<small>' + esc(meta.sub) + '</small>' : '') + '</div>' +
+    '<button type="button" class="ctx-x" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</button>';
+  hd.querySelector('.ctx-x').onclick = function (e) { e.stopPropagation(); closeRowMenu(); };
+  box.appendChild(hd);
+
+  var listEl = document.createElement('div');
+  listEl.className = 'ctx-list';
+  items.forEach(function (it) {
     if (!it) return;
     if (it.sep) {
       var sp = document.createElement('div');
       sp.className = 'ctx-sep';
-      box.appendChild(sp);
+      listEl.appendChild(sp);
       return;
     }
     var cls = 'ctx-item' + (it.tone ? ' ' + it.tone : '');
@@ -271,30 +288,33 @@ function openRowMenu(ev, id, anchor) {
       if (!/^tel:|^mailto:/i.test(it.href)) { a.target = '_blank'; a.rel = 'noopener'; }
       a.textContent = it.label;
       a.onclick = function () { closeRowMenu(); };
-      box.appendChild(a);
+      listEl.appendChild(a);
     } else {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
       b.textContent = it.label;
       b.onclick = function (e) { e.stopPropagation(); closeRowMenu(); if (it.fn) it.fn(); };
-      box.appendChild(b);
+      listEl.appendChild(b);
     }
   });
+  box.appendChild(listEl);
   document.body.appendChild(box);
-  var bw = box.offsetWidth || 220, bh = box.offsetHeight || 160;
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var x, y;
-  if (anchor && anchor.getBoundingClientRect) {
-    var r = anchor.getBoundingClientRect();
-    x = Math.min(vw - bw - 10, Math.max(10, r.right - bw));
-    y = (r.bottom + bh + 10 <= vh) ? (r.bottom + 6) : Math.max(10, r.top - bh - 6);
-  } else {
-    x = Math.min(vw - bw - 10, Math.max(10, (ev && ev.clientX) || 20));
-    y = Math.min(vh - bh - 10, Math.max(10, (ev && ev.clientY) || 20));
+  if (window.innerWidth >= 640) {
+    var bw = box.offsetWidth || 240, bh = box.offsetHeight || 200;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var x, y;
+    if (anchor && anchor.getBoundingClientRect) {
+      var r = anchor.getBoundingClientRect();
+      x = Math.min(vw - bw - 10, Math.max(10, r.right - bw));
+      y = (r.bottom + bh + 10 <= vh) ? (r.bottom + 6) : Math.max(10, r.top - bh - 6);
+    } else {
+      x = Math.min(vw - bw - 10, Math.max(10, (ev && ev.clientX) || 20));
+      y = Math.min(vh - bh - 10, Math.max(10, (ev && ev.clientY) || 20));
+    }
+    box.style.left = x + 'px';
+    box.style.top = y + 'px';
   }
-  box.style.left = x + 'px';
-  box.style.top = y + 'px';
 }
 if (!window._ctxBound) {
   window._ctxBound = 1;
@@ -888,7 +908,7 @@ P.dash = function () {
             { label: 'হোয়াটসঅ্যাপ রিমাইন্ডার', tone: 'wa', href: remUrl },
             { label: 'প্রোফাইল খুলুন', fn: function () { render('member', m.phone); } },
             { label: 'ইউজার হিসেবে লগইন করুন', fn: function () { adminImpersonate(m.phone); } }
-          ]);
+          ], { title: m.brand || m.phone, sub: m.phone });
           return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
             '<td><div class="th"><div><b>' + esc(m.brand || m.phone) + '</b><small>' + esc(m.phone) + '</small></div></div></td>' +
             '<td>' + esc(m.biz || 'সাধারণ') + '</td>' +
@@ -909,7 +929,7 @@ P.dash = function () {
           if (!p.manual) rItems.push({ label: 'EPS যাচাই করুন', fn: function () { payCheck(p.id); } });
         }
         if (p.phone) rItems.push({ label: 'মেম্বার প্রোফাইল খুলুন', fn: function () { render('member', p.phone); } });
-        var rm = regRowMenu(rItems);
+        var rm = regRowMenu(rItems, { title: p.brand || p.phone || 'পেমেন্ট', sub: (p.phone ? p.phone + ' · ' : '') + '৳' + BN(p.amount) });
         return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td>' + payst(p.status) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>') : '';
 
@@ -1331,7 +1351,7 @@ function drawMembers() {
         }
         mItems.push({ sep: true });
         mItems.push({ label: 'সদস্য মুছুন', tone: 'dng', fn: function () { delMember(m.phone); } });
-        var rm = regRowMenu(mItems);
+        var rm = regRowMenu(mItems, { title: m.brand || '(সেটআপ হয়নি)', sub: m.phone });
         return '<tr data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
       renderPagination({
@@ -1991,7 +2011,7 @@ function drawPays() {
         }
         pItems.push({ sep: true });
         pItems.push({ label: 'পেমেন্ট মুছুন', tone: 'dng', fn: function () { delPay(p.id); } });
-        var rm = regRowMenu(pItems);
+        var rm = regRowMenu(pItems, { title: A.brandOf[p.phone] || p.phone || 'পেমেন্ট', sub: '#' + p.id + ' · ৳' + BN(p.amount) });
         return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
           '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
@@ -2261,7 +2281,7 @@ function drawWithdraws() {
     '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
       slice.map(function (w) {
         var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
-        var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }]);
+        var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }], { title: w.method || 'উইথড্র', sub: '৳' + BN(Number(w.amount || 0)) });
         return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
           '<td>' + srcBadge + '</td>' +
           '<td><b>' + esc(w.method || '—') + '</b></td>' +
@@ -2415,7 +2435,7 @@ function drawStyles() {
         { label: 'স্টাইল এডিট করুন', fn: function () { render('style', s.id); } },
         { label: 'উপরে নিন', fn: function () { moveStyle(i, -1); } },
         { label: 'নিচে নিন', fn: function () { moveStyle(i, 1); } }
-      ]);
+      ], { title: s.name, sub: catName(s.cat) });
       return '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '</td><td class="r">' + BN(F.filter(function (f) { return f.sid === s.id; }).length) + '</td><td>' + (s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট')) + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
         '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
     }).join('') + '</tbody></table>' + (list.length ? '' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>';
