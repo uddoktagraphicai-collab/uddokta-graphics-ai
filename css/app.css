@@ -1134,3 +1134,29 @@ html,body{overflow-x:hidden;max-width:100%}
   .pp-v4 .pp-tx small{font-size:12.5px}
   .pp-cta{padding:9px 11px;font-size:15px}
 }
+
+
+/* --- পপ-আপ টাইপোগ্রাফি, পাঠযোগ্যতা ও MFS গ্রুপড লোগো --- */
+.payp{color:#111;line-height:1.5}
+.payp .pp-top h3{font-size:22px;font-weight:800;color:#111}
+.payp .pp-step b{font-size:17px;font-weight:700;color:#111;line-height:1.4}
+.payp .pp-help{font-size:14.5px;color:#3f3f46;line-height:1.55;margin-top:8px}
+.payp .pp-note{font-size:14px;color:#3f3f46;line-height:1.55}
+.payp .pp-acct{font-size:15px;color:#27272a}
+.payp .in.pp-in{font-size:18px;font-weight:600;color:#111}
+.pp-v4 .pp-tx b{font-size:18px;font-weight:800;color:#111}
+.pp-v4 .pp-tx small{font-size:14px;color:#3f3f46;line-height:1.45}
+.pp-v4 .pp-cta{font-size:16.5px;padding:11px 14px}
+.pp-num.pp-grp{flex-direction:column;align-items:stretch;gap:10px;padding:14px}
+.pp-mfs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pp-mfs{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;color:#fff;font-size:14px;font-weight:700;line-height:1.2}
+.pp-mfs svg{width:16px;height:16px;flex:none}
+.pp-pers{font-size:13px;font-weight:700;color:#3f3f46;background:#f4f4f5;border:1px solid #e4e4e7;border-radius:999px;padding:3px 10px;margin-left:auto}
+.pp-num-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-num-row b{font-size:22px;font-weight:800;letter-spacing:.6px;font-variant-numeric:tabular-nums;color:#111}
+@media (max-width:419px){
+  .payp .pp-step b{font-size:16px}
+  .pp-v4 .pp-tx b{font-size:17px}
+  .pp-v4 .pp-tx small{font-size:13.5px}
+  .pp-num-row b{font-size:19.5px;letter-spacing:.2px}
+}

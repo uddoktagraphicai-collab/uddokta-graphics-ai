@@ -375,7 +375,7 @@ function normPayIdentifier(input: string | null | undefined): { val: string; typ
 
 // অ্যাডমিন > পেমেন্ট ফ্লো সেটিংস (JSON) — শুধু পরিচিত স্ট্রিং কি-গুলো রাখা হয়
 const PAY_FLOW_KEYS = [
-  'bkash', 'nagad', 'rocket', 'manual_note', 'whatsapp',
+  'bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp',
   'auto_video', 'auto_steps', 'manual_video', 'manual_steps',
   'cred_video', 'app_link'
 ];

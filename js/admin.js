@@ -4334,7 +4334,7 @@ var PAYFLOW_DEF = {
   auto_steps: 'নিচের গাইড ভিডিওটা দেখে নিন, কীভাবে অ্যাপ ব্যবহার করবেন ২ মিনিটেই বুঝে যাবেন।\nএকটা সহজ পাসওয়ার্ড সেট করুন, যাতে অন্য ফোন বা কম্পিউটার থেকেও ঢুকতে পারেন।\nআপনার ব্র্যান্ডের নাম, রং আর লোগো সেটআপ করুন।\nপছন্দের স্টাইল বেছে কমান্ড বানান, ChatGPT-তে দিন, ডিজাইন রেডি!',
   manual_steps: 'নিচের সবুজ বাটনে চাপ দিন, WhatsApp খুলবে আর মেসেজ আগে থেকেই লেখা থাকবে।\nমেসেজের সাথে পেমেন্টের স্ক্রিনশটটি যুক্ত করে পাঠিয়ে দিন।\nযাচাই হলেই আপনার নম্বর/Gmail আর পাসওয়ার্ড WhatsApp-এ পাঠিয়ে দেওয়া হবে।\nসেই পাসওয়ার্ড দিয়ে লগইন করে ব্র্যান্ড সেটআপ করুন, তারপর ডিজাইন শুরু।'
 };
-var PAYFLOW_KEYS = ['bkash', 'nagad', 'rocket', 'manual_note', 'whatsapp', 'auto_video', 'auto_steps', 'manual_video', 'manual_steps', 'cred_video', 'app_link'];
+var PAYFLOW_KEYS = ['bkash', 'nagad', 'rocket', 'upay', 'manual_note', 'whatsapp', 'auto_video', 'auto_steps', 'manual_video', 'manual_steps', 'cred_video', 'app_link'];
 P.payflow = function () {
   return load(['settings'], true).then(function () {
     var s = kv('settings'), pf = {};
@@ -4353,6 +4353,7 @@ P.payflow = function () {
           f('bkash', 'বিকাশ নম্বর (পার্সোনাল)', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
           f('nagad', 'নগদ নম্বর (পার্সোনাল)', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
           f('rocket', 'রকেট নম্বর', 'খালি রাখলে দেখাবে না', '01XXXXXXXXXX') +
+          f('upay', 'উপায় নম্বর', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
           f('whatsapp', 'WhatsApp নম্বর', 'স্ক্রিনশট এই নম্বরে যাবে', '8801XXXXXXXXX') +
         '</div>' +
         ta('manual_note', 'পপ-আপে সেন্ড মানির নির্দেশনা', 'প্রতি লাইনে একটা ধাপ') +

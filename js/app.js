@@ -1152,15 +1152,37 @@ function ppCopy(num, el) {
     if (el) { el.classList.add('ok'); el.innerHTML = I.chk + 'কপি হয়েছে'; setTimeout(function () { if (el) { el.classList.remove('ok'); el.innerHTML = PI.copy + '<span class="ppc-l">কপি করুন</span><span class="ppc-s">কপি</span>'; } }, 2500); }
   }, function () { toast('কপি হয়নি, নম্বরটা নিজে লিখে নিন', 1); });
 }
+var MFS_SVG = {
+  bkash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12.2 3 5.5 11.4l5.4 1.4L12.2 3zm1.3.8-1 8.9 6.3-3.1-5.3-5.8zm-1.1 9.8-5.9-1.5 2.3 5.2 3.6-3.7zm1-.1 4.9 4.7 1.3-5.9-6.2 1.2zm-1.4 1.3-3.1 3.2L12.8 21l-.8-6.2z"/></svg>',
+  nagad: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="2.2"/><path fill="#fff" d="M9.2 16V8h1.9l3.7 4.9V8h1.9v8h-1.8L11.1 11v5H9.2z"/></svg>',
+  rocket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M14.5 3.5c3.2.2 5.8 2.8 6 6-1.4 3.5-4.3 6.3-7.8 7.8l-3.9-3.9c1.5-3.5 4.3-6.4 7.7-7.9zM6.8 14.2l3 3-3.7 1.9c-.6.3-1.3-.4-1-.9l1.7-4z"/></svg>',
+  upay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M7 7h2.8v6.2c0 1.6.9 2.5 2.2 2.5s2.2-.9 2.2-2.5V7H17v6.3c0 3-2 4.9-5 4.9s-5-1.9-5-4.9V7z"/></svg>'
+};
 function ppManualHtml(pc) {
   var f = PF();
-  var M3 = [['bkash', 'বিকাশ', '#e2136e'], ['nagad', 'নগদ', '#f7941d'], ['rocket', 'রকেট', '#8c3494']].filter(function (x) { return String(f[x[0]] || '').trim(); });
-  var nums = M3.map(function (x) {
-    var n = String(f[x[0]]).trim();
-    return '<div class="pp-num' + (PAYP.method === x[0] ? ' on' : '') + '" onclick="ppMethod(\'' + x[0] + '\')">' +
-      '<span class="pp-lab" style="background:' + x[2] + '">' + x[1] + '<small>পার্সোনাল</small></span>' +
-      '<b>' + esc(n) + '</b>' +
-      '<a class="pp-copy" onclick="event.stopPropagation();ppCopy(\'' + esc(n) + '\',this)">' + PI.copy + '<span class="ppc-l">কপি করুন</span><span class="ppc-s">কপি</span></a></div>';
+  var M3 = [
+    ['bkash', 'বিকাশ', '#e2136e'],
+    ['nagad', 'নগদ', '#f7941d'],
+    ['rocket', 'রকেট', '#8c3494'],
+    ['upay', 'উপায়', '#0066b3']
+  ].filter(function (x) { return String(f[x[0]] || '').trim(); });
+  // একই নম্বর হলে ১টা কার্ডেই সব লোগো একসাথে দেখানো হবে (অযথা রিপিট হবে না)
+  var groups = [], byNum = {};
+  M3.forEach(function (x) {
+    var n = String(f[x[0]]).trim(), k = n.replace(/[\s-]/g, '');
+    if (!byNum[k]) { byNum[k] = { num: n, items: [] }; groups.push(byNum[k]); }
+    byNum[k].items.push(x);
+  });
+  var nums = groups.map(function (g) {
+    var isOn = g.items.some(function (x) { return PAYP.method === x[0]; });
+    var firstKey = g.items[0][0];
+    var badges = g.items.map(function (x) {
+      return '<span class="pp-mfs" style="background:' + x[2] + '">' + (MFS_SVG[x[0]] || '') + '<span>' + x[1] + '</span></span>';
+    }).join('');
+    return '<div class="pp-num pp-grp' + (isOn ? ' on' : '') + '" onclick="ppMethod(\'' + firstKey + '\')">' +
+      '<div class="pp-mfs-row">' + badges + '<span class="pp-pers">পার্সোনাল</span></div>' +
+      '<div class="pp-num-row"><b>' + esc(g.num) + '</b>' +
+      '<a class="pp-copy" onclick="event.stopPropagation();ppCopy(\'' + esc(g.num) + '\',this)">' + PI.copy + '<span class="ppc-l">কপি করুন</span><span class="ppc-s">কপি</span></a></div></div>';
   }).join('');
   if (!nums) {
     nums = '<a class="btn pp-wa" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ সেন্ড মানি করে নিতে চাই। নম্বরটা দিন।')) + '" target="_blank" rel="noopener">' + I.wa + 'নম্বর পেতে WhatsApp-এ মেসেজ দিন</a>';
