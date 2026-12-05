@@ -1417,3 +1417,21 @@ html,body{overflow-x:hidden;max-width:100%}
 @media(max-width:899px){
   .ewrap .st{white-space:normal;line-height:1.35}
 }
+
+/* --- টেবিল ৩-ডট অ্যাকশন ও রাইট-ক্লিক কনটেক্সট মেনু --- */
+.dot-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--bdr);background:#fff;color:var(--ink2);display:inline-grid;place-items:center;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.dot-btn:hover{background:var(--bg);border-color:#cbd5e1;color:var(--ink)}
+.dot-btn svg{width:18px;height:18px}
+.ctx-menu{position:fixed;z-index:250;min-width:220px;max-width:280px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:6px;box-shadow:0 14px 36px rgba(15,23,42,.18),0 2px 8px rgba(15,23,42,.08);display:flex;flex-direction:column;gap:2px}
+.ctx-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:#0f172a;font-size:13.5px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer;font-family:inherit;line-height:1.3}
+.ctx-item:hover{background:#f1f5f9}
+.ctx-item.ok{color:#047857}
+.ctx-item.ok:hover{background:#ecfdf5}
+.ctx-item.wa{color:#15803d}
+.ctx-item.wa:hover{background:#f0fdf4}
+.ctx-item.fb{color:#1d4ed8}
+.ctx-item.fb:hover{background:#eff6ff}
+.ctx-item.dng{color:#dc2626}
+.ctx-item.dng:hover{background:#fef2f2}
+.ctx-sep{height:1px;background:#e2e8f0;margin:4px 6px}
+.tbl tbody tr[data-rowmenu]:hover{background:rgba(15,23,42,.025)}

@@ -228,8 +228,80 @@ var I = {
   chevronsLeft: ic('<polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/>', 2.2),
   chevronLeft: ic('<polyline points="15 18 9 12 15 6"/>', 2.2),
   chevronRight: ic('<polyline points="9 18 15 12 9 6"/>', 2.2),
-  chevronsRight: ic('<polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>', 2.2)
+  chevronsRight: ic('<polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>', 2.2),
+  dots: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>'
 };
+
+// --- টেবিল ৩-ডট অ্যাকশন ও রাইট-ক্লিক কনটেক্সট মেনু ---
+var _ctxMap = {}, _ctxSeq = 0;
+function regRowMenu(items) {
+  var id = 'rm_' + (++_ctxSeq);
+  if (_ctxSeq > 5000) { _ctxMap = {}; _ctxSeq = 1; id = 'rm_1'; }
+  _ctxMap[id] = items;
+  return id;
+}
+function rowMenuCell(id) {
+  return '<button type="button" class="dot-btn" onclick="event.stopPropagation();openRowMenu(event,\'' + id + '\',this)" aria-label="অ্যাকশন মেনু" title="অ্যাকশন">' + I.dots + '</button>';
+}
+function closeRowMenu() {
+  var el = $('ctxmenu');
+  if (el) el.remove();
+}
+function openRowMenu(ev, id, anchor) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  closeRowMenu();
+  var items = _ctxMap[id];
+  if (!items || !items.length) return;
+  var box = document.createElement('div');
+  box.id = 'ctxmenu';
+  box.className = 'ctx-menu';
+  items.forEach(function (it, idx) {
+    if (!it) return;
+    if (it.sep) {
+      var sp = document.createElement('div');
+      sp.className = 'ctx-sep';
+      box.appendChild(sp);
+      return;
+    }
+    var cls = 'ctx-item' + (it.tone ? ' ' + it.tone : '');
+    if (it.href) {
+      var a = document.createElement('a');
+      a.className = cls;
+      a.href = it.href;
+      if (!/^tel:|^mailto:/i.test(it.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+      a.textContent = it.label;
+      a.onclick = function () { closeRowMenu(); };
+      box.appendChild(a);
+    } else {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = it.label;
+      b.onclick = function (e) { e.stopPropagation(); closeRowMenu(); if (it.fn) it.fn(); };
+      box.appendChild(b);
+    }
+  });
+  document.body.appendChild(box);
+  var bw = box.offsetWidth || 220, bh = box.offsetHeight || 160;
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var x, y;
+  if (anchor && anchor.getBoundingClientRect) {
+    var r = anchor.getBoundingClientRect();
+    x = Math.min(vw - bw - 10, Math.max(10, r.right - bw));
+    y = (r.bottom + bh + 10 <= vh) ? (r.bottom + 6) : Math.max(10, r.top - bh - 6);
+  } else {
+    x = Math.min(vw - bw - 10, Math.max(10, (ev && ev.clientX) || 20));
+    y = Math.min(vh - bh - 10, Math.max(10, (ev && ev.clientY) || 20));
+  }
+  box.style.left = x + 'px';
+  box.style.top = y + 'px';
+}
+if (!window._ctxBound) {
+  window._ctxBound = 1;
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#ctxmenu')) closeRowMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeRowMenu(); });
+  window.addEventListener('scroll', closeRowMenu, true);
+}
 
 // --- ৩. সেন্ট্রাল API ক্লায়েন্ট (Supabase) ও সেশন ---
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmcnB2aWprZmNzZmV3dGxqbmFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3MjIwODcsImV4cCI6MjExMDI5ODA4N30.p3KtKt4ml0Xn2gSlx_yzF4EKzIBwq_QxHt0VvVqKd5U';
@@ -812,15 +884,17 @@ P.dash = function () {
         expiring.map(function (m) {
           var remUrl = waReminderUrl(m.phone, m.brand, m.days_left);
           var dlTxt = m.days_left <= 0 ? '<b style="color:var(--err)">আজই শেষ</b>' : ('<b style="color:#f59e0b">' + BN(m.days_left) + ' দিন</b>');
-          return '<tr>' +
+          var rm = regRowMenu([
+            { label: 'হোয়াটসঅ্যাপ রিমাইন্ডার', tone: 'wa', href: remUrl },
+            { label: 'প্রোফাইল খুলুন', fn: function () { render('member', m.phone); } },
+            { label: 'ইউজার হিসেবে লগইন করুন', fn: function () { adminImpersonate(m.phone); } }
+          ]);
+          return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
             '<td><div class="th"><div><b>' + esc(m.brand || m.phone) + '</b><small>' + esc(m.phone) + '</small></div></div></td>' +
             '<td>' + esc(m.biz || 'সাধারণ') + '</td>' +
             '<td>' + dt(m.expiry) + '</td>' +
             '<td class="r">' + dlTxt + '</td>' +
-            '<td class="r"><div style="display:inline-flex;gap:8px;align-items:center">' +
-            '<a class="btn sm wa-btn" href="' + remUrl + '" target="_blank" rel="noopener">' + I.wa + ' হোয়াটসঅ্যাপ রিমাইন্ডার</a>' +
-            '<a class="ghost sm" data-go="member" data-arg="' + esc(m.phone) + '">প্রোফাইল</a>' +
-            '</div></td>' +
+            '<td class="r">' + rowMenuCell(rm) + '</td>' +
             '</tr>';
         }).join('') +
         '</tbody></table></div></div>';
@@ -829,9 +903,14 @@ P.dash = function () {
     // ৫. সাম্প্রতিক পেমেন্ট (ইনলাইন EPS যাচাই সহ - শুধুমাত্র সুপার অ্যাডমিন)
     var recentPaymentsHtml = isSup ? ('<div class="pn"><h3>সাম্প্রতিক পেমেন্ট <a data-go="payments">সব দেখুন</a></h3>' +
       (d.recent.length ? '<table class="tbl"><tbody>' + d.recent.map(function (p) {
-        var inlineBtn = (p.status === 'অপেক্ষায়') ?
-          ' <a class="btn sm sec inline-pay-btn" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>' : '';
-        return '<tr><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' + payst(p.status) + inlineBtn + '</div></td></tr>';
+        var rItems = [];
+        if (p.status === 'অপেক্ষায়') {
+          rItems.push({ label: 'অনুমোদন ও লগইন তৈরি করুন', tone: 'ok', fn: function () { payApprove(p.id, p.phone); } });
+          if (!p.manual) rItems.push({ label: 'EPS যাচাই করুন', fn: function () { payCheck(p.id); } });
+        }
+        if (p.phone) rItems.push({ label: 'মেম্বার প্রোফাইল খুলুন', fn: function () { render('member', p.phone); } });
+        var rm = regRowMenu(rItems);
+        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td>' + payst(p.status) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>') : '';
 
     // ৬. শীর্ষ জনপ্রিয় স্টাইল
@@ -1236,7 +1315,24 @@ function drawMembers() {
       slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
         var fbTag = m.paid ? ('<small class="mut2" style="margin-top:3px;color:' + (m.fb_joined ? '#15803d;font-weight:600' : '#b45309') + '">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓' : 'গ্রুপ: জয়েন করেনি') + '</small>') : '';
-        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed" onclick="event.stopPropagation();adminImpersonate(\'' + esc(m.phone) + '\')" title="এই ইউজারের অ্যাকাউন্টে ঢুকুন">লগইন</a><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
+        var phDigits = String(m.phone || '').replace(/[^\d]/g, '');
+        var waNum = /^01\d{9}$/.test(phDigits) ? '88' + phDigits : (/^8801\d{9}$/.test(phDigits) ? phDigits : '');
+        var mItems = [
+          { label: 'প্রোফাইল খুলুন / এডিট', fn: function () { render('member', m.phone); } },
+          { label: 'ইউজার হিসেবে লগইন করুন', fn: function () { adminImpersonate(m.phone); } },
+          { label: 'লগইন মেসেজ (নতুন পাসওয়ার্ড)', tone: 'ok', fn: function () { regenCred(m.phone); } },
+          { label: m.hasPassword ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'পাসওয়ার্ড সেট করুন', fn: function () { openAdminSetPassModal(m.phone); } },
+          { label: m.fb_joined ? 'গ্রুপ জয়েন বাতিল করুন' : 'গ্রুপ: জয়েন করেছে ✓ মার্ক করুন', tone: m.fb_joined ? '' : 'fb', fn: function () { adminToggleFbJoin(m.phone, !m.fb_joined); } }
+        ];
+        if (waNum) {
+          mItems.push({ sep: true });
+          mItems.push({ label: 'কল করুন (' + m.phone + ')', href: 'tel:' + m.phone });
+          mItems.push({ label: 'WhatsApp-এ মেসেজ দিন', tone: 'wa', href: 'https://wa.me/' + waNum });
+        }
+        mItems.push({ sep: true });
+        mItems.push({ label: 'সদস্য মুছুন', tone: 'dng', fn: function () { delMember(m.phone); } });
+        var rm = regRowMenu(mItems);
+        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
       renderPagination({
         total: total,
@@ -1878,16 +1974,26 @@ function drawPays() {
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
       slice.map(function (p) {
         var phRaw = String(p.phone || '').replace(/[^\d]/g, '');
-        var waNum = /^01\d{9}$/.test(phRaw) ? '88' + phRaw : phRaw;
+        var waNum = /^01\d{9}$/.test(phRaw) ? '88' + phRaw : '';
         var isPendingOrFail = p.status === 'অপেক্ষায়' || p.status === 'বাতিল';
         var utmCell = (p.utm_content || p.utm_source || p.utm_campaign)
           ? ('<b>' + esc(p.utm_content || p.utm_source || '—') + '</b>' + (p.utm_source || p.utm_campaign ? '<small class="mut2">' + esc([p.utm_source, p.utm_campaign].filter(Boolean).join(' · ')) + '</small>' : ''))
           : '<span class="mut2">—</span>';
-        return '<tr><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
-          '<td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap">' +
-            (isPendingOrFail && waNum ? '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" href="tel:' + esc(p.phone) + '">কল</a><a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px;color:#16a34a;border-color:#bbf7d0" href="https://wa.me/' + esc(waNum) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-            (p.status === 'অপেক্ষায়' ? '<a class="btn sm" style="height:32px;font-size:12.5px;padding:0 10px;background:#10b981;border-color:#10b981;color:#fff" onclick="payApprove(\'' + esc(p.id) + '\')">অনুমোদন ও লগইন তৈরি করুন</a>' + (p.manual ? '' : '<a class="btn sm sec" style="height:32px;font-size:12.5px;padding:0 10px" onclick="payCheck(\'' + esc(p.id) + '\')">EPS যাচাই</a>') : '') +
-            '<a class="btn sm red" style="height:32px;font-size:12.5px;padding:0 10px" onclick="delPay(\'' + esc(p.id) + '\')">মুছুন</a></div></td></tr>';
+        var pItems = [];
+        if (p.status === 'অপেক্ষায়') {
+          pItems.push({ label: 'অনুমোদন ও লগইন তৈরি করুন', tone: 'ok', fn: function () { payApprove(p.id, p.phone); } });
+          if (!p.manual) pItems.push({ label: 'EPS যাচাই করুন', fn: function () { payCheck(p.id); } });
+        }
+        if (p.phone) pItems.push({ label: 'মেম্বার প্রোফাইল খুলুন', fn: function () { render('member', p.phone); } });
+        if (isPendingOrFail && waNum) {
+          pItems.push({ label: 'কল করুন (' + p.phone + ')', href: 'tel:' + p.phone });
+          pItems.push({ label: 'WhatsApp-এ মেসেজ দিন', tone: 'wa', href: 'https://wa.me/' + waNum });
+        }
+        pItems.push({ sep: true });
+        pItems.push({ label: 'পেমেন্ট মুছুন', tone: 'dng', fn: function () { delPay(p.id); } });
+        var rm = regRowMenu(pItems);
+        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
+          '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
       renderPagination({
         total: total,
@@ -2155,12 +2261,13 @@ function drawWithdraws() {
     '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
       slice.map(function (w) {
         var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
-        return '<tr><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
+        var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }]);
+        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
           '<td>' + srcBadge + '</td>' +
           '<td><b>' + esc(w.method || '—') + '</b></td>' +
           '<td>' + (w.reference ? '<b class="trx">' + esc(w.reference) + '</b>' : '<span class="mut2">—</span>') + (w.note ? '<small class="mut2">' + esc(w.note) + '</small>' : '') + '</td>' +
           '<td class="r"><b style="color:var(--or)">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</b></td>' +
-          '<td class="r"><a class="ed dng" onclick="delWithdrawal(\'' + esc(w.id) + '\')">মুছুন</a></td></tr>';
+          '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table></div>' :
       '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
         (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') +
@@ -2302,8 +2409,16 @@ function drawStyles() {
     cats.map(function (c) { return '<a class="chip' + (A.sf === c.id ? ' on' : '') + '" onclick="A.sf=\'' + esc(c.id) + '\';drawStyles()">' + esc(c.name) + ' <b>' + BN(S.filter(function (s) { return s.cat === c.id; }).length) + '</b></a>'; }).join('') +
     '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>' + bar +
     '<div class="pn tw"><table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
-    list.map(function (s) { var i = S.indexOf(s); return '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + '><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '</td><td class="r">' + BN(F.filter(function (f) { return f.sid === s.id; }).length) + '</td><td>' + (s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট')) + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
-      '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td><a class="ed" data-go="style" data-arg="' + esc(s.id) + '">এডিট</a></td></tr>'; }).join('') + '</tbody></table>' + (list.length ? '' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>';
+    list.map(function (s) {
+      var i = S.indexOf(s);
+      var rm = regRowMenu([
+        { label: 'স্টাইল এডিট করুন', fn: function () { render('style', s.id); } },
+        { label: 'উপরে নিন', fn: function () { moveStyle(i, -1); } },
+        { label: 'নিচে নিন', fn: function () { moveStyle(i, 1); } }
+      ]);
+      return '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '</td><td class="r">' + BN(F.filter(function (f) { return f.sid === s.id; }).length) + '</td><td>' + (s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট')) + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
+        '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
+    }).join('') + '</tbody></table>' + (list.length ? '' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>';
 }
 function bulkTick(id, on) { if (on) A.sel[id] = 1; else delete A.sel[id]; drawStyles(); }
 function bulkAll(on) {
