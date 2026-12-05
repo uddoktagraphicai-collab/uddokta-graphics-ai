@@ -1192,12 +1192,19 @@ html,body{overflow-x:hidden;max-width:100%}
   .payp .pp-body{padding:0 16px 18px}
 }
 
-/* --- অ্যাডমিন ইমপারসোনেশন ব্যানার (স্ক্রল করলেও উপরে ফিক্সড, মোবাইল রেসপনসিভ) --- */
-.impbar{position:sticky;top:0;z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;margin:0 0 8px;background:#0f172a;color:#fff;font-size:13.5px;box-shadow:0 4px 14px rgba(15,23,42,.22)}
+/* --- অ্যাডমিন ইমপারসোনেশন ব্যানার (সবসময় উপরে ফিক্সড, কনটেন্ট নিচ দিয়ে স্ক্রল হবে) --- */
+.impbar{position:fixed;top:0;left:0;right:0;z-index:120;box-sizing:border-box;height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 20px;margin:0;background:#0f172a;color:#fff;font-size:13.5px;box-shadow:0 4px 14px rgba(15,23,42,.22)}
 .impbar .imp-tx{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .impbar a{flex:none;background:#fff;color:#0f172a;font-weight:700;padding:6px 12px;border-radius:7px;cursor:pointer;text-decoration:none;white-space:nowrap;font-size:13px}
 .impbar a:hover{background:#e2e8f0}
-@media(max-width:559px){
-  .impbar{padding:9px 12px;gap:8px;font-size:12.5px}
+body:has(.impbar){padding-top:48px}
+@media(min-width:900px){
+  body:has(.impbar) .side{top:48px}
+}
+@media(max-width:899px){
+  .impbar{height:calc(46px + env(safe-area-inset-top,0px));padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;gap:8px;font-size:12.5px}
   .impbar a{padding:5px 10px;font-size:12px}
+  body:has(.impbar){padding-top:46px}
+  body:has(.impbar) .top{top:calc(46px + env(safe-area-inset-top,0px));padding-top:14px}
+  body:has(.impbar) .top2,body:has(.impbar) .wtop{top:calc(46px + env(safe-area-inset-top,0px));padding-top:12px;min-height:65px}
 }
