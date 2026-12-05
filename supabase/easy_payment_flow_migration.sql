@@ -24,5 +24,5 @@ on conflict (key) do nothing;
 
 -- ৪. পেমেন্ট ফ্লোর ভিডিও, স্টেপ, সেন্ড মানি নম্বর ইত্যাদি (JSON, অ্যাডমিন > পেমেন্ট ফ্লো থেকে বদলানো যাবে)
 insert into public.settings (key, value)
-values ('pay_flow', '{}')
+values ('pay_flow', '{"bkash":"01978376462","nagad":"01978376462","whatsapp":"01978376462"}')
 on conflict (key) do nothing;
