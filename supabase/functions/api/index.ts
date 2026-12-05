@@ -1223,6 +1223,23 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, id: mpId, amount, method: methodLabel, phone: member.phone, sender: senderNorm, trx: trxNorm });
     }
 
+    if (action === 'manual_status') {
+      const mpId = String(q.id || '').trim();
+      const pid = normPayIdentifier(q.phone || q.identifier);
+      if (!/^mp\d{10,}$/.test(mpId) || !pid.type) return json({ ok: false, err: 'অবৈধ অর্ডার তথ্য' });
+      const { data: row } = await supabase
+        .from('payments')
+        .select('id, status')
+        .eq('id', mpId)
+        .eq('phone', pid.val)
+        .maybeSingle();
+      if (!row) return json({ ok: true, status: 'deleted' });
+      const st = String(row.status || '').toLowerCase();
+      if (st === 'success' || st === 'সফল' || st === 'পেইড') return json({ ok: true, status: 'approved' });
+      if (st === 'cancelled' || st === 'বাতিল') return json({ ok: true, status: 'deleted' });
+      return json({ ok: true, status: 'pending' });
+    }
+
     if (!phone && !action.startsWith('a_')) {
       return json({ ok: false, err: 'সঠিক মোবাইল নম্বর অথবা ইমেইল দিন' });
     }

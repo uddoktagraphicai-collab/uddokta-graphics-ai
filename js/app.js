@@ -1379,9 +1379,40 @@ V.wait = function () {
   return wtop((T('tddd8a7fa', 'পেমেন্ট'))) + '<div class="main"><div class="res"><div class="ic n">' + I.clock + ('</div><h1>' + T('t56a5f99c', 'পেমেন্ট যাচাই হচ্ছে, ১–২ মিনিট অপেক্ষা করুন') + '</h1><p>' + T('t4451375a', 'আমরা নিজে থেকে যাচাই করছি। পেমেন্ট হয়ে থাকলে কয়েক সেকেন্ডের মধ্যে মেম্বারশিপ চালু হয়ে যাবে।') + '</p><div style="height:26px"></div>') +
     ('<a class="btn" onclick="checkPaid()">' + T('t11571235', 'চালু হয়েছে কিনা দেখুন') + '</a><a class="btn sec" onclick="doPay()">' + T('t3e637f70', 'আবার পেমেন্ট করুন') + '</a><a class="btn sec" href="') + esc(waUrl) + ('" target="_blank" rel="noopener">' + T('t928c6fb1', 'সমস্যা হলে WhatsApp করুন') + '</a></div></div>');
 };
+function checkManualStatus(mo) {
+  if (!mo || !mo.id || !mo.who) return Promise.resolve(null);
+  return api('manual_status', { id: mo.id, phone: mo.who }).then(function (r) {
+    if (!r || !r.ok) return r;
+    if (r.status === 'approved') {
+      if (_waitPollTimer) { clearInterval(_waitPollTimer); _waitPollTimer = null; }
+      LS.del('eds_manual_order'); S.manualOrder = null;
+      S.paidNeedLogin = mo.who;
+      if (CUR !== 'paid') go('paid');
+    } else if (r.status === 'deleted') {
+      if (_waitPollTimer) { clearInterval(_waitPollTimer); _waitPollTimer = null; }
+      LS.del('eds_manual_order'); S.manualOrder = null;
+      toast('এই অর্ডারটি বাতিল বা মুছে ফেলা হয়েছে', 1);
+      if (CUR === 'wait') go('home');
+    }
+    return r;
+  }).catch(function () { return null; });
+}
 AFTER.wait = function () {
   if (_waitPollTimer) { clearInterval(_waitPollTimer); _waitPollTimer = null; }
-  if (!S.epsBack && !paid() && manualOrder()) return;
+  var mo = !S.epsBack && !paid() ? manualOrder() : null;
+  if (mo) {
+    checkManualStatus(mo);
+    var mTries = 0;
+    _waitPollTimer = setInterval(function () {
+      if (CUR !== 'wait' || mTries >= 30 || !manualOrder()) {
+        clearInterval(_waitPollTimer); _waitPollTimer = null;
+        return;
+      }
+      mTries++;
+      checkManualStatus(manualOrder());
+    }, 8000);
+    return;
+  }
   var useClaim = !(S.phone && S.tok) && !!claimFor(S.lastTx);
   if (!useClaim && (!S.phone || !S.tok)) return;
   var tries = 0;
