@@ -561,7 +561,6 @@
 
   // --- Initial Interactive Setup ---
   fixCtaLinks();
-  renderReviews(DEFAULT_REVIEWS);
   initComparePop();
 
   // Video Modal (Membership Video)
@@ -733,12 +732,28 @@
     if (pid) initLandingMetaPixel(pid);
   }
 
+  var _hasCachedLp = false;
   try {
     var _cachedPid = localStorage.getItem('ug_meta_pixel_id') || '';
     if (_cachedPid) initLandingMetaPixel(_cachedPid);
     var cachedCfg = JSON.parse(localStorage.getItem('lp_config') || 'null');
-    if (cachedCfg) applyLandingConfig(cachedCfg);
+    if (cachedCfg) {
+      _hasCachedLp = true;
+      applyLandingConfig(cachedCfg);
+    }
   } catch (e) {}
+  if (!_hasCachedLp && U) {
+    document.body.classList.add('lp-loading');
+    setTimeout(function () {
+      if (document.body.classList.contains('lp-loading')) {
+        document.body.classList.remove('lp-loading');
+        var stripEl = document.getElementById('rvStrip');
+        if (stripEl && stripEl.querySelector('.rv-sk')) renderReviews(DEFAULT_REVIEWS);
+      }
+    }, 2500);
+  } else if (!_hasCachedLp) {
+    renderReviews(DEFAULT_REVIEWS);
+  }
 
   document.addEventListener('click', function (e) {
     if (!_lpPixelId || typeof window.fbq !== 'function') return;
@@ -755,10 +770,14 @@
     fetch(U + '?q=' + encodeURIComponent(JSON.stringify({ action: 'lp' })))
       .then(function (r) { return r.json(); })
       .then(function (r) {
+        document.body.classList.remove('lp-loading');
         if (r && r.ok) {
           if (r.config) {
             try { localStorage.setItem('lp_config', JSON.stringify(r.config)); } catch (e) {}
             applyLandingConfig(r.config);
+          } else {
+            var stripEl = document.getElementById('rvStrip');
+            if (stripEl && stripEl.querySelector('.rv-sk')) renderReviews(DEFAULT_REVIEWS);
           }
           if (r.pay) {
             handlePublicPayData(r.pay);
@@ -771,8 +790,15 @@
               if (d && d.ok) handlePublicPayData(d);
             }).catch(function () {});
           }
+        } else {
+          var stripEl2 = document.getElementById('rvStrip');
+          if (stripEl2 && stripEl2.querySelector('.rv-sk')) renderReviews(DEFAULT_REVIEWS);
         }
-      }).catch(function () {});
+      }).catch(function () {
+        document.body.classList.remove('lp-loading');
+        var stripEl3 = document.getElementById('rvStrip');
+        if (stripEl3 && stripEl3.querySelector('.rv-sk')) renderReviews(DEFAULT_REVIEWS);
+      });
   }
 
   window.addEventListener('storage', function (e) {
