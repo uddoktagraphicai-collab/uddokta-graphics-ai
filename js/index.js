@@ -160,6 +160,7 @@
         var src = toWebpImg(it.img);
         return '<button type="button" class="ov-shot" data-zoom="' + esc(src) + '" aria-label="স্ক্রিনশট ' + (i + 1) + ' বড় করে দেখুন"><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(it.alt || ('অ্যাপের স্ক্রিনশট ' + (i + 1))) + '" width="360" height="720"></button>';
       }).join('');
+      bindOvNav(box);
     }
     var btn = q('.ov-btn');
     if (btn) {
@@ -167,6 +168,25 @@
       if (o.btn_link && ok(o.btn_link)) btn.setAttribute('href', localLink(o.btn_link));
     }
     sec.hidden = false;
+  }
+
+  function bindOvNav(box) {
+    var stage = box.closest('.ov-stage');
+    if (!stage) return;
+    var prev = stage.querySelector('.ov-nav.prev');
+    var next = stage.querySelector('.ov-nav.next');
+    var sync = function () {
+      if (prev) prev.hidden = box.scrollLeft <= 6;
+      if (next) next.hidden = (box.scrollLeft + box.clientWidth) >= (box.scrollWidth - 6);
+    };
+    if (!box.dataset.navBound) {
+      box.dataset.navBound = '1';
+      box.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      if (prev) prev.addEventListener('click', function () { box.scrollBy({ left: -Math.max(240, box.clientWidth * 0.75), behavior: 'smooth' }); });
+      if (next) next.addEventListener('click', function () { box.scrollBy({ left: Math.max(240, box.clientWidth * 0.75), behavior: 'smooth' }); });
+    }
+    requestAnimationFrame(sync);
   }
 
   // যেকোনো "মেম্বারশিপ নিন" বাটন সরাসরি পেমেন্ট পপ-আপে (/app/checkout) নিয়ে যাবে
