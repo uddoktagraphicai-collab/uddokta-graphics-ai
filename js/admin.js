@@ -1800,7 +1800,7 @@ function delPay(id, ph) {
 
 // --- ৯. পেমেন্ট ভেরিফিকেশন ও অনুমোদন ---
 A.pf = 'অপেক্ষায়';
-A.pf = 'সব'; A.pPage = 1; A.pPerPage = 20;
+A.pf = 'সব'; A.pq = ''; A.pPage = 1; A.pPerPage = 20;
 P.payments = function () {
   return Promise.all([api('a_payments'), api('a_members')]).then(function (rs) {
     if (!rs[0].ok) throw new Error(rs[0].err);
@@ -1819,9 +1819,16 @@ function drawPays() {
   var paidPhones = {};
   L.forEach(function (p) { if (p.status === 'সফল' && p.phone) paidPhones[p.phone] = true; });
   var followList = L.filter(function (p) { return (p.status === 'অপেক্ষায়' || p.status === 'বাতিল') && !paidPhones[p.phone]; });
+  var pq = String(A.pq || '').trim().toLowerCase();
   var list = A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)'
     ? followList
     : L.filter(function (p) { return A.pf === 'সব' || p.status === A.pf; });
+  if (pq) {
+    list = list.filter(function (p) {
+      var hay = [p.id, p.phone, A.brandOf[p.phone], p.sender, p.trx, p.user_trx, p.method].join(' ').toLowerCase();
+      return hay.indexOf(pq) > -1;
+    });
+  }
   A.pPage = Number(A.pPage) || 1;
   A.pPerPage = Number(A.pPerPage) || 20;
   var total = list.length;
@@ -1845,7 +1852,9 @@ function drawPays() {
       return '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px"><b>' + esc(k) + '</b><span>' + BN(utmStats[k].count) + 'টি · ৳' + BN(utmStats[k].amount) + '</span></span>';
     }).join('') + '</div></div>') : '';
 
-  $('plist').innerHTML = utmSummaryHtml + '<div class="chips2">' + C.map(function (c) {
+  $('plist').innerHTML = utmSummaryHtml +
+    '<div class="filt"><div class="srch2">' + I.search + '<input id="pq" placeholder="নম্বর, Gmail, TrxID, প্রেরক, অর্ডার আইডি বা ব্র্যান্ড দিয়ে খুঁজুন..." value="' + esc(A.pq || '') + '" oninput="A.pPage=1;A.pq=this.value;drawPays();var e=$(\'pq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+    '<div class="chips2">' + C.map(function (c) {
     var cnt = c === 'সব' ? L.length : (c === 'ফলো-আপ (ফেল/পেন্ডিং)' ? followList.length : L.filter(function (p) { return p.status === c; }).length);
     return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(cnt) + '</b></a>';
   }).join('') + '</div>' +
