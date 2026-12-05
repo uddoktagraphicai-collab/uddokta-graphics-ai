@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/index.css?v=3.9">
+<link rel="stylesheet" href="css/index.css?v=4.0">
 <script>
 (function() {
   try {
@@ -207,7 +207,12 @@
     <div class="wrap">
       <h2 class="sec-title ak mid"><span class="rv-tpre">কাস্টমাররা </span><span class="hl">কী বলছেন</span></h2>
       <p class="sec-sub">আসল কাস্টমারদের ভিডিও</p>
-      <div class="rv-strip" id="rvStrip"><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure></div>
+      <div class="rv-stage">
+        <button type="button" class="rv-nav prev" aria-label="আগের রিভিউ" hidden>‹</button>
+        <div class="rv-strip" id="rvStrip"><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure><figure class="rv rv-sk"><div class="rv-frame"><div class="rv-sk-box"></div></div></figure></div>
+        <button type="button" class="rv-nav next" aria-label="পরের রিভিউ" hidden>›</button>
+      </div>
+      <div class="rv-dots" id="rvDots" aria-hidden="true"></div>
       <p class="swipe rv-swipe">← সোয়াইপ করে দেখুন →</p>
     </div>
   </section>
@@ -296,6 +301,6 @@
 <!-- তুলনার ছবি বড় করে দেখা -->
 <div class="zoombox" id="zoombox" role="dialog" aria-label="ছবি বড় করে দেখা"><button type="button" aria-label="বন্ধ করুন">×</button><img alt=""></div>
 
-<script src="js/index.js?v=3.6" defer></script>
+<script src="js/index.js?v=3.7" defer></script>
 </body>
 </html>

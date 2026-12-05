@@ -119,6 +119,77 @@
       strip.appendChild(fig);
     });
     initLpImgSkeletons(strip);
+    bindRvNav(strip);
+  }
+
+  function bindRvNav(strip) {
+    var stage = strip && strip.closest ? strip.closest('.rv-stage') : null;
+    if (!stage) return;
+    var prev = stage.querySelector('.rv-nav.prev');
+    var next = stage.querySelector('.rv-nav.next');
+    var dotsBox = document.getElementById('rvDots');
+    var cards = strip.querySelectorAll('.rv:not(.rv-sk)');
+
+    if (dotsBox) {
+      dotsBox.innerHTML = '';
+      if (cards.length > 1) {
+        for (var i = 0; i < cards.length; i++) {
+          (function (idx) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'rv-dot' + (idx === 0 ? ' on' : '');
+            b.setAttribute('aria-label', 'রিভিউ ' + (idx + 1));
+            b.addEventListener('click', function () {
+              var c = cards[idx];
+              if (c) strip.scrollTo({ left: c.offsetLeft - Math.max(0, (strip.clientWidth - c.offsetWidth) / 2), behavior: 'smooth' });
+            });
+            dotsBox.appendChild(b);
+          })(i);
+        }
+      }
+    }
+
+    var sync = function () {
+      var canScroll = strip.scrollWidth > strip.clientWidth + 6;
+      strip.classList.toggle('is-centered', !canScroll);
+      if (prev) {
+        prev.hidden = !canScroll;
+        prev.disabled = strip.scrollLeft <= 6;
+      }
+      if (next) {
+        next.hidden = !canScroll;
+        next.disabled = (strip.scrollLeft + strip.clientWidth) >= (strip.scrollWidth - 6);
+      }
+      if (dotsBox) {
+        dotsBox.style.display = canScroll ? 'flex' : 'none';
+        var dots = dotsBox.querySelectorAll('.rv-dot');
+        if (dots.length && cards.length) {
+          var center = strip.scrollLeft + strip.clientWidth / 2;
+          var best = 0, bestDist = Infinity;
+          for (var j = 0; j < cards.length; j++) {
+            var cardCenter = cards[j].offsetLeft + cards[j].offsetWidth / 2;
+            var d = Math.abs(cardCenter - center);
+            if (d < bestDist) { bestDist = d; best = j; }
+          }
+          for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === best);
+        }
+      }
+    };
+
+    if (!strip.dataset.rvNavBound) {
+      strip.dataset.rvNavBound = '1';
+      strip.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      if (prev) prev.addEventListener('click', function () {
+        var step = (cards[0] ? cards[0].offsetWidth + 16 : 240);
+        strip.scrollBy({ left: -step, behavior: 'smooth' });
+      });
+      if (next) next.addEventListener('click', function () {
+        var step = (cards[0] ? cards[0].offsetWidth + 16 : 240);
+        strip.scrollBy({ left: step, behavior: 'smooth' });
+      });
+    }
+    requestAnimationFrame(sync);
   }
 
   function setBtn(el, txt, targetEl) {
