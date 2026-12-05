@@ -2313,7 +2313,7 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, id: payId });
       }
 
-      // পেমেন্ট/অর্ডার রেকর্ড ডিলিট (ড্যাশবোর্ড আয় রিক্যালকুলেট হবে)
+      // পেমেন্ট/অর্ডার রেকর্ড ডিলিট (ড্যাশবোর্ড আয় ও সফল মেম্বারশিপ মেয়াদ রিক্যালকুলেট হবে)
       if (action === 'a_pay_del') {
         if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const payId = String(q.id || '').trim();
@@ -2324,6 +2324,27 @@ Deno.serve(async (req: Request) => {
 
         const { error: delErr } = await supabase.from('payments').delete().eq('id', payId);
         if (delErr) return json({ ok: false, err: delErr.message });
+
+        const wasSuccess = payRow.status === 'success' || payRow.status === 'সফল' || payRow.status === 'পেইড';
+        if (wasSuccess) {
+          const mem = await findMemberById(supabase, payRow.phone);
+          if (mem && mem.status !== 'blocked' && mem.status !== 'বন্ধ') {
+            const { data: remPays } = await supabase
+              .from('payments')
+              .select('id')
+              .eq('phone', mem.phone)
+              .in('status', ['success', 'সফল', 'পেইড']);
+            if (!remPays || remPays.length === 0) {
+              await supabase.from('members').update({ status: 'new', expiry: null }).eq('phone', mem.phone);
+            } else if (mem.expiry) {
+              const { data: dRow } = await supabase.from('settings').select('value').eq('key', 'days').maybeSingle();
+              const packageDays = Number(dRow?.value) || 365;
+              const nextExp = addDays(mem.expiry, -packageDays);
+              const nextStatus = nextExp >= todayDhaka() ? 'paid' : 'new';
+              await supabase.from('members').update({ expiry: nextExp, status: nextStatus }).eq('phone', mem.phone);
+            }
+          }
+        }
 
         await logActivity(supabase, 'পেমেন্ট রেকর্ড মুছে ফেলা হয়েছে', `আইডি: ${payId}, ফোন: ${payRow.phone}, টাকা: ৳${payRow.amount}, স্ট্যাটাস: ${payRow.status}`);
         return json({ ok: true });

@@ -1787,7 +1787,9 @@ function delMember(ph) {
   }, 1);
 }
 function delPay(id, ph) {
-  typeConfirmBox('পেমেন্টটি মুছে ফেলবেন?', 'এই পেমেন্ট রেকর্ডটি মুছে ফেললে ড্যাশবোর্ডের মাসিক ও মোট আয় স্বয়ংক্রিয়ভাবে হিসাব হয়ে কমে যাবে। এই কাজ আর ফেরত আনা যাবে না।', 'DELETE', 'হ্যাঁ, মুছে ফেলুন', function () {
+  var p = (A.pays || []).filter(function (x) { return x.id === id; })[0];
+  var extra = (p && p.status === 'সফল') ? ' এবং এই সফল পেমেন্টের মেয়াদও মেম্বার অ্যাকাউন্ট থেকে কমে যাবে।' : '।';
+  typeConfirmBox('পেমেন্টটি মুছে ফেলবেন?', 'এই পেমেন্ট রেকর্ডটি মুছে ফেললে ড্যাশবোর্ডের মাসিক ও মোট আয় স্বয়ংক্রিয়ভাবে হিসাব হয়ে কমে যাবে' + extra + ' এই কাজ আর ফেরত আনা যাবে না।', 'DELETE', 'হ্যাঁ, মুছে ফেলুন', function () {
     call('a_pay_del', { id: id }, 'পেমেন্ট মুছে ফেলা হয়েছে ✓').then(function () {
       if (A.page === 'member' && ph) {
         render('member', ph);
@@ -1804,7 +1806,7 @@ A.pf = 'সব'; A.pq = ''; A.pPage = 1; A.pPerPage = 20;
 P.payments = function () {
   return Promise.all([api('a_payments'), api('a_members')]).then(function (rs) {
     if (!rs[0].ok) throw new Error(rs[0].err);
-    A.pays = rs[0].list; A.brandOf = {}; (rs[1].list || []).forEach(function (m) { A.brandOf[m.phone] = m.brand; });
+    A.pays = rs[0].list; A.brandOf = {}; A.memberOf = {}; (rs[1].list || []).forEach(function (m) { A.brandOf[m.phone] = m.brand; A.memberOf[m.phone] = m; });
     A.pending = A.pays.filter(function (p) { return p.status === 'অপেক্ষায়'; }).length;
     var acts = '<a class="btn sm" onclick="addManualPayment()">' + I.plus + 'ম্যানুয়াল পেমেন্ট</a>' +
       '<a class="btn sm sec" data-go="withdraws">' + I.wallet + 'উইথড্র ও ব্যালেন্স</a>' +
@@ -1896,9 +1898,13 @@ function payApprove(id, ph) {
   var p = (A.pays || []).filter(function (x) { return x.id === id; })[0];
   var amt = p ? p.amount : '';
   var phone = ph || (p ? p.phone : '');
+  var mem = (A.memberOf && A.memberOf[phone]) || (A.edit && A.edit.phone === phone ? A.edit : null);
+  var dupWarn = (mem && mem.paid)
+    ? '<div class="note2" style="margin:10px 0;text-align:left"><div><b>সতর্কতা:</b> এই মেম্বার ইতিমধ্যেই <b>পেইড</b> (মেয়াদ: ' + dt(mem.expiry) + ')। অনুমোদন করলে মেয়াদ আরও বাড়বে!</div></div>'
+    : '';
   var payInfo = p && (p.user_trx || p.sender) ? ('<br>' + (p.user_trx ? 'TrxID: <b>' + esc(p.user_trx) + '</b>' : 'প্রেরক: <b>' + esc(p.sender) + '</b>')) : '';
   confirmBox('অনুমোদন ও লগইন তৈরি করবেন?',
-    'অর্ডার আইডি: #' + esc(id) + (phone ? '<br>মেম্বার: <b>' + esc(phone) + '</b>' : '') + (amt ? '<br>টাকার পরিমাণ: <b>৳' + BN(amt) + '</b>' : '') + payInfo +
+    'অর্ডার আইডি: #' + esc(id) + (phone ? '<br>মেম্বার: <b>' + esc(phone) + '</b>' : '') + (amt ? '<br>টাকার পরিমাণ: <b>৳' + BN(amt) + '</b>' : '') + payInfo + dupWarn +
     '<br><br>এক ক্লিকে: পেমেন্ট সফল হবে, মেম্বারশিপ চালু হবে, আর পাসওয়ার্ড না থাকলে ৬ ডিজিটের সহজ পাসওয়ার্ড তৈরি হবে। তারপর লগইন মেসেজ কপি বা WhatsApp-এ পাঠাতে পারবেন।',
     'হ্যাঁ, অনুমোদন করুন',
     function () {
