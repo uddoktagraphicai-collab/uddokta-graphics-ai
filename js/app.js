@@ -581,6 +581,14 @@ V.login = function () {
       '<a class="btn" onclick="loginBuyMembership()">মেম্বারশিপ নিন' + I.arr + '</a>' +
       '<a class="btn sec" data-go="home" style="margin-top:10px">আগে অ্যাপটা ঘুরে দেখুন</a>' +
       '<p class="terms" style="margin-top:16px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
+  } else if (LOGIN_STEP === 'pending_manual') {
+    formBody = '<a class="lback" onclick="editPhone()" style="display:inline-flex;cursor:pointer">' + I.back + changeLabel + '</a>' +
+      '<div class="h1">পেমেন্ট <em>যাচাই হচ্ছে</em></div>' +
+      '<div class="sub"><span style="color:var(--ink);font-weight:700">' + targetLabel + '</span>-এর সেন্ড মানি অর্ডারটি এখনো যাচাই চলছে। যাচাই হলেই লগইনের পাসওয়ার্ড WhatsApp-এ পাঠানো হবে।</div>' +
+      '<div style="height:16px"></div>' +
+      '<a class="btn" data-go="wait">পেমেন্ট স্ট্যাটাস ও WhatsApp দেখুন' + I.arr + '</a>' +
+      '<a class="btn sec" onclick="loginBuyMembership()" style="margin-top:10px">অটোমেটিক পেমেন্টে সাথে সাথে চালু করুন</a>' +
+      '<p class="terms" style="margin-top:16px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
   } else if (LOGIN_STEP === 'nopass') {
     formBody = '<a class="lback" onclick="editPhone()" style="display:inline-flex;cursor:pointer">' + I.back + changeLabel + '</a>' +
       '<div class="h1">পাসওয়ার্ড <em>সেট করা নেই</em></div>' +
@@ -598,9 +606,9 @@ V.login = function () {
       '<p class="terms" style="margin-top:18px"><a onclick="doForgotPassword()" style="color:var(--or);font-weight:600;cursor:pointer">পাসওয়ার্ড ভুলে গেছেন? ওটিপি দিয়ে রিসেট করুন</a></p>' +
       '<p class="terms" style="margin-top:8px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
   } else {
-    formBody = '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + (T('tb2052257', 'ফিরে যান') + '</a><div class="h1">লগইন বা <em>শুরু করুন</em></div><div class="sub">আপনার মোবাইল নম্বর বা ইমেইল এড্রেস লিখুন।</div>') +
-      ('<div class="fl"><label><span>মোবাইল বা ইমেইল</span></label><input class="in" id="lphone" type="text" placeholder="017xxxxxxxx বা name@gmail.com" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:20px"></div>') +
-      ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
+    formBody = '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + (T('tb2052257', 'ফিরে যান') + '</a><div class="h1">মেম্বার <em>লগইন</em></div><div class="sub">মেম্বারশিপ নেওয়া মোবাইল নম্বর বা Gmail লিখুন।</div>') +
+      ('<div class="fl"><label><span>মোবাইল বা Gmail</span></label><input class="in" id="lphone" type="text" placeholder="017xxxxxxxx বা name@gmail.com" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:20px"></div>') +
+      ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms" style="margin-top:14px">এখনো মেম্বারশিপ নেননি? <a onclick="loginBuyMembership()" style="color:var(--or);font-weight:700;cursor:pointer">এখান থেকে নিন</a></p><p class="terms" style="margin-top:10px">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
   }
 
   return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + '</div></div></div>';
@@ -660,14 +668,19 @@ function doPhoneSubmit() {
       // নতুন ফ্লো: অ্যাকাউন্ট তৈরি হয় পেমেন্টের সময়, তাই এখানে ওটিপি পাঠানো হয় না
       LOGIN_STEP = 'nouser';
       renderLogin();
+    } else if (auth && !auth.verified && !auth.has_password) {
+      // ম্যানুয়াল পেমেন্ট এখনো অনুমোদন হয়নি (বা পেমেন্ট বাকি): ওটিপি নয়, স্পষ্ট স্ট্যাটাস দেখাবে
+      var mo = manualOrder();
+      LOGIN_STEP = (mo && mo.who === parsed.val) ? 'pending_manual' : 'nouser';
+      renderLogin();
     } else {
-      // অ্যাকাউন্ট আছে কিন্তু পাসওয়ার্ড সেট হয়নি: ওটিপি দিয়ে পাসওয়ার্ড সেট (পাসওয়ার্ড ভুলে গেছেন?-এর মতো)
+      // ভেরিফায়েড/পেইড অ্যাকাউন্ট কিন্তু পাসওয়ার্ড সেট হয়নি: ওটিপি দিয়ে পাসওয়ার্ড সেট
       LOGIN_STEP = 'nopass';
       renderLogin();
     }
   }).catch(function () {
     busy(0);
-    doSendOtp();
+    toast('নেটওয়ার্ক সমস্যা হচ্ছে, একটু পর আবার চেষ্টা করুন', 1);
   });
 }
 
