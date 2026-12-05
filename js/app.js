@@ -1089,6 +1089,7 @@ function renderPayPopup() {
     var cur = String(PAYP.id || ''), curOk = !!normPayInput(cur).type;
         h = '<div class="payp pp-v4" id="payp">' +
       '<div class="pp-top"><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>মেম্বারশিপ নিন</h3><span class="pp-price">৳' + BN(pc.base) + '<small>/বছর</small></span></div>' +
+      '<div class="pp-body">' +
       '<div class="pp-step" style="margin-top:14px"><span class="pp-sn">১</span><b>আপনার মোবাইল নম্বর বা Gmail লিখুন</b></div>' +
       '<div class="pp-inw' + (curOk ? ' ok' : '') + '"><span class="pp-iic">' + (cur.indexOf('@') > -1 ? PI.mail : (cur ? PI.phone : PI.user)) + '</span>' +
         '<input class="in pp-in" id="ppid" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="01XXXXXXXXX বা Gmail" value="' + esc(PAYP.id) + '" oninput="ppLive(this)">' +
@@ -1114,9 +1115,10 @@ function renderPayPopup() {
         (pc.fee > 0 ? '<span class="pp-note">অটো পেমেন্টে গেটওয়ে চার্জ (' + BN(pc.pct) + '%) যুক্ত</span>' : '') +
         '<a class="pp-wa-mini" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ নিতে চাই, একটু সাহায্য দরকার।' + (PAYP.id ? ' আমার নম্বর/Gmail: ' + PAYP.id : ''))) + '" target="_blank" rel="noopener">' + I.wa + 'সাহায্য লাগলে WhatsApp করুন</a>' +
       '</div>' +
+      '</div>' +
     '</div>';  }
   openSheet(h);
-  var shp = $('sheet'); if (shp) shp.scrollTop = 0;
+  var shp = $('sheet'); if (shp) { shp.scrollTop = 0; var pb = shp.querySelector('.pp-body'); if (pb) pb.scrollTop = 0; }
 }
 function ppErr(msg, focusId) {
   var e = $('pperr');
@@ -1208,6 +1210,7 @@ function ppManualHtml(pc) {
   ]);
   return '<div class="payp" id="payp">' +
     '<div class="pp-top"><a class="pp-bk" onclick="ppBack()" role="button" aria-label="ফিরে যান" title="ফিরে যান">' + I.back + '</a><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>সেন্ড মানি করুন</h3><span class="pp-price">৳' + BN(pc.base) + '</span></div>' +
+    '<div class="pp-body">' +
     '<p class="pp-acct">' + (String(PAYP.id).indexOf('@') > -1 ? PI.mail : PI.phone) + '<span>অ্যাকাউন্ট: <b>' + esc(idLabel(PAYP.id)) + '</b></span><a onclick="ppBack()">বদলান</a></p>' +
     '<div class="pp-step"><span class="pp-sn">১</span><span class="pp-si">' + PI.send + '</span><b>এই নম্বরে ৳' + BN(pc.base) + ' সেন্ড মানি করুন</b></div>' +
     '<div class="pp-nums">' + nums + '</div>' +
@@ -1220,6 +1223,7 @@ function ppManualHtml(pc) {
     '<a class="btn pp-big" onclick="payManualSubmit()">' + PI.ok + 'টাকা পাঠিয়েছি, জমা দিন' + I.arr + '</a>' +
     '<p class="pp-note pp-note-ic">' + PI.shield + 'কোনো পাসওয়ার্ড বানাতে হবে না। যাচাই হলেই লগইনের তথ্য WhatsApp-এ পাঠিয়ে দেওয়া হবে।</p>' +
     ppHelpWa() +
+    '</div>' +
   '</div>';
 }
 function payManualSubmit() {
