@@ -2095,6 +2095,21 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, verified: isV });
       }
 
+      if (action === 'a_member_toggle_fb') {
+        const mId = normPhone(q.phone);
+        if (!mId) return json({ ok: false, err: 'সঠিক মোবাইল নম্বর বা ইমেইল দিন' });
+        const mem = await findMemberById(supabase, mId);
+        if (!mem) return json({ ok: false, err: 'মেম্বার পাওয়া যায়নি' });
+        const isJ = Boolean(q.joined);
+        const { error } = await supabase
+          .from('members')
+          .update({ fb_joined: isJ, fb_joined_at: isJ ? new Date().toISOString() : null })
+          .eq('phone', mem.phone);
+        if (error) return json({ ok: false, err: error.message });
+        await logActivity(supabase, isJ ? 'গ্রুপ জয়েন মার্ক (অ্যাডমিন)' : 'গ্রুপ জয়েন বাতিল (অ্যাডমিন)', `সদস্য: ${mem.phone}`);
+        return json({ ok: true, fb_joined: isJ });
+      }
+
       // মেম্বার ও তাদের সম্পূর্ণ ডেটা ডিলিট (Cascade Delete)
       if (action === 'a_member_del') {
         const mPhone = normPhone(q.phone);

@@ -1447,6 +1447,7 @@ P.member = function (ph) {
       '<a class="btn sm" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="regenCred(\'' + esc(m.phone) + '\')">লগইন মেসেজ (নতুন পাসওয়ার্ড)</a>' +
       '<a class="btn sm" onclick="openAdminSetPassModal(\'' + esc(m.phone) + '\')">' + (m.hasPassword ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'পাসওয়ার্ড সেট করুন') + '</a>' +
       (!m.verified ? '<a class="btn sm sec" onclick="adminToggleVerify(\'' + esc(m.phone) + '\', true)">ম্যানুয়াল ভেরিফাই করুন</a>' : '') +
+      '<a class="btn sm ' + (m.fb_joined ? 'sec' : '') + '" style="' + (m.fb_joined ? '' : 'background:#1877F2;border-color:#1877F2;color:#fff') + '" onclick="adminToggleFbJoin(\'' + esc(m.phone) + '\', ' + (!m.fb_joined) + ')">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓ (বাতিল করুন)' : 'গ্রুপ: জয়েন করেছে ✓ মার্ক করুন') + '</a>' +
       '<a class="btn sm' + (m.verified ? ' red' : ' sec') + '" onclick="adminResetAuth(\'' + esc(m.phone) + '\')">' + (m.verified ? 'ভেরিফিকেশন রিসেট (OTP মোড)' : 'ভেরিফিকেশন ও পাসওয়ার্ড রিসেট') + '</a>' +
       '</div></div>';
 
@@ -1664,6 +1665,11 @@ function adminResetAuth(ph) {
       toast('রিসেট করা যায়নি: ' + (e.message || e), 1);
     });
   }, 1);
+}
+function adminToggleFbJoin(ph, joined) {
+  call('a_member_toggle_fb', { phone: ph, joined: joined }, joined ? 'গ্রুপ জয়েন মার্ক হয়েছে ✓' : 'গ্রুপ জয়েন বাতিল হয়েছে').then(function () {
+    rer();
+  }).catch(function () {});
 }
 function adminToggleVerify(ph, isV) {
   busy(1);
