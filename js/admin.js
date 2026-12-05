@@ -4344,9 +4344,18 @@ P.payflow = function () {
     // প্রথমবার: স্টেপের ঘরে অর্থবহ ডিফল্ট লেখা বসানো থাকবে
     ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) { if (!v[k]) v[k] = PAYFLOW_DEF[k]; });
     v.eps_default_phone = s.eps_default_phone || '01978376462';
-    A.edit = { pf: v };
+    var steps = {};
+    ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) {
+      steps[k] = String(v[k] || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    });
+    A.edit = { pf: v, pfSteps: steps };
     var f = function (k, l, n, ph) { return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label><input class="in" value="' + esc(v[k]) + '" placeholder="' + esc(ph || '') + '" oninput="A.edit.pf.' + k + '=this.value;setDirty()"></div>'; };
-    var ta = function (k, l, n) { return '<div class="fl"><label><span>' + l + '</span>' + (n ? '<small>' + n + '</small>' : '') + '</label><textarea class="in" rows="5" style="height:auto;padding:10px 12px;line-height:1.6" oninput="A.edit.pf.' + k + '=this.value;setDirty()">' + esc(v[k]) + '</textarea></div>'; };
+    var sl = function (k, l) {
+      return '<div class="fl"><label><span>' + l + '</span><small>ধাপ যোগ, আপডেট, উপরে-নিচে বা মুছতে পারবেন</small></label>' +
+        '<div id="pf_list_' + k + '" style="display:grid;gap:8px">' + pfStepsRowsHtml(k) + '</div>' +
+        '<button type="button" class="btn sm sec" style="margin-top:8px" onclick="pfStepAdd(\'' + k + '\')">+ নতুন ধাপ যোগ করুন</button>' +
+      '</div>';
+    };
     return ah('পেমেন্ট ফ্লো', 'পেমেন্ট পপ-আপ, পেমেন্টের পরের Next Steps পেজ আর লগইন মেসেজ এখান থেকে কন্ট্রোল হয়। ভিডিও URL খালি রাখলে ওই ভিডিও অংশটা লুকানো থাকবে।') +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">সেন্ড মানি / ম্যানুয়াল পেমেন্ট</div>' +
         '<div class="g2">' +
@@ -4356,15 +4365,15 @@ P.payflow = function () {
           f('upay', 'উপায় নম্বর', 'খালি রাখলে দেখাবে না', '01XXXXXXXXX') +
           f('whatsapp', 'WhatsApp নম্বর', 'স্ক্রিনশট এই নম্বরে যাবে', '8801XXXXXXXXX') +
         '</div>' +
-        ta('manual_note', 'পপ-আপে সেন্ড মানির নির্দেশনা', 'প্রতি লাইনে একটা ধাপ') +
+        sl('manual_note', 'পপ-আপে সেন্ড মানির নির্দেশনা') +
       '</div>' +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">অটোমেটিক পেমেন্ট সফল হলে (Next Steps)</div>' +
         f('auto_video', 'সেটআপ ও ব্যবহারের গাইড ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
-        ta('auto_steps', 'স্টেপ গাইড', 'প্রতি লাইনে একটা ধাপ') +
+        sl('auto_steps', 'স্টেপ গাইড') +
       '</div>' +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">ম্যানুয়াল পেমেন্ট সাবমিটের পর (Next Steps)</div>' +
         f('manual_video', 'ম্যানুয়াল স্টেপ গাইড ভিডিও (YouTube URL)', 'খালি = ভিডিও লুকানো', 'https://youtu.be/...') +
-        ta('manual_steps', 'স্টেপ গাইড', 'প্রতি লাইনে একটা ধাপ') +
+        sl('manual_steps', 'স্টেপ গাইড') +
       '</div>' +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">অনুমোদনের পর লগইন মেসেজ</div>' +
         '<div class="g2">' +
@@ -4378,6 +4387,50 @@ P.payflow = function () {
       savebar('savePayFlow()');
   });
 };
+function pfStepsRowsHtml(k) {
+  var arr = (A.edit && A.edit.pfSteps && A.edit.pfSteps[k]) || [];
+  if (!arr.length) return '<div class="mut2" style="padding:8px 0;font-size:13px">কোনো ধাপ নেই। নিচের বাটনে চাপ দিয়ে নতুন ধাপ যোগ করুন।</div>';
+  return arr.map(function (txt, idx) {
+    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg)">' +
+      '<span style="font-size:12.5px;font-weight:700;color:var(--or);min-width:44px">ধাপ ' + BN(idx + 1) + '</span>' +
+      '<input class="in" style="flex:1;min-width:200px" value="' + esc(txt) + '" placeholder="ধাপের লেখা লিখুন…" oninput="A.edit.pfSteps.' + k + '[' + idx + ']=this.value;setDirty()">' +
+      '<div style="display:flex;gap:4px">' +
+        (idx > 0 ? '<button type="button" class="btn sm sec" style="padding:0 9px" onclick="pfStepMove(\'' + k + '\',' + idx + ',-1)" title="উপরে নিন">↑</button>' : '') +
+        (idx < arr.length - 1 ? '<button type="button" class="btn sm sec" style="padding:0 9px" onclick="pfStepMove(\'' + k + '\',' + idx + ',1)" title="নিচে নিন">↓</button>' : '') +
+        '<button type="button" class="btn sm red" onclick="pfStepDel(\'' + k + '\',' + idx + ')">মুছুন</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function pfStepRedraw(k) {
+  var el = $('pf_list_' + k);
+  if (el) el.innerHTML = pfStepsRowsHtml(k);
+}
+function pfStepAdd(k) {
+  if (!A.edit || !A.edit.pfSteps) return;
+  A.edit.pfSteps[k] = A.edit.pfSteps[k] || [];
+  A.edit.pfSteps[k].push('');
+  pfStepRedraw(k);
+  setDirty();
+  var el = $('pf_list_' + k);
+  if (el) {
+    var ins = el.querySelectorAll('input');
+    if (ins.length) ins[ins.length - 1].focus();
+  }
+}
+function pfStepDel(k, idx) {
+  if (!A.edit || !A.edit.pfSteps || !A.edit.pfSteps[k]) return;
+  A.edit.pfSteps[k].splice(idx, 1);
+  pfStepRedraw(k);
+  setDirty();
+}
+function pfStepMove(k, idx, dir) {
+  var arr = A.edit && A.edit.pfSteps && A.edit.pfSteps[k];
+  if (!arr || idx + dir < 0 || idx + dir >= arr.length) return;
+  var tmp = arr[idx]; arr[idx] = arr[idx + dir]; arr[idx + dir] = tmp;
+  pfStepRedraw(k);
+  setDirty();
+}
 function savePayFlow() {
   var v = A.edit && A.edit.pf; if (!v) return;
   var dp = String(v.eps_default_phone || '').replace(/\D/g, '');
@@ -4387,6 +4440,14 @@ function savePayFlow() {
   if (badNum.length) return toast((badNum[0] === 'bkash' ? 'বিকাশ' : 'নগদ') + ' নম্বর ১১ ডিজিটের সঠিক মোবাইল নম্বর দিন', 1);
   var out = {};
   PAYFLOW_KEYS.forEach(function (k) { out[k] = String(v[k] || '').trim(); });
+  if (A.edit.pfSteps) {
+    ['manual_note', 'auto_steps', 'manual_steps'].forEach(function (k) {
+      if (Array.isArray(A.edit.pfSteps[k])) {
+        out[k] = A.edit.pfSteps[k].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join('\n');
+        v[k] = out[k];
+      }
+    });
+  }
   call('a_save', { tab: 'settings', rows: [{ key: 'pay_flow', value: JSON.stringify(out) }, { key: 'eps_default_phone', value: dp || '01978376462' }] }, 'পেমেন্ট ফ্লো সেভ হয়েছে ✓').then(function () {
     A.dirty = false;
     var b = $('savebar'); if (b) b.classList.remove('dirty');
