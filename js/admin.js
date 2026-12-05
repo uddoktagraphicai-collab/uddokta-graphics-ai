@@ -1236,7 +1236,7 @@ function drawMembers() {
       slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
         var fbTag = m.paid ? ('<small class="mut2" style="margin-top:3px;color:' + (m.fb_joined ? '#15803d;font-weight:600' : '#b45309') + '">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓' : 'গ্রুপ: জয়েন করেনি') + '</small>') : '';
-        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
+        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td><div style="display:flex;gap:6px;justify-content:flex-end;align-items:center"><a class="ed" onclick="event.stopPropagation();adminImpersonate(\'' + esc(m.phone) + '\')" title="এই ইউজারের অ্যাকাউন্টে ঢুকুন">লগইন</a><a class="ed">খুলুন</a><a class="ed dng" onclick="event.stopPropagation();delMember(\'' + esc(m.phone) + '\')">মুছুন</a></div></td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
       renderPagination({
         total: total,
@@ -1444,6 +1444,7 @@ P.member = function (ph) {
       : 'এই সদস্য এখনো ভেরিফাইড নন। কাস্টমার অ্যাপে এই নম্বর দিলে ৪ সংখ্যার ওটিপি কোড পাঠাবে।';
     var authCard = '<div class="pn" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>লগইন ও ভেরিফিকেশন নিরাপত্তা</h3>' + authBadge + '</div>' +
       '<p style="color:var(--mut);font-size:13.5px;margin:8px 0 14px;line-height:1.5">' + authDesc + '</p><div style="display:flex;gap:10px;flex-wrap:wrap">' +
+      '<a class="btn sm" style="background:#0f172a;border-color:#0f172a;color:#fff" onclick="adminImpersonate(\'' + esc(m.phone) + '\')">ইউজার হিসেবে লগইন করুন</a>' +
       '<a class="btn sm" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="regenCred(\'' + esc(m.phone) + '\')">লগইন মেসেজ (নতুন পাসওয়ার্ড)</a>' +
       '<a class="btn sm" onclick="openAdminSetPassModal(\'' + esc(m.phone) + '\')">' + (m.hasPassword ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'পাসওয়ার্ড সেট করুন') + '</a>' +
       (!m.verified ? '<a class="btn sm sec" onclick="adminToggleVerify(\'' + esc(m.phone) + '\', true)">ম্যানুয়াল ভেরিফাই করুন</a>' : '') +
@@ -1665,6 +1666,19 @@ function adminResetAuth(ph) {
       toast('রিসেট করা যায়নি: ' + (e.message || e), 1);
     });
   }, 1);
+}
+function adminImpersonate(ph) {
+  call('a_member_impersonate', { phone: ph }).then(function (r) {
+    if (!r || !r.ok || !r.session_token) return toast((r && r.err) || 'লগইন করা যায়নি', 1);
+    try {
+      localStorage.setItem('eds_admin_imp', JSON.stringify({ phone: r.phone, returnUrl: location.href, at: Date.now() }));
+      localStorage.setItem('eds_phone', JSON.stringify(r.phone));
+      localStorage.setItem('eds_tok', JSON.stringify(r.session_token));
+      localStorage.setItem('eds_m', JSON.stringify(r.member || {}));
+      localStorage.removeItem('eds_logo');
+    } catch (e) {}
+    location.href = location.protocol === 'file:' ? 'app.html' : '/app/home';
+  }).catch(function () {});
 }
 function adminToggleFbJoin(ph, joined) {
   call('a_member_toggle_fb', { phone: ph, joined: joined }, joined ? 'গ্রুপ জয়েন মার্ক হয়েছে ✓' : 'গ্রুপ জয়েন বাতিল হয়েছে').then(function () {
