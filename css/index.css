@@ -944,3 +944,8 @@ footer a{transition:color .15s}
   .feats{margin-bottom:48px !important}
   #gallery{margin-top:0 !important}
 }
+
+/* --- পাবলিক পেজ ইমেজ শিমার স্কেলিটন --- */
+@keyframes lpSkShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:lpSkShimmer 1.45s ease-in-out infinite}
+img.sk-img-ready{animation:none;background:transparent}

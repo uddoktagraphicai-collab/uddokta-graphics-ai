@@ -374,6 +374,7 @@ function go(v, fromHist) {
   var tab = FLOW[v] || v;
   document.body.className = BARE.indexOf(v) > -1 ? 'bare' : '';
   $('app').innerHTML = (BARE.indexOf(v) > -1 ? '' : side(tab)) + '<section class="view on">' + adminImpBanner(v) + passBanner(v) + V[v]() + '</section>' + (BARE.indexOf(v) > -1 ? '' : drawerHtml(tab));
+  initImgSkeletons($('app'));
   window.scrollTo(0, 0);
   if (prevCur && v !== prevCur && FB_LAST_VIEW !== v) {
     FB_LAST_VIEW = v;
@@ -445,6 +446,58 @@ function closeZoom() { var d = $('zv'); if (d) d.remove(); document.body.classLi
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
 function catName(id) { var c = ((S.c && S.c.cats) || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
 
+function appSkeletonHtml(v) {
+  if (v === 'style') {
+    var chips = '<div class="sk-chips">' + [0, 1, 2, 3, 4].map(function () { return '<div class="sk-chip sk-pulse"></div>'; }).join('') + '</div>';
+    var cards = '<div class="sk-grid">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function () {
+      return '<div class="sk-tcard"><div class="sk-thumb sk-pulse"></div><div class="sk-tmeta"><div class="sk-line w85 sk-pulse"></div><div class="sk-line w55 sk-pulse"></div></div></div>';
+    }).join('') + '</div>';
+    return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' + chips + cards + '</div>';
+  }
+  if (v === 'acct') {
+    return '<div class="sk-wrap"><div class="sk-head"><div class="sk-h1 sk-pulse"></div></div><div class="sk-homegrid">' +
+      '<div class="sk-card"><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w40 sk-pulse"></div></div></div><div class="sk-line w100 sk-pulse"></div><div class="sk-btn sk-pulse"></div></div>' +
+      '<div class="sk-card"><div class="sk-line w55 sk-pulse"></div>' + skHistHtml() + '</div>' +
+    '</div></div>';
+  }
+  return '<div class="sk-wrap">' +
+    '<div class="sk-head"><div class="sk-h1 sk-pulse"></div><div class="sk-sub sk-pulse"></div></div>' +
+    '<div class="sk-homegrid">' +
+      '<div class="sk-card"><div class="sk-row"><div class="sk-av sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div><div class="sk-line w70 sk-pulse"></div><div class="sk-line w100 sk-pulse"></div></div>' +
+      '<div class="sk-card"><div class="sk-line w70 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div><div class="sk-line w55 sk-pulse"></div><div class="sk-btn sk-pulse"></div></div>' +
+    '</div>' +
+  '</div>';
+}
+function skHistHtml() {
+  return [0, 1, 2].map(function () {
+    return '<div class="sk-hist-item"><div class="sk-hist-thumb sk-pulse"></div><div class="sk-lines"><div class="sk-line w55 sk-pulse"></div><div class="sk-line w85 sk-pulse"></div></div></div>';
+  }).join('');
+}
+function skPayHtml() {
+  return [0, 1, 2].map(function () {
+    return '<div class="sk-kv-row"><div class="sk-line w40 sk-pulse"></div><div class="sk-line w20 sk-pulse" style="width:24%"></div></div>';
+  }).join('');
+}
+function initImgSkeletons(root) {
+  if (!root || !root.querySelectorAll) return;
+  var imgs = root.querySelectorAll('img');
+  for (var i = 0; i < imgs.length; i++) {
+    (function (im) {
+      if (im.complete && im.naturalWidth > 0) return;
+      im.classList.add('sk-img-wait');
+      function done() { im.classList.remove('sk-img-wait'); im.classList.add('sk-img-ready'); }
+      im.addEventListener('load', done, { once: true });
+      im.addEventListener('error', done, { once: true });
+    })(imgs[i]);
+  }
+}
+function renderAppBootSkeleton(v) {
+  var tab = FLOW[v] || v;
+  var bare = BARE.indexOf(v) > -1;
+  document.body.className = bare ? 'bare' : '';
+  $('app').innerHTML = (bare ? '' : side(tab)) + '<section class="view on">' + topm() + '<div class="main">' + appSkeletonHtml(v) + '</div>' + (bare ? '' : tabs2(tab)) + '</section>' + (bare ? '' : drawerHtml(tab));
+}
+
 // --- ৬. পেজ ভিউ ও টেমপ্লেট রেন্ডারিং ---
 var V = {}, AFTER = {};
 V.home = function () {
@@ -468,7 +521,7 @@ V.home = function () {
     '<div class="homegrid">' + card + start + '</div>' + mob + ups + '</div>' + tabs2('home');
 };
 V.style = function () {
-  var c = S.c; if (!c) return topm() + ('<div class="main"><p class="empty">' + T('ta2a767e8', 'লোড হচ্ছে…') + '</p></div>') + tabs2('style');
+  var c = S.c; if (!c) return topm() + '<div class="main">' + appSkeletonHtml('style') + '</div>' + tabs2('style');
   var cats = c.cats.filter(function (x) { return c.tpls.some(function (t) { return t.cat === x.id; }); });
   var chips = '<div class="chips"><span class="chip' + (S.filter === 'all' ? ' on' : '') + ('" onclick="setFilter(\'all\')">' + T('t05a1920d', 'সব') + ' <b>') + BN(c.tpls.length) + '</b></span>' + cats.map(function (x) { var n = c.tpls.filter(function (t) { return t.cat === x.id; }).length; return '<span class="chip' + (S.filter === x.id ? ' on' : '') + '" onclick="setFilter(\'' + esc(x.id) + '\')">' + esc(x.name) + ' <b>' + BN(n) + '</b></span>'; }).join('') + '</div>';
   var L = !paid();
@@ -1761,8 +1814,8 @@ V.acct = function () {
     : ('<div class="card"><h3>' + T('tc471512c', 'ব্র্যান্ড') + '</h3><p style="color:var(--mut);font-size:14px;margin-top:8px">' + T('t30850dcc', 'মেম্বারশিপ চালু হলে ব্র্যান্ড সেটআপ করবেন।') + '</p><div style="font-size:14px;color:var(--ink2);margin-top:8px">') + esc(S.phone) + '</div></div>';
   var mem = ('<div class="card"><h3>' + T('tea80659b', 'মেম্বারশিপ') + '</h3><div class="kv" style="margin-top:8px"><div><span>' + T('tc9dfad7d', 'অবস্থা') + '</span>') + st + '</div>' + (m.expiry ? ('<div><span>' + T('t0b41b6d2', 'মেয়াদ') + '</span>') + fmtDate(m.expiry) + '</div>' : '') + (m.paid ? ('<div><span>' + T('t9e6f5013', 'বাকি') + '</span>') + BN(m.daysLeft) + (' ' + T('t79af515e', 'দিন') + '</div>') : '') + '</div>' +
     (m.paid ? ('<a class="btn sec" data-go="member" style="height:46px;font-size:15px;margin-top:16px">' + T('td42fb54e', 'মেয়াদ বাড়ান') + '</a>') : '<a class="btn" data-go="member" style="height:46px;font-size:15px;margin-top:16px">' + (S.payPending ? (T('tf3cd0bbd', 'পেমেন্টের অবস্থা দেখুন')) : (T('t925d8832', 'মেম্বারশিপ নিন · ৳')) + BN(price()) + (T('t95c37f70', '/বছর'))) + '</a>') + '</div>';
-  var hist = '<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>আমার তৈরি ডিজাইন হিস্ট্রি</h3><small id="uhist-count" style="color:var(--mut)"></small></div><div id="uhist" style="margin-top:12px"><div class="empty">লোড হচ্ছে…</div></div></div>';
-  return topm() + '<div class="main">' + head((T('tfaa77e7f', 'অ্যাকাউন্ট')), '', 0) + '<div class="acgrid"><div class="col">' + brand + mem + '</div><div class="col">' + hist + ('<div class="card"><h3>' + T('t81b0f76c', 'পেমেন্টের তালিকা') + '</h3><div class="kv" id="apay" style="margin-top:8px"><div><span>' + T('ta2a767e8', 'লোড হচ্ছে…') + '</span></div></div></div>') +
+  var hist = '<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>আমার তৈরি ডিজাইন হিস্ট্রি</h3><small id="uhist-count" style="color:var(--mut)"></small></div><div id="uhist" style="margin-top:12px;display:flex;flex-direction:column;gap:8px">' + skHistHtml() + '</div></div>';
+  return topm() + '<div class="main">' + head((T('tfaa77e7f', 'অ্যাকাউন্ট')), '', 0) + '<div class="acgrid"><div class="col">' + brand + mem + '</div><div class="col">' + hist + ('<div class="card"><h3>' + T('t81b0f76c', 'পেমেন্টের তালিকা') + '</h3><div class="kv" id="apay" style="margin-top:8px">' + skPayHtml() + '</div></div>') +
     ('<div class="card"><h3>' + T('tdb057a16', 'অন্যান্য') + '</h3><div class="links" style="margin-top:4px"><a data-go="guide">' + T('te1727a11', 'গাইড আর সাপোর্ট') + '</a>') + P.map(function (p) { return '<a onclick="openPolicy(\'' + esc(p.key) + '\')">' + esc(p.title) + '</a>'; }).join('') + '</div></div>' +
     '<a class="btn out" data-go="logout">' + I.out + (T('te5ff418f', 'লগআউট') + '</a></div></div></div>') + tabs2('acct');
 };
@@ -1801,6 +1854,7 @@ function loadUserHistory() {
         '</div>' +
       '</div>';
     }).join('') + (H.length > 5 ? '<a class="ghost" onclick="openHistorySheet()" style="display:block;text-align:center;margin-top:10px;font-size:13px;color:var(--or);cursor:pointer">সব হিস্ট্রি দেখুন (' + BN(H.length) + ') →</a>' : '') + '</div>';
+    initImgSkeletons(el);
   }).catch(function () {
     if (el) el.innerHTML = '<p class="empty">হিস্ট্রি লোড করা যায়নি</p>';
   });
@@ -2030,6 +2084,8 @@ function boot() {
   if (S.c) {
     if (S.c.settings && S.c.settings.meta_pixel_id) initMetaPixel(S.c.settings.meta_pixel_id);
     go(start); if (entry === 'checkout') nav('member');
+  } else {
+    renderAppBootSkeleton(start);
   }
   api('content').then(function (r) {
     if (!r.ok) return toast((T('t9cfa3898', 'সার্ভার:') + ' ') + (r.err || (T('t63de2ba5', 'কন্টেন্ট আসেনি'))), 1);

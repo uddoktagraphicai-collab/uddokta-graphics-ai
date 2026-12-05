@@ -652,6 +652,42 @@ window.addEventListener('popstate', function (e) {
   A.dirty = false;
   render(s.p || 'dash', s.a || '');
 });
+function adminSkeletonHtml(p) {
+  var head = '<div class="sk-head">' +
+    '<div class="sk-title-bar sk-pulse"></div>' +
+    '<div class="sk-sub-bar sk-pulse"></div>' +
+  '</div>';
+  var tblRows = function (n) {
+    var s = '';
+    for (var i = 0; i < n; i++) {
+      s += '<div class="sk-tbl-row">' +
+        '<div class="sk-av sk-pulse"></div>' +
+        '<div class="sk-col"><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div></div>' +
+        '<div class="sk-pill sk-pulse"></div>' +
+        '<div class="sk-act sk-pulse"></div>' +
+      '</div>';
+    }
+    return '<div class="sk-tbl">' + s + '</div>';
+  };
+  if (p === 'dash') {
+    var kpis = '<div class="sk-kpi-grid">' + [0, 1, 2, 3].map(function () {
+      return '<div class="sk-kpi"><div class="sk-bar sm sk-pulse"></div><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div></div>';
+    }).join('') + '</div>';
+    var panels = '<div class="sk-panels">' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sk-pulse" style="height:120px;border-radius:10px"></div></div>' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div><div class="sk-bar md sk-pulse"></div></div>' +
+    '</div>';
+    return '<div class="am-skeleton">' + head + kpis + panels + tblRows(4) + '</div>';
+  }
+  if (p === 'member' || p === 'settings' || p === 'payflow') {
+    return '<div class="am-skeleton">' + head + '<div class="sk-panels">' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sk-pulse" style="height:40px"></div><div class="sk-bar sk-pulse" style="height:40px"></div></div>' +
+      '<div class="sk-panel"><div class="sk-bar lg sk-pulse"></div><div class="sk-bar md sk-pulse"></div><div class="sk-bar sm sk-pulse"></div><div class="sk-bar sk-pulse" style="height:84px"></div></div>' +
+    '</div></div>';
+  }
+  var toolbar = '<div class="sk-toolbar"><div class="sk-search sk-pulse"></div><div class="sk-chips"><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div></div></div>';
+  return '<div class="am-skeleton">' + head + toolbar + tblRows(6) + '</div>';
+}
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
   if (!A.tok) p = 'login';
@@ -667,19 +703,7 @@ function render(p, arg) {
 
   startTopProgress();
 
-  var skeleton = '<div class="am-skeleton">' +
-    '<div class="sk-head">' +
-      '<div class="sk-title-bar sk-pulse"></div>' +
-      '<div class="sk-sub-bar sk-pulse"></div>' +
-    '</div>' +
-    '<div class="sk-card sk-pulse">' +
-      '<div class="sk-loader-center">' +
-        '<div class="sk-spinner"></div>' +
-        '<div class="sk-text">তথ্য লোড হচ্ছে…</div>' +
-        '<div class="sk-sub">অনুগ্রহ করে একটু অপেক্ষা করুন</div>' +
-      '</div>' +
-    '</div>' +
-  '</div>';
+  var skeleton = adminSkeletonHtml(p);
 
   if (!$('am')) {
     $('app').innerHTML = side() + '<main class="amain">' + mtop() + '<div class="am" id="am">' + skeleton + '</div></main>';

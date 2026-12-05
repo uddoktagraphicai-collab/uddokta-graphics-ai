@@ -784,6 +784,21 @@
 
   window.__lpApplyConfig = applyLandingConfig;
 
+  function initLpImgSkeletons() {
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (im) {
+        if (im.complete && im.naturalWidth > 0) return;
+        im.classList.add('sk-img-wait');
+        function done() { im.classList.remove('sk-img-wait'); im.classList.add('sk-img-ready'); }
+        im.addEventListener('load', done, { once: true });
+        im.addEventListener('error', done, { once: true });
+      })(imgs[i]);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLpImgSkeletons);
+  else initLpImgSkeletons();
+
   if ('serviceWorker' in navigator) {
     if (location.protocol === 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
       window.addEventListener('load', function () {

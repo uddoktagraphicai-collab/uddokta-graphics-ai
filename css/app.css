@@ -1208,3 +1208,36 @@ body:has(.impbar){padding-top:48px}
   body:has(.impbar) .top{top:calc(46px + env(safe-area-inset-top,0px));padding-top:14px}
   body:has(.impbar) .top2,body:has(.impbar) .wtop{top:calc(46px + env(safe-area-inset-top,0px));padding-top:12px;min-height:65px}
 }
+
+/* --- আধুনিক স্কেলিটন লোডার ও ইমেজ শিমার (কারেন্ট লাইট থিম অনুযায়ী) --- */
+@keyframes appSkShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk-pulse{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;border-radius:8px}
+.sk-wrap{display:flex;flex-direction:column;gap:18px;animation:appSkIn .18s ease-out}
+@keyframes appSkIn{from{opacity:0}to{opacity:1}}
+.sk-head{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.sk-h1{width:min(280px,72%);height:30px;border-radius:9px}
+.sk-sub{width:min(420px,92%);height:16px;border-radius:6px}
+.sk-homegrid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.sk-homegrid{grid-template-columns:1.15fr .85fr;gap:20px}}
+.sk-card{background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.sk-row{display:flex;align-items:center;gap:12px}
+.sk-av{width:46px;height:46px;border-radius:12px;flex:none}
+.sk-lines{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sk-line{height:13px;border-radius:6px}
+.sk-line.w40{width:40%}.sk-line.w55{width:55%}.sk-line.w70{width:70%}.sk-line.w85{width:85%}.sk-line.w100{width:100%}
+.sk-btn{height:44px;border-radius:11px;width:100%;margin-top:4px}
+.sk-chips{display:flex;gap:8px;overflow:hidden;padding:2px 0}
+.sk-chip{height:34px;width:82px;border-radius:999px;flex:none}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.sk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:1050px){.sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sk-tcard{background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.sk-thumb{aspect-ratio:1/1;width:100%;border-radius:0}
+.sk-tmeta{padding:12px;display:flex;flex-direction:column;gap:8px}
+.sk-kv{display:flex;flex-direction:column;gap:10px}
+.sk-kv-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e5e7eb)}
+.sk-kv-row:last-child{border-bottom:0}
+.sk-hist-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--card2,#f8fafc);border:1px solid var(--line,#dfe1e5);border-radius:10px}
+.sk-hist-thumb{width:44px;height:44px;border-radius:7px;flex:none}
+img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;color:transparent}
+img.sk-img-ready{animation:none;background:transparent}
