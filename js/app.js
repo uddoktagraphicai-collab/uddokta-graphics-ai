@@ -134,11 +134,14 @@ function api(action, data) {
   data = data || {}; data.action = action;
   if (typeof S !== 'undefined' && S.tok && !data.tok) data.tok = S.tok;
   if (window.MOCK) return MOCK(data);
+  var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 18000) : null;
   return fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  }).then(function (r) { return r.text(); }).then(function (t) {
+    body: JSON.stringify(data),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (r) { if (timer) clearTimeout(timer); return r.text(); }, function (err) { if (timer) clearTimeout(timer); throw err; }).then(function (t) {
     var parsed;
     try { parsed = JSON.parse(t); } catch (e) { throw new Error((T('t50b6ef8a', 'সার্ভার থেকে ভুল উত্তর:') + ' ') + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 90)); }
     if (parsed && parsed.auth === false && typeof S !== 'undefined' && S.phone) {
