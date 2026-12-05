@@ -1211,7 +1211,7 @@ body:has(.impbar){padding-top:48px}
 
 /* --- আধুনিক স্কেলিটন লোডার ও ইমেজ শিমার (কারেন্ট লাইট থিম অনুযায়ী) --- */
 @keyframes appSkShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.sk-pulse{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;border-radius:8px}
+.sk-pulse{background:linear-gradient(90deg,#e2e8f0 20%,#f8fafc 50%,#e2e8f0 80%);background-size:200% 100%;animation:appSkShimmer 1.35s ease-in-out infinite;border-radius:8px}
 .sk-wrap{display:flex;flex-direction:column;gap:18px;animation:appSkIn .18s ease-out}
 @keyframes appSkIn{from{opacity:0}to{opacity:1}}
 .sk-head{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}

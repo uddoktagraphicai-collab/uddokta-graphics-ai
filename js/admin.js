@@ -666,12 +666,25 @@ function initAdminImgSkeletons(root) {
   }
 }
 function adminSkeletonHtml(p) {
-  var head = '<div class="sk-head">' +
-    '<div class="sk-title-bar sk-pulse"></div>' +
-    '<div class="sk-sub-bar sk-pulse"></div>' +
+  var hasMultiActs = (p === 'members' || p === 'payments' || p === 'withdraws');
+  var actsHtml = p === 'dash' ? '' :
+    '<div class="sk-ah-acts">' +
+      (hasMultiActs ? '<div class="sk-hbtn sk-pulse"></div><div class="sk-hbtn sm sk-pulse"></div>' : '') +
+      '<div class="sk-hbtn sk-pulse"></div>' +
+    '</div>';
+  var head = '<div class="sk-ah">' +
+    '<div class="sk-head" style="margin-bottom:0">' +
+      '<div class="sk-title-bar sk-pulse"></div>' +
+      (p === 'dash' ? '<div class="sk-sub-bar sk-pulse"></div>' : '') +
+    '</div>' + actsHtml +
   '</div>';
   var tblRows = function (n, thumbSq) {
-    var s = '';
+    var s = '<div class="sk-tbl-head">' +
+      '<div class="sk-bar sm sk-pulse" style="width:16%"></div>' +
+      '<div class="sk-bar sm sk-pulse" style="width:18%"></div>' +
+      '<div class="sk-bar sm sk-pulse" style="width:14%"></div>' +
+      '<div class="sk-bar sm sk-pulse" style="width:14%;margin-left:auto"></div>' +
+    '</div>';
     for (var i = 0; i < n; i++) {
       s += '<div class="sk-tbl-row">' +
         '<div class="' + (thumbSq ? 'sk-thumb-sq' : 'sk-av') + ' sk-pulse"></div>' +
@@ -703,8 +716,11 @@ function adminSkeletonHtml(p) {
     '</div></div>';
   }
   var isMediaTbl = (p === 'styles' || p === 'posts' || p === 'cats' || p === 'biz');
-  var toolbar = '<div class="sk-toolbar"><div class="sk-search sk-pulse"></div><div class="sk-chips"><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div><div class="sk-chip sk-pulse"></div></div></div>';
-  return '<div class="am-skeleton">' + head + toolbar + tblRows(6, isMediaTbl) + '</div>';
+  var hasSearch = (p === 'members' || p === 'payments' || p === 'withdraws' || p === 'sms' || p === 'log' || p === 'fixes');
+  var chipWidths = (p === 'members') ? ['w1', 'w1', 'w3', 'w3', 'w3', 'w3', 'w4', 'w2', 'w1'] : ['w1', 'w2', 'w3', 'w2', 'w3'];
+  var searchRow = hasSearch ? '<div class="sk-search-row"><div class="sk-search sk-pulse"></div></div>' : '';
+  var chipsRow = '<div class="sk-chips">' + chipWidths.map(function (w) { return '<div class="sk-chip ' + w + ' sk-pulse"></div>'; }).join('') + '</div>';
+  return '<div class="am-skeleton">' + head + searchRow + chipsRow + tblRows(6, isMediaTbl) + '</div>';
 }
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
