@@ -1167,10 +1167,10 @@ function ppCopy(num, el) {
   }, function () { toast('কপি হয়নি, নম্বরটা নিজে লিখে নিন', 1); });
 }
 var MFS_LOGO = {
-  bkash: 'images/mfs-bkash.jpg',
-  nagad: 'images/mfs-nagad.jpg',
-  rocket: 'images/mfs-rocket.jpg',
-  upay: 'images/mfs-upay.jpg'
+  bkash: 'images/mfs-bkash.jpg?v=2',
+  nagad: 'images/mfs-nagad.jpg?v=2',
+  rocket: 'images/mfs-rocket.jpg?v=2',
+  upay: 'images/mfs-upay.jpg?v=2'
 };
 function ppManualHtml(pc) {
   var f = PF();
