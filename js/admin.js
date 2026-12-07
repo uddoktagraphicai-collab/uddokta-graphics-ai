@@ -639,7 +639,7 @@ function isAdminStandalone() {
   try { ss = sessionStorage.getItem('ug_adm_pwa') === '1'; } catch (e) {}
   return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
-function canShowAdminInstall() { return !isAdminStandalone() && (!!ADM_INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
+function canShowAdminInstall() { return !isAdminStandalone(); }
 function adminInstallBtnHtml(compact) {
   var hideAttr = canShowAdminInstall() ? '' : ' hidden';
   if (compact) return '<a class="pwa-top-btn" onclick="doAdminInstall()"' + hideAttr + '>↓ ইনস্টল</a>';
@@ -658,9 +658,11 @@ function doAdminInstall() {
     ADM_INST.userChoice.then(function () { ADM_INST = null; syncAdminInstallBtns(); });
     return;
   }
-  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua);
-  var msg = ios ? 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন।' : 'ব্রাউজারের ⋮ মেনু থেকে "Install App" বা "Add to Home screen" চাপুন।';
-  toast(msg);
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inapp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(ua);
+  var msg = inapp ? 'ইন-অ্যাপ ব্রাউজারে ইনস্টল হয় না। উপরের ⋮ মেনু থেকে "Open in Chrome" চাপুন, তারপর ইনস্টল করুন।'
+    : ios ? 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন।'
+    : 'ব্রাউজারের উপরের ⋮ মেনু থেকে "Install app" অথবা "Add to Home screen" চাপুন।';
+  modal('<h3>অ্যাডমিন অ্যাপ ইনস্টল করুন</h3><p style="color:var(--mut);font-size:14px;line-height:1.6;margin:10px 0 16px">' + esc(msg) + '</p><div class="macts"><a class="btn sm" onclick="closeModal()">বুঝেছি</a></div>', 'sm');
 }
 function side() {
   var cur = OWNER[A.page] || A.page;

@@ -1809,7 +1809,7 @@ function isAppStandalone() {
   try { ss = sessionStorage.getItem('ug_pwa') === '1'; } catch (e) {}
   return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
-function canShowAppInstall() { return !isAppStandalone() && (!!INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
+function canShowAppInstall() { return !isAppStandalone(); }
 function appInstallBtnHtml(compact) {
   var hideAttr = canShowAppInstall() ? '' : ' hidden';
   if (compact) return '<a class="pwa-top-btn" onclick="doInstall()"' + hideAttr + '>↓ ইনস্টল</a>';
