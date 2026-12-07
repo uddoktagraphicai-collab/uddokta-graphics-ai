@@ -997,12 +997,12 @@ P.dash = function () {
 
     // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড (সুপার অ্যাডমিনের জন্য আয়, সাধারণ অ্যাডমিনের জন্য অপারেশনাল)
     var kpisHtml = isSup ? ('<div class="kpis">' +
-      kpi('আজকের আয়', '৳' + BN(todayRev.toLocaleString('en-IN')), BN(todaySales) + 'টি পেইড সেলস · আজ নতুন রেজিস্ট্রেশন ' + BN(todayNewMem) + ' জন', 'orc', 'payments') +
+      kpi('আজকের আয়', '৳' + BN(todayRev.toLocaleString('en-IN')), BN(todaySales) + 'টি পেমেন্ট · নতুন অ্যাকাউন্ট ' + BN(todayNewMem) + 'টি', 'orc', 'payments') +
       kpi('এই মাসের আয়', '৳' + BN(d.revMonth.toLocaleString('en-IN')), 'শুরু থেকে মোট আয় ৳' + BN(d.revTotal.toLocaleString('en-IN')), '', 'payments') +
       kpi('চালু মেম্বারশিপ', BN(d.paid) + ' জন', (d.soon ? '১৫ দিনে মেয়াদ শেষ হবে ' + BN(d.soon) + ' জনের' : 'মোট ' + BN(d.members) + ' জনের মধ্যে পেইড চালু'), 'okc', 'members') +
       kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles') +
       '</div>') : ('<div class="kpis">' +
-      kpi('মোট মেম্বার', BN(d.members) + ' জন', 'আজ নতুন রেজিস্ট্রেশন ' + BN(todayNewMem) + ' জন', 'orc', 'members') +
+      kpi('মোট মেম্বার', BN(d.members) + ' জন', 'আজ নতুন অ্যাকাউন্ট ' + BN(todayNewMem) + 'টি', 'orc', 'members') +
       kpi('চালু মেম্বারশিপ', BN(d.paid) + ' জন', (d.soon ? '১৫ দিনে মেয়াদ শেষ হবে ' + BN(d.soon) + ' জনের' : 'মোট ' + BN(d.members) + ' জনের মধ্যে পেইড চালু'), 'okc', 'members') +
       kpi('মেয়াদ শেষের পথে', BN(d.soon) + ' জন', '১৫ দিনের মধ্যে রিনিউয়াল ফলো-আপ', (d.soon ? 'badc' : 'okc'), 'members') +
       kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles') +
