@@ -1260,3 +1260,8 @@ body:has(.impbar){padding-top:48px}
 .sk-cl-ic{width:42px;height:42px;border-radius:12px;flex:none}
 img.sk-img-wait{background:linear-gradient(90deg,#eceff3 25%,#f7f9fc 50%,#eceff3 75%);background-size:200% 100%;animation:appSkShimmer 1.45s ease-in-out infinite;color:transparent;opacity:.88;transition:opacity .22s ease}
 img.sk-img-ready{animation:none;background:transparent;opacity:1}
+.pwa-inst-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 12px;margin-top:8px;border-radius:10px;background:#fff5f5;border:1.5px solid rgba(197,33,39,.28);color:var(--or,#c52127);font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
+.pwa-inst-btn:hover{background:#ffe9ea;border-color:var(--or,#c52127)}
+.pwa-inst-btn svg{width:17px;height:17px;flex:none}
+.pwa-top-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;background:#fff5f5;border:1px solid rgba(197,33,39,.3);color:var(--or,#c52127);font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.pwa-inst-btn[hidden],.pwa-top-btn[hidden]{display:none}

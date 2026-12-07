@@ -587,6 +587,31 @@ var NAV = [
 ];
 var OWNER = { member: 'members', style: 'styles' };
 function closeNav() { document.body.classList.remove('navon'); }
+var ADM_INST = null;
+function isAdminStandalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function canShowAdminInstall() { return !isAdminStandalone() && (!!ADM_INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
+function adminInstallBtnHtml(compact) {
+  var hideAttr = canShowAdminInstall() ? '' : ' hidden';
+  if (compact) return '<a class="pwa-top-btn" onclick="doAdminInstall()"' + hideAttr + '>↓ ইনস্টল</a>';
+  return '<a class="pwa-inst-btn" onclick="doAdminInstall()"' + hideAttr + '>' + I.plus + '<span>অ্যাডমিন অ্যাপ ইনস্টল</span></a>';
+}
+function syncAdminInstallBtns() {
+  var show = canShowAdminInstall();
+  var els = document.querySelectorAll('.pwa-inst-btn,.pwa-top-btn');
+  for (var i = 0; i < els.length; i++) els[i].hidden = !show;
+}
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ADM_INST = e; syncAdminInstallBtns(); });
+window.addEventListener('appinstalled', function () { ADM_INST = null; syncAdminInstallBtns(); toast('অ্যাডমিন অ্যাপ ইনস্টল হয়েছে ✓'); });
+function doAdminInstall() {
+  if (ADM_INST) {
+    ADM_INST.prompt();
+    ADM_INST.userChoice.then(function () { ADM_INST = null; syncAdminInstallBtns(); });
+    return;
+  }
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua);
+  var msg = ios ? 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন।' : 'ব্রাউজারের ⋮ মেনু থেকে "Install App" বা "Add to Home screen" চাপুন।';
+  toast(msg);
+}
 function side() {
   var cur = OWNER[A.page] || A.page;
   var isSup = isSuperAdmin();
@@ -602,9 +627,9 @@ function side() {
 
   return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm" style="' + (isSup ? '' : 'background:rgba(99,102,241,0.15);color:#818cf8;border-color:rgba(99,102,241,0.3)') + '">' + roleLabel + '</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
     filteredNav.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending && isSup ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
-    '</nav><div class="sfoot"><a class="site-visit" href="/?preview=1" target="_blank" rel="noopener" title="ল্যান্ডিং পেজ প্রিভিউ দেখুন">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a><div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app" target="_blank" style="color:var(--ink2)">অ্যাপ দেখুন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
+    '</nav><div class="sfoot">' + adminInstallBtnHtml(false) + '<div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app/login" target="_blank" style="color:var(--ink2)">ইউজার লগইন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
 }
-function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b></div>'; }
+function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b>' + adminInstallBtnHtml(true) + '</div>'; }
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     var ov = $('mov');
@@ -804,7 +829,9 @@ var P = {}, AF = {};
 P.login = function () {
   return '<div class="alog"><div class="abox2"><img src="' + LOGO + '" alt="" style="width:54px;height:54px;object-fit:contain"><h1>অ্যাডমিন প্যানেল</h1><p>উদ্যোক্তা গ্রাফিক্স AI</p>' +
     '<div class="fl"><label><span>পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="apass" type="password" autocomplete="current-password" placeholder="অ্যাডমিন বা সুপার অ্যাডমিন পাসওয়ার্ড লিখুন" onkeydown="if(event.key===\'Enter\')doLogin()"><button type="button" class="eye-btn" onclick="togglePass(\'apass\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
-    '<a class="btn" onclick="doLogin()" style="margin-top:18px">লগইন করুন</a></div></div>';
+    '<a class="btn" onclick="doLogin()" style="margin-top:18px">লগইন করুন</a>' +
+    '<a class="btn sec" href="/app/login" style="margin-top:10px">ইউজার লগইনে যান →</a>' +
+    '<div style="margin-top:10px">' + adminInstallBtnHtml(false) + '</div></div></div>';
 };
 function doLogin() {
   var p = $('apass').value; if (!p) return toast('পাসওয়ার্ড দিন', 1);

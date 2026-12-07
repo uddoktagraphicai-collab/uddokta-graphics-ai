@@ -406,11 +406,11 @@ function side(tab) {
   else mem = '<div class="mem"><div class="lab" style="color:var(--or)"><i style="background:var(--or)"></i>' + (m.expired ? (T('t91e4d553', 'মেয়াদ শেষ')) : (T('t806d0cd6', 'ঘুরে দেখছেন'))) + '</div><b>' + (m.expired ? (T('tb5cd28f6', 'মেয়াদ বাড়িয়ে নিন')) : (T('tab1e6d53', 'সব স্টাইল লক করা'))) + ('</b><p>' + T('t667044e8', '৳')) + BN(price()) + (' ' + T('t39e90da0', '/ বছর · প্রতিদিন ১ টাকা') + '</p><a class="btn" data-go="member" style="height:42px;font-size:15px;margin-top:12px">' + T('tbc82fc73', 'মেম্বারশিপ নিন') + '</a></div>');
   var me = S.phone ? '<div class="me">' + logoBox('av') + '<div>' + esc(m.brand || (T('t527707e0', 'আপনার ব্র্যান্ড'))) + '<small>' + esc(S.phone) + ('</small></div><a data-go="logout" title="' + T('te5ff418f', 'লগআউট') + '">') + I.out + '</a></div>'
     : '<div class="me"><div class="av" style="background:var(--card2);color:var(--mut)">' + I.user.replace('class="i"', 'class="i" width="18" height="18"') + ('</div><div>' + T('tb5baccc8', 'অতিথি') + '<small>' + T('t15b7f843', 'লগইন করা নেই') + '</small></div><a data-go="login" style="font-size:14px;color:var(--ink2);text-decoration:none">' + T('t86b9a1b4', 'লগইন') + '</a></div>');
-  var siteBtn = '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>';
+  var pwaBtn = appInstallBtnHtml(false);
   return '<aside class="side"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '<small>by eCom Design Solution</small></div></div><nav class="nav">' +
-    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + siteBtn + me + '</div></aside>';
+    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + pwaBtn + me + '</div></aside>';
 }
-function topm() { return '<header class="top2"><a class="hb" onclick="drawer(true)">' + I.menu + '</a><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div>' + memPill() + '</header>'; }
+function topm() { return '<header class="top2"><a class="hb" onclick="drawer(true)">' + I.menu + '</a><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div>' + appInstallBtnHtml(true) + memPill() + '</header>'; }
 function tabs2(tab) {
   var TB = [['home', (T('tc51a0460', 'হোম')), 'home'], ['style', (T('te28e2a93', 'স্টাইল')), 'grid'], null, ['guide', (T('t5ca7944f', 'গাইড')), 'play'], ['acct', (T('tfaa77e7f', 'অ্যাকাউন্ট')), 'user']];
   return '<nav class="tabs2">' + TB.map(function (t) { return t ? '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>' : '<a class="fab" data-go="style"><span>' + I.plus + ('</span>' + T('t701f00f3', 'নতুন') + '</a>'); }).join('') + '</nav>';
@@ -424,7 +424,7 @@ function drawerHtml(tab) {
   return '<div class="dov"></div><aside class="dr"><div class="dtop"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div><a class="hb" onclick="goBack()">' + I.x + '</a></div>' + head +
     '<nav>' + nav1.map(function (n) { return '<a data-go="' + n[0] + '" class="' + (n[0] === tab ? 'on' : '') + '">' + I[n[2]].replace('width="16" height="16"', '') + n[1] + '</a>'; }).join('') + '</nav>' +
     (P.length ? ('<div class="dsec">' + T('t05e84ffe', 'পলিসি') + '</div><nav class="dsm" style="margin-top:0">') + P.map(function (p) { return '<a onclick="openPolicy(\'' + esc(p.key) + '\')">' + I.doc + esc(p.title) + '</a>'; }).join('') + '</nav>' : '') +
-    '<div class="dfoot"><a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>' +
+    '<div class="dfoot">' + appInstallBtnHtml(false) +
     (S.phone ? '<a data-go="logout">' + I.out + (T('te5ff418f', 'লগআউট') + '</a>') : '') + '</div></aside>';
 }
 function wtop(title, right) { return '<header class="wtop"><a class="back" data-go="back">' + I.back + '</a><h1>' + title + '</h1><span>' + (right || '') + '</span></header>'; }
@@ -1802,9 +1802,33 @@ function doSetup() {
 // --- ১০. গাইড ও ভিডিও টিউটোরিয়াল ---
 function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
 var INST = null;
-window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); INST = e; if (CUR === 'guide') rerender(); });
-window.addEventListener('appinstalled', function () { INST = null; if (CUR === 'guide') rerender(); });
-function doInstall() { if (INST) { INST.prompt(); INST.userChoice.then(function () { INST = null; rerender(); }); } }
+function isAppStandalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function canShowAppInstall() { return !isAppStandalone() && (!!INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
+function appInstallBtnHtml(compact) {
+  var hideAttr = canShowAppInstall() ? '' : ' hidden';
+  if (compact) return '<a class="pwa-top-btn" onclick="doInstall()"' + hideAttr + '>↓ ইনস্টল</a>';
+  return '<a class="pwa-inst-btn" onclick="doInstall()"' + hideAttr + '>' + I.plus + '<span>অ্যাপ ইনস্টল করুন</span></a>';
+}
+function syncAppInstallBtns() {
+  var show = canShowAppInstall();
+  var els = document.querySelectorAll('.pwa-inst-btn,.pwa-top-btn');
+  for (var i = 0; i < els.length; i++) els[i].hidden = !show;
+  if (CUR === 'guide') rerender();
+}
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); INST = e; syncAppInstallBtns(); });
+window.addEventListener('appinstalled', function () { INST = null; syncAppInstallBtns(); toast('অ্যাপ সফলভাবে ইনস্টল হয়েছে ✓'); });
+function doInstall() {
+  if (INST) {
+    INST.prompt();
+    INST.userChoice.then(function () { INST = null; syncAppInstallBtns(); });
+    return;
+  }
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inapp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(ua);
+  var msg = inapp ? (T('tfcdee2ff', 'ফেসবুকের ভেতরের ব্রাউজারে ইনস্টল হয় না। উপরের ⋮ মেনু থেকে "Chrome-এ খুলুন" চাপুন।'))
+    : ios ? (T('tf2be94ed', 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন।'))
+    : (T('td2bfe5c7', 'Chrome-এর ⋮ মেনু থেকে "হোম স্ক্রিনে যোগ করুন" বা "ইনস্টল করুন" চাপুন।'));
+  openSheet('<h3>অ্যাপ ইনস্টল করুন</h3><p>' + esc(msg) + '</p><a class="btn" onclick="closeSheet()">বুঝেছি</a>');
+}
 function instCard() {
   if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
   var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inapp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(ua);
@@ -2070,11 +2094,7 @@ function doLogout() {
   closeSheet();
   toast(T('t8e30c14b', 'সফলভাবে লগআউট হয়েছে'));
   setTimeout(function () {
-    if (location.protocol === 'file:') {
-      location.href = 'index.html';
-    } else {
-      location.href = '/';
-    }
+    go('login');
   }, 400);
 }
 V.off = function () { return '<div class="main"><div class="res"><div class="ic n">' + I.wifi + ('</div><h1>' + T('td7866732', 'ইন্টারনেট সংযোগ নেই') + '</h1><p>' + T('te11bb195', 'ইন্টারনেট চালু করে আবার চেষ্টা করুন।') + '</p><div style="height:26px"></div><a class="btn" onclick="location.reload()">' + T('tbfbc9c0b', 'আবার চেষ্টা করুন') + '</a></div></div>'); };
@@ -2095,6 +2115,10 @@ function boot() {
     S.phone = ''; S.tok = ''; S.member = null;
   }
   var start = getRoute() || 'home', back = /[?&]pay=back/.test(location.search), backFail = /[?&]st=fail/.test(location.search);
+  if (start === 'login' && S.phone && S.tok) {
+    start = 'home';
+    try { history.replaceState(null, '', routeUrl('home')); } catch (e) {}
+  }
   var backTxMatch = location.search.match(/[?&]tx=([^&]+)/);
   if (backTxMatch && backTxMatch[1]) { try { S.lastTx = decodeURIComponent(backTxMatch[1]); LS.set('eds_last_tx', S.lastTx); } catch (e) {} }
   if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = backFail ? 'payfail' : 'wait'; S.epsBack = true; }

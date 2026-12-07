@@ -1,11 +1,12 @@
 // EDS অ্যাপ: ইনস্টল আর অফলাইনের জন্য (অপ্টিমাইজড ও নিরাপদ ক্যাশিং)
-var C = 'ug-v46';
+var C = 'ug-v47';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
     return c.addAll([
       './',
       '/index.html',
       '/manifest.json',
+      '/admin-manifest.json',
       '/images/icon-192.png',
       '/images/logos/logo.png'
     ]);
