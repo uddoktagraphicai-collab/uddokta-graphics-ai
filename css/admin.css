@@ -217,7 +217,8 @@ body.adm{padding-left:248px;font-size:15px}
 .kpi small{font-size:13.5px;color:var(--mut)}
 .kpi b{display:block;font-size:30px;font-weight:700;margin-top:4px;line-height:1.2}
 .kpi em{font-style:normal;font-size:13px;color:var(--ok)}
-.kpi em.n{color:var(--mut)}
+.kpi em.n{color:var(--mut);line-height:1.45}
+.kpi em strong{font-weight:700;color:var(--ink)}
 .g2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}
 .g2b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 .pn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px}
