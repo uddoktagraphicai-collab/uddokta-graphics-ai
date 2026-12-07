@@ -727,8 +727,8 @@ a{cursor:pointer}
 .btn.red,.btn.sm.sec.red{background:transparent;border:1px solid rgba(240,96,106,.45);color:#F0606A}
 .btn.sm:not(.sec).red{background:#F0606A;color:#fff;border:0}
 /* লগইন */
-.alog{min-height:100vh;display:grid;place-items:center;padding:20px}
-.abox2{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:30px 26px;text-align:center}
+.alog{min-height:100dvh;display:grid;place-items:center;padding:18px 16px}
+.abox2{width:100%;max-width:390px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:16px;padding:28px 22px;text-align:center;box-shadow:0 6px 24px rgba(15,23,42,.06)}
 .abox2 h1{font-size:22px;margin-top:12px}
 .abox2 p{color:var(--mut);font-size:14px}
 .abox2 .fl{text-align:left}

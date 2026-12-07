@@ -685,7 +685,10 @@ V.login = function () {
       '<p class="terms" style="margin-top:18px"><a onclick="doForgotPassword()" style="color:var(--or);font-weight:600;cursor:pointer">পাসওয়ার্ড ভুলে গেছেন? ওটিপি দিয়ে রিসেট করুন</a></p>' +
       '<p class="terms" style="margin-top:8px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
   } else {
-    formBody = '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + (T('tb2052257', 'ফিরে যান') + '</a><div class="h1">মেম্বার <em>লগইন</em></div><div class="sub">মেম্বারশিপ নেওয়া মোবাইল নম্বর বা Gmail লিখুন।</div>') +
+    var backLink = isFromAdminApp()
+      ? '<a class="lback" href="/admin/login?pwa=1" style="display:inline-flex">' + I.back + 'অ্যাডমিন লগইনে ফিরুন</a>'
+      : '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + T('tb2052257', 'ফিরে যান') + '</a>';
+    formBody = backLink + '<div class="h1">মেম্বার <em>লগইন</em></div><div class="sub">মেম্বারশিপ নেওয়া মোবাইল নম্বর বা Gmail লিখুন।</div>' +
       ('<div class="fl"><label><span>মোবাইল বা Gmail</span></label><input class="in" id="lphone" type="text" placeholder="017xxxxxxxx বা name@gmail.com" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:20px"></div>') +
       ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms" style="margin-top:14px">এখনো মেম্বারশিপ নেননি? <a onclick="loginBuyMembership()" style="color:var(--or);font-weight:700;cursor:pointer">এখান থেকে নিন</a></p><p class="terms" style="margin-top:10px">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
   }

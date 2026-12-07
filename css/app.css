@@ -286,7 +286,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .aform{flex:1;padding:28px 20px 32px;display:flex;flex-direction:column}
 .aform .alogo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
 .aform .alogo img{width:34px;height:34px;object-fit:contain}
-.aform .abox{margin-top:auto;margin-bottom:auto;padding-top:40px}
+.aform .abox{margin-top:24px;margin-bottom:auto;padding:24px 20px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,.06)}
 .aform .h1{font-size:26px}
 .aform .fl{margin-top:24px}
 .ph{display:flex;align-items:center;height:56px;border:1px solid var(--or);box-shadow:0 0 0 3px rgba(197,33,39,.14);border-radius:8px;background:var(--field);overflow:hidden}
@@ -402,7 +402,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   .apanel p{font-size:15.5px;color:var(--mut);margin-top:8px;max-width:440px}
   .aform{width:50%;padding:40px 48px;align-items:center}
   .aform .alogo{align-self:flex-start;visibility:hidden}
-  .aform .abox{width:100%;max-width:400px;padding-top:0}
+  .aform .abox{width:100%;max-width:400px;margin-top:auto;margin-bottom:auto;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
   .setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
   .setgrid .card+.card{margin-top:0}
   .gl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}
