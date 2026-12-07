@@ -3167,7 +3167,9 @@ var DEFAULT_LANDING_CONFIG = {
     "logo_alt": "উদ্যোক্তা গ্রাফিক্স AI লোগো",
     "favicon": "images/logo-icon.png",
     "login_text": "লগইন",
-    "login_url": "https://www.ecomdesignsolution.com/app/login"
+    "login_url": "https://www.ecomdesignsolution.com/app/login",
+    "try_text": "ঘুরে দেখুন",
+    "try_url": "/app/home"
   },
   "hero": {
     "title_pre": "এক ",
@@ -3176,6 +3178,9 @@ var DEFAULT_LANDING_CONFIG = {
     "tag": "উদ্যোক্তাদের জন্য",
     "btn_text": "মেম্বারশিপ নিন",
     "btn_link": "#price",
+    "try_text": "আগে ফ্রি ঘুরে দেখুন →",
+    "try_url": "/app/home",
+    "trust_text": "কোনো ডিজাইন স্কিল লাগবে না · মোবাইলেই ১ মিনিটে",
     "video_btn_top": "মেম্বারশিপ নেওয়ার",
     "video_btn_bold": "ভিডিও দেখুন",
     "video_mob_text": "মেম্বারশিপ নেওয়ার ভিডিও দেখুন",
@@ -3482,7 +3487,11 @@ function landingHeaderHtml(hd) {
     '<div class="fl"><label><span>লোগো Alt টেক্সট</span></label><input class="in" value="' + esc(hd.logo_alt || '') + '" oninput="A.landingConfig.header.logo_alt=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>লগইন বাটনের লেখা</span></label><input class="in" value="' + esc(hd.login_text || '') + '" oninput="A.landingConfig.header.login_text=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>লগইন বাটনের URL</span></label><input class="in" value="' + esc(hd.login_url || '') + '" oninput="A.landingConfig.header.login_url=this.value;setDirty()"></div>';
+    '<div class="fl"><label><span>লগইন বাটনের URL</span></label><input class="in" value="' + esc(hd.login_url || '') + '" oninput="A.landingConfig.header.login_url=this.value;setDirty()"></div>' +
+    '<div class="g2">' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(hd.try_text || '') + '" placeholder="ঘুরে দেখুন" oninput="A.landingConfig.header.try_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের URL</span></label><input class="in" value="' + esc(hd.try_url || '') + '" placeholder="/app/home" oninput="A.landingConfig.header.try_url=this.value;setDirty()"></div>' +
+    '</div>';
 }
 
 function landingHeroHtml(h, n) {
@@ -3495,7 +3504,10 @@ function landingHeroHtml(h, n) {
     '<div class="fl"><label><span>হাইলাইট ট্যাগ ("উদ্যোক্তাদের জন্য")</span></label><input class="in" value="' + esc(h.tag || '') + '" oninput="A.landingConfig.hero.tag=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>প্রাইমারি বাটনের লেখা</span></label><input class="in" value="' + esc(h.btn_text || '') + '" oninput="A.landingConfig.hero.btn_text=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>প্রাইমারি বাটনের লিংক</span></label><input class="in" value="' + esc(h.btn_link || '') + '" oninput="A.landingConfig.hero.btn_link=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(h.try_text || '') + '" placeholder="আগে ফ্রি ঘুরে দেখুন →" oninput="A.landingConfig.hero.try_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লিংক</span></label><input class="in" value="' + esc(h.try_url || '') + '" placeholder="/app/home" oninput="A.landingConfig.hero.try_url=this.value;setDirty()"></div>' +
     '</div>' +
+    '<div class="fl"><label><span>হিরো ট্রাস্ট লাইন (বাটনের নিচে)</span></label><input class="in" value="' + esc(h.trust_text || '') + '" placeholder="কোনো ডিজাইন স্কিল লাগবে না · মোবাইলেই ১ মিনিটে" oninput="A.landingConfig.hero.trust_text=this.value;setDirty()"></div>' +
     '<div class="h3" style="margin-top:16px">হিরো ভিডিও পপআপ বাটন</div>' +
     '<div class="g2">' +
     '<div class="fl"><label><span>YouTube ভিডিও ID বা লিংক</span></label><input class="in" value="' + esc(h.video_id || '') + '" placeholder="9reRzmlS6Tw" oninput="A.landingConfig.hero.video_id=this.value;setDirty()"></div>' +
@@ -3579,6 +3591,8 @@ function landingGalleryHtml(gal) {
     '<div class="fl"><label><span>সাবটাইটেল (HTML সাপোর্টেড)</span></label><input class="in" value="' + esc(gal.subtitle_html || '') + '" oninput="A.landingConfig.gallery.subtitle_html=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>নিচের বাটনের লেখা</span></label><input class="in" value="' + esc(gal.btn_text || '') + '" oninput="A.landingConfig.gallery.btn_text=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>নিচের বাটনের লিংক</span></label><input class="in" value="' + esc(gal.btn_link || '') + '" oninput="A.landingConfig.gallery.btn_link=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(gal.try_text !== undefined ? gal.try_text : 'আগে সব স্টাইল ফ্রিতে দেখুন →') + '" oninput="A.landingConfig.gallery.try_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লিংক</span></label><input class="in" value="' + esc(gal.try_url || '/app/style') + '" oninput="A.landingConfig.gallery.try_url=this.value;setDirty()"></div>' +
     '</div>' +
     itemsHtml +
     '<button type="button" class="btn sm" onclick="addGalleryItem()">' + I.plus + 'নতুন গ্যালারি ছবি যোগ করুন</button>';

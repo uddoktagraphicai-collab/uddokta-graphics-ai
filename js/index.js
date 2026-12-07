@@ -315,7 +315,7 @@
 
   // যেকোনো "মেম্বারশিপ নিন" বাটন সরাসরি পেমেন্ট পপ-আপে (/app/checkout) নিয়ে যাবে
   function fixCtaLinks() {
-    var list = document.querySelectorAll('a.hb-main, a.btn-main, a.buy, a.top-cta, #mobStickyCta a');
+    var list = document.querySelectorAll('a.hb-main, a.btn-main, a.buy, a.top-cta, #mobStickyCta a.mob-main');
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
       if (a.classList.contains('ov-btn')) continue;
@@ -371,6 +371,16 @@
         setBtn(loginBtn, hd.login_text);
         if (hd.login_url && ok(hd.login_url)) loginBtn.setAttribute('href', localLink(hd.login_url));
       }
+      var topTry = document.querySelector('header.top .top-try');
+      if (topTry) {
+        if (hd.try_text !== undefined) setBtn(topTry, hd.try_text);
+        if (hd.try_url && ok(hd.try_url)) topTry.setAttribute('href', localLink(hd.try_url));
+      }
+      var mobStickyTry = document.querySelector('#mobStickyCta .mob-try');
+      if (mobStickyTry) {
+        if (hd.try_text !== undefined) setBtn(mobStickyTry, hd.try_text);
+        if (hd.try_url && ok(hd.try_url)) mobStickyTry.setAttribute('href', localLink(hd.try_url));
+      }
     }
 
     // 3. Hero Section
@@ -411,6 +421,20 @@
       }
       var mobSoft = document.querySelector('#heroMobBtns .btn-soft');
       setBtn(mobSoft, h.video_mob_text, document.querySelector('#heroMobBtns .bm-vtxt'));
+      var hbTry = document.querySelector('#hero .hb-try');
+      if (hbTry) {
+        if (h.try_text !== undefined) setBtn(hbTry, h.try_text);
+        if (h.try_url && ok(h.try_url)) hbTry.setAttribute('href', localLink(h.try_url));
+      }
+      var mobTry = document.querySelector('#heroMobBtns .btn-try');
+      if (mobTry) {
+        if (h.try_text !== undefined) setBtn(mobTry, h.try_text);
+        if (h.try_url && ok(h.try_url)) mobTry.setAttribute('href', localLink(h.try_url));
+      }
+      var hTrust = document.querySelector('#hero .hero-trust');
+      if (hTrust && h.trust_text !== undefined) {
+        setBtn(hTrust, h.trust_text);
+      }
 
       if (h.video_id) {
         var vid = extractYtId(h.video_id);
@@ -508,6 +532,11 @@
       if (galBtn) {
         setBtn(galBtn, gal.btn_text);
         if (gal.btn_link && ok(gal.btn_link)) galBtn.setAttribute('href', localLink(gal.btn_link));
+      }
+      var galTry = document.querySelector('#gallery .center-try');
+      if (galTry) {
+        if (gal.try_text !== undefined) setBtn(galTry, gal.try_text);
+        if (gal.try_url && ok(gal.try_url)) galTry.setAttribute('href', localLink(gal.try_url));
       }
       if (Array.isArray(gal.items) && gal.items.length) {
         var galGrid = document.querySelector('#gallery .gallery');
@@ -617,7 +646,7 @@
         var pClean = pNum.indexOf('৳') === 0 ? pNum : ('৳' + pNum);
         var ctaLabel = 'মেম্বারশিপ নিন — ' + pClean + '/বছর';
         var topCta = document.querySelector('header.top .top-cta');
-        var mobCta = document.querySelector('#mobStickyCta a');
+        var mobCta = document.querySelector('#mobStickyCta a.mob-main');
         if (topCta) topCta.textContent = ctaLabel;
         if (mobCta) mobCta.textContent = ctaLabel;
       }
