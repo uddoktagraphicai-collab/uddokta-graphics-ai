@@ -690,7 +690,8 @@ V.login = function () {
       ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms" style="margin-top:14px">এখনো মেম্বারশিপ নেননি? <a onclick="loginBuyMembership()" style="color:var(--or);font-weight:700;cursor:pointer">এখান থেকে নিন</a></p><p class="terms" style="margin-top:10px">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
   }
 
-  return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + '</div></div></div>';
+  var adminBackBtn = isFromAdminApp() ? '<a class="btn sec" href="/admin/login?pwa=1" style="margin-top:14px">← অ্যাডমিন লগইনে ফিরুন</a>' : '';
+  return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + adminBackBtn + '</div></div></div>';
 };
 
 AFTER.login = function () {
@@ -1804,6 +1805,10 @@ function doSetup() {
 function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
 var INST = null;
 try { if (/[?&]pwa=1/.test(location.search)) sessionStorage.setItem('ug_pwa', '1'); } catch (e) {}
+try { if (/[?&]from=admin_app/.test(location.search)) sessionStorage.setItem('ug_from_admin_app', '1'); } catch (e) {}
+function isFromAdminApp() {
+  try { return sessionStorage.getItem('ug_from_admin_app') === '1'; } catch (e) { return false; }
+}
 function isAppStandalone() {
   var ss = false;
   try { ss = sessionStorage.getItem('ug_pwa') === '1'; } catch (e) {}
