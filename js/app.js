@@ -2180,7 +2180,9 @@ function boot() {
 boot();
 if ('serviceWorker' in navigator) {
   if (location.protocol === 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    var regAppSw = function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); };
+    if (document.readyState === 'complete') regAppSw();
+    else addEventListener('load', regAppSw);
   } else if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     navigator.serviceWorker.getRegistrations().then(function (regs) {
       regs.forEach(function (r) { r.unregister(); });

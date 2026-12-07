@@ -5249,9 +5249,9 @@ window.changeLogPerPage = function (pp) {
     }
   }).catch(function () {});
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
-    });
+    var regAdmSw = function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); };
+    if (document.readyState === 'complete') regAdmSw();
+    else window.addEventListener('load', regAdmSw);
   }
 })();
 
