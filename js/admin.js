@@ -997,8 +997,8 @@ P.dash = function () {
 
     // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড (সুপার অ্যাডমিনের জন্য আয়, সাধারণ অ্যাডমিনের জন্য অপারেশনাল)
     var todayUnpaid = Math.max(0, todayNewMem - todaySales);
-    var todaySub = 'আজ <strong>' + BN(todaySales) + 'টি সেলস</strong> · <strong>' + BN(todayNewMem) + 'টি নতুন অ্যাকাউন্ট</strong>' +
-      (todayUnpaid > 0 ? ' · পেমেন্ট বাকি <strong>' + BN(todayUnpaid) + ' জন</strong>' : '');
+    var todaySub = 'আজ নতুন অ্যাকাউন্ট <strong>' + BN(todayNewMem) + 'টি</strong> · সেলস <strong>' + BN(todaySales) + 'টি</strong>' +
+      (todayUnpaid > 0 ? ' · বাকি <strong>' + BN(todayUnpaid) + 'টি</strong>' : '');
     var kpisHtml = isSup ? ('<div class="kpis">' +
       kpi('আজকের আয়', '৳' + BN(todayRev.toLocaleString('en-IN')), todaySub, 'orc', 'payments') +
       kpi('এই মাসের আয়', '৳' + BN(d.revMonth.toLocaleString('en-IN')), 'শুরু থেকে মোট আয় <strong>৳' + BN(d.revTotal.toLocaleString('en-IN')) + '</strong>', '', 'payments') +
