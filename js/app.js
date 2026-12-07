@@ -536,7 +536,7 @@ V.home = function () {
   var title = paid() ? (T('tc743244a', 'আজকে কোন *ডিজাইনটা* বানাবেন?', 'span')) : (T('ta78ba8e4', 'অ্যাপটা *ঘুরে দেখুন*', 'span'));
   var sub = paid() ? (T('t2ef7839e', 'স্টাইল বেছে নিন, কয়েকটা ঘর পূরণ করুন, কমান্ড রেডি।')) : (T('t2bfbbdef', 'সব স্টাইল আর কোন স্টাইলে কী লিখতে হয়, দেখে নিন। কমান্ড বানাতে মেম্বারশিপ লাগবে।'));
   if (S.payPending && !paid()) sub = (T('t89f7a3bc', 'আপনার পেমেন্ট যাচাই হচ্ছে। চালু হলেই সব খুলে যাবে।'));
-  else if (!paid() && manualOrder()) sub = 'আপনার সেন্ড মানি পেমেন্ট যাচাই হচ্ছে। WhatsApp-এ স্ক্রিনশট পাঠিয়ে থাকলে একটু অপেক্ষা করুন।';
+  else if (!paid() && manualOrder()) sub = 'আপনার সেন্ড মানি পেমেন্ট যাচাই হচ্ছে। WhatsApp-এ কনফার্ম মেসেজ পাঠিয়ে থাকলে একটু অপেক্ষা করুন।';
   return topm() + '<div class="main">' + head(('<span style="display:block;font-size:14px;color:var(--mut);font-weight:400;margin-bottom:4px">' + T('tc802677e', 'আসসালামু আলাইকুম') + '</span>') + title, sub, 1) +
     (m.expired ? '<div class="lockbar" data-go="member">' + I.lock + ('<div><b>' + T('tbae2d2ef', 'মেম্বারশিপের মেয়াদ শেষ') + '</b><span>' + T('tf04447c9', 'মেয়াদ বাড়ালে আবার সব স্টাইল খুলে যাবে') + '</span></div></div>') : '') +
     (paid() && !m.fb_joined ? fbGroupCardHtml(true) : '') +
@@ -1284,7 +1284,7 @@ function ppManualHtml(pc) {
   var note = stepLines(f.manual_note, [
     'উপরের যেকোনো নম্বরে ৳' + BN(pc.base) + ' সেন্ড মানি করুন (পার্সোনাল নম্বর)।',
     'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID নিচের ঘরে লিখুন।',
-    'পেমেন্টের স্ক্রিনশট রেখে দিন, পরের ধাপে WhatsApp-এ পাঠাতে হবে।'
+    'সাবমিট করার পর WhatsApp-এ কনফার্ম মেসেজ পাঠিয়ে দিন।'
   ]);
   return '<div class="payp" id="payp">' +
     '<div class="pp-top"><a class="pp-bk" onclick="ppBack()" role="button" aria-label="ফিরে যান" title="ফিরে যান">' + I.back + '</a><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>সেন্ড মানি করুন</h3><span class="pp-price">৳' + BN(pc.base) + '</span></div>' +
@@ -1423,7 +1423,7 @@ function waitManualHtml(o) {
   var f = PF();
   var steps = stepLines(f.manual_steps, [
     'নিচের সবুজ বাটনে চাপ দিন, WhatsApp খুলবে আর মেসেজ আগে থেকেই লেখা থাকবে।',
-    'মেসেজের সাথে পেমেন্টের স্ক্রিনশটটি যুক্ত করে পাঠিয়ে দিন।',
+    'মেসেজটি Send করে দিন।',
     'যাচাই হলেই আপনার নম্বর/Gmail আর পাসওয়ার্ড WhatsApp-এ পাঠিয়ে দেওয়া হবে।',
     'সেই পাসওয়ার্ড দিয়ে লগইন করে ব্র্যান্ড সেটআপ করুন, তারপর ডিজাইন শুরু।'
   ]);
@@ -1434,14 +1434,14 @@ function waitManualHtml(o) {
     'পেমেন্ট মাধ্যম: ' + (o.method || 'সেন্ড মানি') + '\n' +
     payLine + '\n' +
     'টাকা: ৳' + o.amount + '\n\n' +
-    'পেমেন্টের স্ক্রিনশট এই মেসেজের সাথে দিলাম। মেম্বারশিপটা চালু করে দিন, ধন্যবাদ।';
+    'অনুগ্রহ করে যাচাই করে আমার মেম্বারশিপটা চালু করে দিন, ধন্যবাদ।';
   return wtop('পেমেন্ট জমা হয়েছে') + '<div class="main"><div class="nxt">' +
-    '<div class="nhead"><div class="ic g">' + I.chk + '</div><h1>পেমেন্ট জমা হয়েছে!</h1><p>এখন শুধু <b>১টা কাজ</b> বাকি: WhatsApp-এ পেমেন্টের স্ক্রিনশট পাঠান।</p></div>' +
-    nProg(['পেমেন্ট জমা', 'স্ক্রিনশট পাঠান', 'লগইন পেয়ে যাবেন'], 1) +
+    '<div class="nhead"><div class="ic g">' + I.chk + '</div><h1>পেমেন্ট জমা হয়েছে!</h1><p>এখন শুধু <b>১টা কাজ</b> বাকি: WhatsApp-এ কনফার্ম মেসেজ পাঠান।</p></div>' +
+    nProg(['পেমেন্ট জমা', 'WhatsApp মেসেজ', 'লগইন পেয়ে যাবেন'], 1) +
     '<div class="ncard nact">' +
       '<h3>এখন এটা করুন</h3>' +
-      '<p>নিচের বাটনে চাপ দিলে WhatsApp খুলবে, মেসেজ লেখা থাকবে। শুধু <b>পেমেন্টের স্ক্রিনশট</b> যুক্ত করে Send চাপুন।</p>' +
-      '<a class="btn wa-big" href="' + esc(waLink(msg)) + '" target="_blank" rel="noopener"><i>' + I.wa + '</i><span>WhatsApp-এ স্ক্রিনশট পাঠান<small>যাচাই হলেই মেম্বারশিপ চালু</small></span></a>' +
+      '<p>নিচের বাটনে চাপ দিলে WhatsApp খুলবে, মেসেজ আগে থেকেই লেখা থাকবে। শুধু <b>Send</b> চাপুন।</p>' +
+      '<a class="btn wa-big" href="' + esc(waLink(msg)) + '" target="_blank" rel="noopener"><i>' + I.wa + '</i><span>WhatsApp-এ মেসেজ পাঠান<small>যাচাই হলেই মেম্বারশিপ চালু</small></span></a>' +
     '</div>' +
     '<div class="meta nmeta">' +
       '<div><span>অ্যাকাউন্ট</span><b>' + esc(o.who) + '</b></div>' +
