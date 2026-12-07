@@ -686,14 +686,14 @@ V.login = function () {
       '<p class="terms" style="margin-top:8px"><a onclick="editPhone()" style="color:var(--mut);cursor:pointer">ভুল হয়েছে? ' + changeLabel + ' করুন</a></p>';
   } else {
     var backLink = isFromAdminApp()
-      ? '<a class="lback" href="/admin/login?pwa=1" style="display:inline-flex">' + I.back + 'অ্যাডমিন লগইনে ফিরুন</a>'
+      ? '<a class="lback" href="/admin/login?pwa=1" onclick="clearFromAdminApp()" style="display:inline-flex">' + I.back + 'অ্যাডমিন লগইনে ফিরুন</a>'
       : '<a class="lback" data-go="back" style="display:inline-flex">' + I.back + T('tb2052257', 'ফিরে যান') + '</a>';
     formBody = backLink + '<div class="h1">মেম্বার <em>লগইন</em></div><div class="sub">মেম্বারশিপ নেওয়া মোবাইল নম্বর বা Gmail লিখুন।</div>' +
       ('<div class="fl"><label><span>মোবাইল বা Gmail</span></label><input class="in" id="lphone" type="text" placeholder="017xxxxxxxx বা name@gmail.com" value="' + esc(PENDING_PHONE) + '" onkeydown="if(event.key===\'Enter\')doPhoneSubmit()"></div><div style="height:20px"></div>') +
       ('<a class="btn" onclick="doPhoneSubmit()">' + T('t67d12dbe', 'চালিয়ে যান')) + I.arr + ('</a><p class="terms" style="margin-top:14px">এখনো মেম্বারশিপ নেননি? <a onclick="loginBuyMembership()" style="color:var(--or);font-weight:700;cursor:pointer">এখান থেকে নিন</a></p><p class="terms" style="margin-top:10px">' + T('t56007083', 'চালিয়ে গেলে আপনি') + ' <a onclick="openPolicy(\'terms\')" style="color:var(--ink2);cursor:pointer">' + T('tb97fa88f', 'শর্তাবলি') + '</a> ' + T('t098326f9', 'আর') + ' <a onclick="openPolicy(\'privacy\')" style="color:var(--ink2);cursor:pointer">' + T('t419acdf7', 'প্রাইভেসি পলিসি') + '</a> ' + T('ta418880d', 'মেনে নিচ্ছেন') + '</p>');
   }
 
-  var adminBackBtn = isFromAdminApp() ? '<a class="btn sec" href="/admin/login?pwa=1" style="margin-top:14px">← অ্যাডমিন লগইনে ফিরুন</a>' : '';
+  var adminBackBtn = isFromAdminApp() ? '<a class="btn sec" href="/admin/login?pwa=1" onclick="clearFromAdminApp()" style="margin-top:14px">← অ্যাডমিন লগইনে ফিরুন</a>' : '';
   return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + adminBackBtn + '</div></div></div>';
 };
 
@@ -1808,9 +1808,12 @@ function doSetup() {
 function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
 var INST = null;
 try { if (/[?&]pwa=1/.test(location.search)) sessionStorage.setItem('ug_pwa', '1'); } catch (e) {}
-try { if (/[?&]from=admin_app/.test(location.search)) sessionStorage.setItem('ug_from_admin_app', '1'); } catch (e) {}
+try { if (/[?&]from=admin_app/.test(location.search)) { sessionStorage.setItem('ug_from_admin_app', '1'); localStorage.setItem('ug_adm_app_ctx', '1'); } } catch (e) {}
 function isFromAdminApp() {
-  try { return sessionStorage.getItem('ug_from_admin_app') === '1'; } catch (e) { return false; }
+  try { return sessionStorage.getItem('ug_from_admin_app') === '1' || localStorage.getItem('ug_adm_app_ctx') === '1'; } catch (e) { return false; }
+}
+function clearFromAdminApp() {
+  try { sessionStorage.removeItem('ug_from_admin_app'); localStorage.removeItem('ug_adm_app_ctx'); } catch (e) {}
 }
 function isAppStandalone() {
   var ss = false;

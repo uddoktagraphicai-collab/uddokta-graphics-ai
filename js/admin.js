@@ -637,7 +637,10 @@ try { if (/[?&]pwa=1/.test(location.search)) sessionStorage.setItem('ug_adm_pwa'
 function isAdminStandalone() {
   var ss = false;
   try { ss = sessionStorage.getItem('ug_adm_pwa') === '1'; } catch (e) {}
-  return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /;\s*wv\b/i.test(navigator.userAgent);
+}
+function markFromAdminApp() {
+  try { localStorage.setItem('ug_adm_app_ctx', '1'); } catch (e) {}
 }
 function canShowAdminInstall() { return !isAdminStandalone(); }
 function adminInstallBtnHtml(compact) {
@@ -679,7 +682,7 @@ function side() {
 
   return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm" style="' + (isSup ? '' : 'background:rgba(99,102,241,0.15);color:#818cf8;border-color:rgba(99,102,241,0.3)') + '">' + roleLabel + '</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
     filteredNav.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending && isSup ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
-    '</nav><div class="sfoot">' + (isAdminStandalone() ? '' : '<a class="site-visit" href="/?preview=1" target="_blank" rel="noopener" title="ল্যান্ডিং পেজ প্রিভিউ দেখুন">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + adminInstallBtnHtml(false) + '<div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="' + (isAdminStandalone() ? '/app/login?from=admin_app' : '/app/login') + '"' + (isAdminStandalone() ? '' : ' target="_blank"') + ' style="color:var(--ink2)">ইউজার লগইন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
+    '</nav><div class="sfoot">' + (isAdminStandalone() ? '' : '<a class="site-visit" href="/?preview=1" target="_blank" rel="noopener" title="ল্যান্ডিং পেজ প্রিভিউ দেখুন">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + adminInstallBtnHtml(false) + '<div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="' + (isAdminStandalone() ? '/app/login?from=admin_app' : '/app/login') + '"' + (isAdminStandalone() ? ' onclick="markFromAdminApp()"' : ' target="_blank"') + ' style="color:var(--ink2)">ইউজার লগইন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
 }
 function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b>' + adminInstallBtnHtml(true) + '</div>'; }
 document.addEventListener('keydown', function (e) {
@@ -882,7 +885,7 @@ P.login = function () {
   return '<div class="alog"><div class="abox2"><img src="' + LOGO + '" alt="" style="width:54px;height:54px;object-fit:contain"><h1>অ্যাডমিন প্যানেল</h1><p>উদ্যোক্তা গ্রাফিক্স AI</p>' +
     '<div class="fl"><label><span>পাসওয়ার্ড</span></label><div class="pass-wrap"><input class="in" id="apass" type="password" autocomplete="current-password" placeholder="অ্যাডমিন বা সুপার অ্যাডমিন পাসওয়ার্ড লিখুন" onkeydown="if(event.key===\'Enter\')doLogin()"><button type="button" class="eye-btn" onclick="togglePass(\'apass\',this)" aria-label="পাসওয়ার্ড দেখুন" title="পাসওয়ার্ড দেখুন">' + I.eye + '</button></div></div>' +
     '<a class="btn" onclick="doLogin()" style="margin-top:18px">লগইন করুন</a>' +
-    '<a class="btn sec" href="' + (isAdminStandalone() ? '/app/login?from=admin_app' : '/app/login') + '" style="margin-top:10px">ইউজার লগইনে যান →</a>' +
+    '<a class="btn sec" href="' + (isAdminStandalone() ? '/app/login?from=admin_app' : '/app/login') + '"' + (isAdminStandalone() ? ' onclick="markFromAdminApp()"' : '') + ' style="margin-top:10px">ইউজার লগইনে যান →</a>' +
     '<div style="margin-top:10px">' + adminInstallBtnHtml(false) + '</div></div></div>';
 };
 function doLogin() {

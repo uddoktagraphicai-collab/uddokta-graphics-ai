@@ -281,12 +281,12 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .res .btn+.btn{margin-top:10px}
 
 /* লগইন / OTP */
-.auth{min-height:100vh;display:flex;flex-direction:column}
+.auth{min-height:100svh;min-height:100dvh;display:flex;flex-direction:column}
 .apanel{display:none}
-.aform{flex:1;padding:28px 20px 32px;display:flex;flex-direction:column}
+.aform{flex:1;padding:18px 18px 20px;display:flex;flex-direction:column;justify-content:center}
 .aform .alogo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
 .aform .alogo img{width:34px;height:34px;object-fit:contain}
-.aform .abox{margin-top:24px;margin-bottom:auto;padding:24px 20px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+.aform .abox{margin-top:16px;margin-bottom:0;padding:22px 18px;background:var(--card,#fff);border:1px solid var(--line,#dfe1e5);border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,.06)}
 .aform .h1{font-size:26px}
 .aform .fl{margin-top:24px}
 .ph{display:flex;align-items:center;height:56px;border:1px solid var(--or);box-shadow:0 0 0 3px rgba(197,33,39,.14);border-radius:8px;background:var(--field);overflow:hidden}
