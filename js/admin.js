@@ -246,6 +246,10 @@ function rowMenuCell(id) {
 function closeRowMenu() {
   var ov = $('ctxov'); if (ov) ov.remove();
   var el = $('ctxmenu'); if (el) el.remove();
+  var actRows = document.querySelectorAll('tr.ctx-active');
+  for (var i = 0; i < actRows.length; i++) actRows[i].classList.remove('ctx-active');
+  var actBtns = document.querySelectorAll('.dot-btn.on');
+  for (var j = 0; j < actBtns.length; j++) actBtns[j].classList.remove('on');
 }
 function openRowMenu(ev, id, anchor) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -254,6 +258,10 @@ function openRowMenu(ev, id, anchor) {
   var items = entry && (Array.isArray(entry) ? entry : entry.items);
   var meta = (entry && entry.meta) || {};
   if (!items || !items.length) return;
+  var srcRow = (anchor && anchor.closest ? anchor.closest('tr') : null) || (ev && ev.target && ev.target.closest ? ev.target.closest('tr') : null);
+  if (srcRow) srcRow.classList.add('ctx-active');
+  if (anchor && anchor.classList) anchor.classList.add('on');
+
   var ov = document.createElement('div');
   ov.id = 'ctxov';
   ov.className = 'ctx-ov';
@@ -263,6 +271,12 @@ function openRowMenu(ev, id, anchor) {
   var box = document.createElement('div');
   box.id = 'ctxmenu';
   box.className = 'ctx-menu';
+  box.setAttribute('role', 'menu');
+
+  var grab = document.createElement('div');
+  grab.className = 'ctx-grab';
+  box.appendChild(grab);
+
   var hd = document.createElement('div');
   hd.className = 'ctx-hd';
   hd.innerHTML = '<div class="ctx-meta"><b>' + esc(meta.title || 'অ্যাকশন') + '</b>' + (meta.sub ? '<small>' + esc(meta.sub) + '</small>' : '') + '</div>' +
@@ -272,18 +286,29 @@ function openRowMenu(ev, id, anchor) {
 
   var listEl = document.createElement('div');
   listEl.className = 'ctx-list';
+  var addedDangerSep = false, hasNormal = false, prevWasSep = false;
   items.forEach(function (it) {
     if (!it) return;
     if (it.sep) {
       var sp = document.createElement('div');
       sp.className = 'ctx-sep';
       listEl.appendChild(sp);
+      prevWasSep = true;
       return;
     }
+    if (it.tone === 'dng' && hasNormal && !addedDangerSep && !prevWasSep) {
+      var dsep = document.createElement('div');
+      dsep.className = 'ctx-sep';
+      listEl.appendChild(dsep);
+      addedDangerSep = true;
+    }
+    if (it.tone !== 'dng') hasNormal = true;
+    prevWasSep = false;
     var cls = 'ctx-item' + (it.tone ? ' ' + it.tone : '');
     if (it.href) {
       var a = document.createElement('a');
       a.className = cls;
+      a.setAttribute('role', 'menuitem');
       a.href = it.href;
       if (!/^tel:|^mailto:/i.test(it.href)) { a.target = '_blank'; a.rel = 'noopener'; }
       a.textContent = it.label;
@@ -293,12 +318,32 @@ function openRowMenu(ev, id, anchor) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
+      b.setAttribute('role', 'menuitem');
       b.textContent = it.label;
       b.onclick = function (e) { e.stopPropagation(); closeRowMenu(); if (it.fn) it.fn(); };
       listEl.appendChild(b);
     }
   });
   box.appendChild(listEl);
+
+  var cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'ctx-cancel';
+  cancelBtn.textContent = 'বাতিল করুন';
+  cancelBtn.onclick = function (e) { e.stopPropagation(); closeRowMenu(); };
+  box.appendChild(cancelBtn);
+
+  box.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeRowMenu(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    var els = listEl.querySelectorAll('.ctx-item');
+    if (!els.length) return;
+    e.preventDefault();
+    var idx = Array.prototype.indexOf.call(els, document.activeElement);
+    idx = e.key === 'ArrowDown' ? (idx + 1) % els.length : (idx - 1 + els.length) % els.length;
+    els[idx].focus();
+  });
+
   document.body.appendChild(box);
   if (window.innerWidth >= 640) {
     var bw = box.offsetWidth || 240, bh = box.offsetHeight || 200;
