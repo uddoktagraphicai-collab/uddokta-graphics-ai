@@ -88,6 +88,15 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/admin-manifest.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
     }
   ],
   "rewrites": [

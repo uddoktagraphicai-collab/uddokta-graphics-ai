@@ -1,10 +1,11 @@
 // EDS অ্যাপ: ইনস্টল আর অফলাইনের জন্য (অপ্টিমাইজড ও নিরাপদ ক্যাশিং)
-var C = 'ug-v47';
+var C = 'ug-v48';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
     return c.addAll([
       './',
       '/index.html',
+      '/admin.html',
       '/manifest.json',
       '/admin-manifest.json',
       '/images/icon-192.png',
@@ -51,7 +52,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (u.pathname.indexOf('/admin') === 0) {
-    // অ্যাডমিন পেজ সর্বদা নেটওয়ার্ক থেকে লোড হবে (ক্যাশে সংরক্ষণ নয়)
+    // অ্যাডমিন পেজ সর্বদা নেটওয়ার্ক থেকে লোড হবে, তবে PWA ইনস্টলেবিলিটির জন্য respondWith থাকবে
+    e.respondWith(fetch(req).catch(function () {
+      return caches.match('/admin.html').then(function (m) { return m || fetch('/admin.html'); });
+    }));
     return;
   }
   e.respondWith(fetch(req).then(function (r) {
