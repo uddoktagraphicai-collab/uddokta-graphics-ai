@@ -1970,6 +1970,10 @@ Deno.serve(async (req: Request) => {
             note: noteStr ? `ম্যানুয়াল মেম্বার তৈরি: ${noteStr}` : 'অ্যাডমিন দ্বারা ম্যানুয়াল মেম্বার তৈরি'
           });
           if (ordErr) return json({ ok: false, err: 'মেম্বার তৈরি হয়েছে কিন্তু অর্ডার সেভ ব্যর্থ: ' + ordErr.message });
+          if (amount > 0) {
+            const { data: pxRow } = await supabase.from('settings').select('value').eq('key', 'meta_pixel_id').maybeSingle();
+            await sendMetaCapiPurchase(supabase, { id: payId, phone: ph, amount }, { phone: ph, email: String(q.email || '').trim() }, { meta_pixel_id: pxRow?.value || '' });
+          }
         }
 
         await logActivity(supabase, 'নতুন মেম্বার যুক্ত', `ফোন: ${ph} (${isPaid ? days + ' দিন পেইড' + (amount > 0 ? ', ৳' + amount : '') : 'নতুন'})`);
@@ -2233,6 +2237,10 @@ Deno.serve(async (req: Request) => {
           else hasPass = true;
         }
 
+        if (Number(payRow.amount) > 0) {
+          await sendMetaCapiPurchase(supabase, payRow, mem, stMap);
+        }
+
         await logActivity(supabase, 'পেমেন্ট ম্যানুয়াল অনুমোদন', `আইডি: ${payId}, ফোন: ${payRow.phone}, টাকা: ৳${payRow.amount}${newPass ? ' · লগইন পাসওয়ার্ড তৈরি' : ''}`);
         const flowCfg = parsePayFlow(stMap.pay_flow);
         return json({
@@ -2324,6 +2332,10 @@ Deno.serve(async (req: Request) => {
             expiry: newExpiry
           }).eq('phone', ph);
           if (memUpErr) return json({ ok: false, err: 'পেমেন্ট সেভ হয়েছে কিন্তু মেয়াদ আপডেট ব্যর্থ: ' + memUpErr.message });
+        }
+
+        if (amount > 0) {
+          await sendMetaCapiPurchase(supabase, { id: payId, phone: ph, amount }, mem, stMap);
         }
 
         await logActivity(supabase, 'ম্যানুয়াল পেমেন্ট এন্ট্রি', `ফোন: ${ph}, টাকা: ৳${amount}, মাধ্যম: ${method}`);
