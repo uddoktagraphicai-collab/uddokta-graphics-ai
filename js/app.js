@@ -406,9 +406,10 @@ function side(tab) {
   else mem = '<div class="mem"><div class="lab" style="color:var(--or)"><i style="background:var(--or)"></i>' + (m.expired ? (T('t91e4d553', 'মেয়াদ শেষ')) : (T('t806d0cd6', 'ঘুরে দেখছেন'))) + '</div><b>' + (m.expired ? (T('tb5cd28f6', 'মেয়াদ বাড়িয়ে নিন')) : (T('tab1e6d53', 'সব স্টাইল লক করা'))) + ('</b><p>' + T('t667044e8', '৳')) + BN(price()) + (' ' + T('t39e90da0', '/ বছর · প্রতিদিন ১ টাকা') + '</p><a class="btn" data-go="member" style="height:42px;font-size:15px;margin-top:12px">' + T('tbc82fc73', 'মেম্বারশিপ নিন') + '</a></div>');
   var me = S.phone ? '<div class="me">' + logoBox('av') + '<div>' + esc(m.brand || (T('t527707e0', 'আপনার ব্র্যান্ড'))) + '<small>' + esc(S.phone) + ('</small></div><a data-go="logout" title="' + T('te5ff418f', 'লগআউট') + '">') + I.out + '</a></div>'
     : '<div class="me"><div class="av" style="background:var(--card2);color:var(--mut)">' + I.user.replace('class="i"', 'class="i" width="18" height="18"') + ('</div><div>' + T('tb5baccc8', 'অতিথি') + '<small>' + T('t15b7f843', 'লগইন করা নেই') + '</small></div><a data-go="login" style="font-size:14px;color:var(--ink2);text-decoration:none">' + T('t86b9a1b4', 'লগইন') + '</a></div>');
+  var siteBtn = isAppStandalone() ? '' : '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>';
   var pwaBtn = appInstallBtnHtml(false);
   return '<aside class="side"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '<small>by eCom Design Solution</small></div></div><nav class="nav">' +
-    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + pwaBtn + me + '</div></aside>';
+    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + siteBtn + pwaBtn + me + '</div></aside>';
 }
 function topm() { return '<header class="top2"><a class="hb" onclick="drawer(true)">' + I.menu + '</a><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div>' + appInstallBtnHtml(true) + memPill() + '</header>'; }
 function tabs2(tab) {
@@ -424,7 +425,7 @@ function drawerHtml(tab) {
   return '<div class="dov"></div><aside class="dr"><div class="dtop"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div><a class="hb" onclick="goBack()">' + I.x + '</a></div>' + head +
     '<nav>' + nav1.map(function (n) { return '<a data-go="' + n[0] + '" class="' + (n[0] === tab ? 'on' : '') + '">' + I[n[2]].replace('width="16" height="16"', '') + n[1] + '</a>'; }).join('') + '</nav>' +
     (P.length ? ('<div class="dsec">' + T('t05e84ffe', 'পলিসি') + '</div><nav class="dsm" style="margin-top:0">') + P.map(function (p) { return '<a onclick="openPolicy(\'' + esc(p.key) + '\')">' + I.doc + esc(p.title) + '</a>'; }).join('') + '</nav>' : '') +
-    '<div class="dfoot">' + appInstallBtnHtml(false) +
+    '<div class="dfoot">' + (isAppStandalone() ? '' : '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + appInstallBtnHtml(false) +
     (S.phone ? '<a data-go="logout">' + I.out + (T('te5ff418f', 'লগআউট') + '</a>') : '') + '</div></aside>';
 }
 function wtop(title, right) { return '<header class="wtop"><a class="back" data-go="back">' + I.back + '</a><h1>' + title + '</h1><span>' + (right || '') + '</span></header>'; }
@@ -1802,7 +1803,12 @@ function doSetup() {
 // --- ১০. গাইড ও ভিডিও টিউটোরিয়াল ---
 function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
 var INST = null;
-function isAppStandalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+try { if (/[?&]pwa=1/.test(location.search)) sessionStorage.setItem('ug_pwa', '1'); } catch (e) {}
+function isAppStandalone() {
+  var ss = false;
+  try { ss = sessionStorage.getItem('ug_pwa') === '1'; } catch (e) {}
+  return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
 function canShowAppInstall() { return !isAppStandalone() && (!!INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
 function appInstallBtnHtml(compact) {
   var hideAttr = canShowAppInstall() ? '' : ' hidden';
@@ -2094,7 +2100,13 @@ function doLogout() {
   closeSheet();
   toast(T('t8e30c14b', 'সফলভাবে লগআউট হয়েছে'));
   setTimeout(function () {
-    go('login');
+    if (isAppStandalone()) {
+      go('login');
+    } else if (location.protocol === 'file:') {
+      location.href = 'index.html';
+    } else {
+      location.href = '/';
+    }
   }, 400);
 }
 V.off = function () { return '<div class="main"><div class="res"><div class="ic n">' + I.wifi + ('</div><h1>' + T('td7866732', 'ইন্টারনেট সংযোগ নেই') + '</h1><p>' + T('te11bb195', 'ইন্টারনেট চালু করে আবার চেষ্টা করুন।') + '</p><div style="height:26px"></div><a class="btn" onclick="location.reload()">' + T('tbfbc9c0b', 'আবার চেষ্টা করুন') + '</a></div></div>'); };

@@ -4,7 +4,7 @@
   "short_name": "উদ্যোক্তা গ্রাফিক্স",
   "description": "ব্র্যান্ডের জন্য কাস্টমাইজড ডিজাইন কমান্ড",
   "lang": "bn",
-  "start_url": "/app/login",
+  "start_url": "/app/login?pwa=1",
   "scope": "/app",
   "display": "standalone",
   "orientation": "portrait",

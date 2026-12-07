@@ -4,7 +4,7 @@
   "short_name": "উদ্যোক্তা Admin",
   "description": "অ্যাডমিন কন্ট্রোল প্যানেল · উদ্যোক্তা গ্রাফিক্স AI",
   "lang": "bn",
-  "start_url": "/admin/login",
+  "start_url": "/admin/login?pwa=1",
   "scope": "/admin",
   "display": "standalone",
   "orientation": "portrait",

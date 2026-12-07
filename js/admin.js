@@ -588,7 +588,12 @@ var NAV = [
 var OWNER = { member: 'members', style: 'styles' };
 function closeNav() { document.body.classList.remove('navon'); }
 var ADM_INST = null;
-function isAdminStandalone() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+try { if (/[?&]pwa=1/.test(location.search)) sessionStorage.setItem('ug_adm_pwa', '1'); } catch (e) {}
+function isAdminStandalone() {
+  var ss = false;
+  try { ss = sessionStorage.getItem('ug_adm_pwa') === '1'; } catch (e) {}
+  return ss || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
 function canShowAdminInstall() { return !isAdminStandalone() && (!!ADM_INST || /iPhone|iPad|iPod/i.test(navigator.userAgent)); }
 function adminInstallBtnHtml(compact) {
   var hideAttr = canShowAdminInstall() ? '' : ' hidden';
@@ -627,7 +632,7 @@ function side() {
 
   return '<div class="navov" onclick="closeNav()"></div><aside class="side aside"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>উদ্যোক্তা গ্রাফিক্স AI<small><span class="tagadm" style="' + (isSup ? '' : 'background:rgba(99,102,241,0.15);color:#818cf8;border-color:rgba(99,102,241,0.3)') + '">' + roleLabel + '</span></small></div><a class="sclose" onclick="closeNav()" title="বন্ধ করুন" aria-label="মেনু বন্ধ করুন">' + I.x + '</a></div><nav class="nav">' +
     filteredNav.map(function (n) { return n[0] === 'grp' ? '<div class="grp">' + n[1] + '</div>' : '<a data-go="' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + I[n[2]] + n[1] + (n[0] === 'payments' && A.pending && isSup ? '<span class="cnt or">' + BN(A.pending) + '</span>' : '') + '</a>'; }).join('') +
-    '</nav><div class="sfoot">' + adminInstallBtnHtml(false) + '<div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app/login" target="_blank" style="color:var(--ink2)">ইউজার লগইন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
+    '</nav><div class="sfoot">' + (isAdminStandalone() ? '' : '<a class="site-visit" href="/?preview=1" target="_blank" rel="noopener" title="ল্যান্ডিং পেজ প্রিভিউ দেখুন">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + adminInstallBtnHtml(false) + '<div class="me"><div class="av" style="background:' + roleBg + ';color:' + roleColor + ';font-weight:700">' + roleAv + '</div><div>' + roleLabel + '<small><a href="/app/login" target="_blank" style="color:var(--ink2)">ইউজার লগইন ↗</a></small></div><a onclick="logout()" title="লগআউট">' + I.out + '</a></div></div></aside>';
 }
 function mtop() { return '<div class="mtop"><a onclick="document.body.classList.toggle(\'navon\')">' + I.menu + '</a><b>অ্যাডমিন প্যানেল</b>' + adminInstallBtnHtml(true) + '</div>'; }
 document.addEventListener('keydown', function (e) {
