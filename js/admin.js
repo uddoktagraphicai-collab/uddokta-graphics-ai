@@ -1494,14 +1494,14 @@ function drawMembers() {
         mItems.push({ label: 'সদস্য মুছুন', tone: 'dng', fn: function () { delMember(m.phone); } });
         var rm = regRowMenu(mItems, { title: m.brand || '(সেটআপ হয়নি)', sub: m.phone });
         return '<tr data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') +
+      }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>' +
       renderPagination({
         total: total,
         page: A.mPage,
         perPage: A.mPerPage,
         onPageChange: 'changeMemberPage',
         onPerPageChange: 'changeMemberPerPage'
-      }) + '</div>';
+      });
 }
 window.changeMemberPage = function (p) {
   A.mPage = Number(p) || 1;
@@ -2156,14 +2156,14 @@ function drawPays() {
         var rm = regRowMenu(pItems, { title: A.brandOf[p.phone] || p.phone || 'পেমেন্ট', sub: '#' + p.id + ' · ৳' + BN(p.amount) });
         return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
           '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') +
+      }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') + '</div>' +
       renderPagination({
         total: total,
         page: A.pPage,
         perPage: A.pPerPage,
         onPageChange: 'changePayPage',
         onPerPageChange: 'changePayPerPage'
-      }) + '</div>';
+      });
 }
 window.changePayPage = function (p) {
   A.pPage = Number(p) || 1;
@@ -5200,14 +5200,14 @@ function drawLogs() {
 
   el.innerHTML = '<div class="pn tw">' +
     (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' +
-      slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') +
+      slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
     renderPagination({
       total: total,
       page: A.logPage,
       perPage: A.logPerPage,
       onPageChange: 'changeLogPage',
       onPerPageChange: 'changeLogPerPage'
-    }) + '</div>';
+    });
 }
 window.changeLogPage = function (p) {
   A.logPage = Number(p) || 1;

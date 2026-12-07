@@ -1335,10 +1335,11 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 0 0 12px 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line, #dfe1e5);
+  background: var(--card, #ffffff);
+  border-radius: 12px;
 }
 .pag-left {
   display: flex;
@@ -1420,14 +1421,18 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
   color: var(--ink);
   background: rgba(197,33,39,.08);
 }
-.pag-btn.on {
-  background: var(--or);
-  border-color: var(--or);
+.pag-btn.on,
+.pag-btn.on:disabled,
+.pag-btn.on[disabled] {
+  background: var(--or, #c52127);
+  border-color: var(--or, #c52127);
   color: #ffffff;
   font-weight: 700;
+  opacity: 1;
+  cursor: default;
 }
-.pag-btn:disabled, .pag-btn[disabled] {
-  opacity: 0.35;
+.pag-btn:disabled:not(.on), .pag-btn[disabled]:not(.on) {
+  opacity: 0.38;
   cursor: not-allowed;
   pointer-events: none;
   border-color: var(--line);
