@@ -407,9 +407,10 @@ function side(tab) {
   var me = S.phone ? '<div class="me">' + logoBox('av') + '<div>' + esc(m.brand || (T('t527707e0', 'আপনার ব্র্যান্ড'))) + '<small>' + esc(S.phone) + ('</small></div><a data-go="logout" title="' + T('te5ff418f', 'লগআউট') + '">') + I.out + '</a></div>'
     : '<div class="me"><div class="av" style="background:var(--card2);color:var(--mut)">' + I.user.replace('class="i"', 'class="i" width="18" height="18"') + ('</div><div>' + T('tb5baccc8', 'অতিথি') + '<small>' + T('t15b7f843', 'লগইন করা নেই') + '</small></div><a data-go="login" style="font-size:14px;color:var(--ink2);text-decoration:none">' + T('t86b9a1b4', 'লগইন') + '</a></div>');
   var siteBtn = isAppStandalone() ? '' : '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>';
+  var admRetBtn = isFromAdminApp() ? '<a class="site-visit" href="/admin/login?pwa=1" onclick="clearFromAdminApp()">' + I.back + '<span>অ্যাডমিন প্যানেলে ফিরুন</span></a>' : '';
   var pwaBtn = appInstallBtnHtml(false);
   return '<aside class="side"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '<small>by eCom Design Solution</small></div></div><nav class="nav">' +
-    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + siteBtn + pwaBtn + me + '</div></aside>';
+    TABS.map(function (t) { return '<a data-go="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + I[t[2]] + t[1] + '</a>'; }).join('') + '</nav><div class="sfoot">' + mem + admRetBtn + siteBtn + pwaBtn + me + '</div></aside>';
 }
 function topm() { return '<header class="top2"><a class="hb" onclick="drawer(true)">' + I.menu + '</a><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div>' + appInstallBtnHtml(true) + memPill() + '</header>'; }
 function tabs2(tab) {
@@ -425,7 +426,7 @@ function drawerHtml(tab) {
   return '<div class="dov"></div><aside class="dr"><div class="dtop"><div class="brandmark"><img src="' + LOGO + '" alt=""><div>' + APPNAME + '</div></div><a class="hb" onclick="goBack()">' + I.x + '</a></div>' + head +
     '<nav>' + nav1.map(function (n) { return '<a data-go="' + n[0] + '" class="' + (n[0] === tab ? 'on' : '') + '">' + I[n[2]].replace('width="16" height="16"', '') + n[1] + '</a>'; }).join('') + '</nav>' +
     (P.length ? ('<div class="dsec">' + T('t05e84ffe', 'পলিসি') + '</div><nav class="dsm" style="margin-top:0">') + P.map(function (p) { return '<a onclick="openPolicy(\'' + esc(p.key) + '\')">' + I.doc + esc(p.title) + '</a>'; }).join('') + '</nav>' : '') +
-    '<div class="dfoot">' + (isAppStandalone() ? '' : '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + appInstallBtnHtml(false) +
+    '<div class="dfoot">' + (isFromAdminApp() ? '<a class="site-visit" href="/admin/login?pwa=1" onclick="clearFromAdminApp()">' + I.back + '<span>অ্যাডমিন প্যানেলে ফিরুন</span></a>' : '') + (isAppStandalone() ? '' : '<a class="site-visit" href="/" target="_blank" rel="noopener">' + I.globe + '<span>মূল ওয়েবসাইট দেখুন</span><span class="sv-arr">↗</span></a>') + appInstallBtnHtml(false) +
     (S.phone ? '<a data-go="logout">' + I.out + (T('te5ff418f', 'লগআউট') + '</a>') : '') + '</div></aside>';
 }
 function wtop(title, right) { return '<header class="wtop"><a class="back" data-go="back">' + I.back + '</a><h1>' + title + '</h1><span>' + (right || '') + '</span></header>'; }
