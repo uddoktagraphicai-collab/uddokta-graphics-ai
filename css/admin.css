@@ -1463,12 +1463,12 @@ span.st.m{color:var(--mut);border-color:var(--line);background:var(--card2)}
 .btn.sec:hover,.btn.ghost:hover{border-color:var(--or);color:var(--or)}
 .btn.red{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
 .btn.red:hover{background:#fecaca}
-.tbl th{background:#f7f7f8;color:var(--ink2)}
+.tbl th{background:#f1f5f9;color:var(--ink2)}
 .tbl tbody tr:nth-child(odd) td{background:#ffffff}
-.tbl tbody tr:nth-child(even) td{background:#f8fafc}
-.tbl tbody tr:hover td{background:#f1f5f9}
-.tbl tbody tr.sel td{background:rgba(197,33,39,.07)}
-.tbl tbody tr.ctx-active td{background:rgba(197,33,39,.055)}
+.tbl tbody tr:nth-child(even) td{background:#f1f5f9}
+.tbl tbody tr:hover td{background:#e2e8f0}
+.tbl tbody tr.sel td{background:rgba(197,33,39,.09)}
+.tbl tbody tr.ctx-active td{background:rgba(197,33,39,.07)}
 .nav a.on{background:#fde8e9;color:#c52127}
 .toast{background:#1c1c20;color:#fff}
 .loading-overlay{background:rgba(255,255,255,.85)}
