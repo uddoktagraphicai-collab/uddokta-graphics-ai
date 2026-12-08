@@ -234,6 +234,69 @@ var I = {
 
 // --- টেবিল ৩-ডট অ্যাকশন ও রাইট-ক্লিক কনটেক্সট মেনু ---
 var _ctxMap = {}, _ctxSeq = 0;
+A.df = { m: { p: 'all', f: '', t: '' }, p: { p: 'all', f: '', t: '' }, w: { p: 'all', f: '', t: '' }, l: { p: 'all', f: '', t: '' } };
+function toDhakaYmd(val) {
+  if (!val) return '';
+  var s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  var utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  var dh = new Date(utc + 6 * 3600000);
+  return dh.getFullYear() + '-' + String(dh.getMonth() + 1).padStart(2, '0') + '-' + String(dh.getDate()).padStart(2, '0');
+}
+function dhakaOffsetYmd(daysAgo) {
+  var now = new Date();
+  var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  var dh = new Date(utc + 6 * 3600000 - (daysAgo || 0) * 86400000);
+  return dh.getFullYear() + '-' + String(dh.getMonth() + 1).padStart(2, '0') + '-' + String(dh.getDate()).padStart(2, '0');
+}
+function matchDateFilter(val, key) {
+  var st = A.df[key];
+  if (!st || (st.p === 'all' && !st.f && !st.t)) return true;
+  var ymd = toDhakaYmd(val);
+  if (!ymd) return false;
+  var today = dhakaOffsetYmd(0);
+  if (st.p === 'today') return ymd === today;
+  if (st.p === '7d') return ymd >= dhakaOffsetYmd(6) && ymd <= today;
+  if (st.p === 'month') return ymd.slice(0, 7) === today.slice(0, 7);
+  if (st.f && ymd < st.f) return false;
+  if (st.t && ymd > st.t) return false;
+  return true;
+}
+function runDateRedraw(fnName) {
+  var fns = { drawMembers: drawMembers, drawPays: drawPays, drawWithdraws: drawWithdraws, drawLogs: drawLogs };
+  if (fns[fnName]) fns[fnName]();
+}
+function setDatePreset(key, preset, fnName, pageKey) {
+  var st = A.df[key]; if (!st) return;
+  st.p = preset;
+  if (preset !== 'custom') { st.f = ''; st.t = ''; }
+  if (pageKey) A[pageKey] = 1;
+  runDateRedraw(fnName);
+}
+function setDateBound(key, bound, val, fnName, pageKey) {
+  var st = A.df[key]; if (!st) return;
+  st[bound] = val || '';
+  st.p = (st.f || st.t) ? 'custom' : 'all';
+  if (pageKey) A[pageKey] = 1;
+  runDateRedraw(fnName);
+}
+function renderDateFilterBar(key, fnName, pageKey) {
+  var st = A.df[key] || { p: 'all', f: '', t: '' };
+  var ps = [['all', 'সব সময়'], ['today', 'আজ'], ['7d', '৭ দিন'], ['month', 'এই মাস']];
+  var hasFilter = st.p !== 'all' || st.f || st.t;
+  return '<div class="df-bar"><span class="df-lbl">তারিখ:</span><div class="df-presets">' +
+    ps.map(function (x) {
+      return '<a class="df-chip' + (st.p === x[0] ? ' on' : '') + '" onclick="setDatePreset(\'' + key + '\',\'' + x[0] + '\',\'' + fnName + '\',\'' + pageKey + '\')">' + x[1] + '</a>';
+    }).join('') +
+    '</div><div class="df-range">' +
+      '<input class="df-in" type="date" aria-label="শুরুর তারিখ" value="' + esc(st.f) + '" onchange="setDateBound(\'' + key + '\',\'f\',this.value,\'' + fnName + '\',\'' + pageKey + '\')">' +
+      '<span class="df-sep">থেকে</span>' +
+      '<input class="df-in" type="date" aria-label="শেষ তারিখ" value="' + esc(st.t) + '" onchange="setDateBound(\'' + key + '\',\'t\',this.value,\'' + fnName + '\',\'' + pageKey + '\')">' +
+      (hasFilter ? '<a class="df-chip" onclick="setDatePreset(\'' + key + '\',\'all\',\'' + fnName + '\',\'' + pageKey + '\')">রিসেট</a>' : '') +
+    '</div></div>';
+}
 function regRowMenu(items, meta) {
   var id = 'rm_' + (++_ctxSeq);
   if (_ctxSeq > 5000) { _ctxMap = {}; _ctxSeq = 1; id = 'rm_1'; }
@@ -1463,7 +1526,9 @@ function drawMembers() {
     ['expired', 'মেয়াদ শেষ'],
     ['blocked', 'বন্ধ']
   ];
-  var list = L.filter(F[A.mf] || F.all).filter(function (m) { return !q || (m.phone + ' ' + m.brand + ' ' + m.biz).toLowerCase().indexOf(q) > -1; });
+  var list = L.filter(F[A.mf] || F.all)
+    .filter(function (m) { return matchDateFilter(m.created_at || m.joined || m.last || m.expiry, 'm'); })
+    .filter(function (m) { return !q || (m.phone + ' ' + m.brand + ' ' + m.biz).toLowerCase().indexOf(q) > -1; });
   A.mPage = Number(A.mPage) || 1;
   A.mPerPage = Number(A.mPerPage) || 20;
   var total = list.length;
@@ -1475,6 +1540,7 @@ function drawMembers() {
 
   $('mlist').innerHTML = '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div><span class="sp"></span></div>' +
     '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mPage=1;A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>' +
+    renderDateFilterBar('m', 'drawMembers', 'mPage') +
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' +
       slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
@@ -2100,6 +2166,7 @@ function drawPays() {
   var list = A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)'
     ? followList
     : L.filter(function (p) { return A.pf === 'সব' || p.status === A.pf; });
+  list = list.filter(function (p) { return matchDateFilter(p.time || p.created_at, 'p'); });
   if (pq) {
     list = list.filter(function (p) {
       var hay = [p.id, p.phone, A.brandOf[p.phone], p.sender, p.trx, p.user_trx, p.method].join(' ').toLowerCase();
@@ -2135,6 +2202,7 @@ function drawPays() {
     var cnt = c === 'সব' ? L.length : (c === 'ফলো-আপ (ফেল/পেন্ডিং)' ? followList.length : L.filter(function (p) { return p.status === c; }).length);
     return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(cnt) + '</b></a>';
   }).join('') + '</div>' +
+    renderDateFilterBar('p', 'drawPays', 'pPage') +
     (A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)' ? '<div class="note2"><div><b>ফলো-আপ লিস্ট:</b> যেসব কাস্টমার পেমেন্ট করতে গিয়ে ফেল বা পেন্ডিং হয়েছেন এবং পরে সফল হননি, তাদের তালিকা। সরাসরি <b>কল</b> বা <b>WhatsApp</b> করে সাহায্য করতে পারেন।</div></div>' : (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '')) +
     '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
       slice.map(function (p) {
@@ -2401,6 +2469,7 @@ function drawWithdraws() {
   var q = (A.wq || '').trim().toLowerCase();
   var list = L.filter(function (w) {
     if (A.wf !== 'সব' && w.source !== A.wf) return false;
+    if (!matchDateFilter(w.created_at || w.date, 'w')) return false;
     if (!q) return true;
     var hay = [w.id, w.source, w.method, w.reference, w.note, w.amount].join(' ').toLowerCase();
     return hay.indexOf(q) > -1;
@@ -2423,6 +2492,7 @@ function drawWithdraws() {
       var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
       return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
     }).join('') + '</div>' +
+    renderDateFilterBar('w', 'drawWithdraws', 'wPage') +
     '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
       slice.map(function (w) {
         var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
@@ -2632,10 +2702,13 @@ var ELEMENTS = [
  {"k":"address","bn":"ঠিকানা / ওয়েবসাইট","en":"ADDRESS / WEBSITE","mean":"an address, website or courier information","lim":50}
 ];
 P.style = function (id) {
-  return load(['styles', 'fields', 'cats', 'biz'], true).then(function () {
+  return load(['styles', 'fields', 'cats', 'biz', 'settings'], true).then(function () {
     var s = A.data.styles.filter(function (x) { return x.id === id; })[0];
     var isNew = !s;
-    s = s ? JSON.parse(JSON.stringify(s)) : { id: '', cat: (A.data.cats[0] || {}).id, name: '', img: '', attach: 'লোগো আর প্রোডাক্টের ছবি', logo: 'top-left', style: '', status: 'ড্রাফট', pop: 'FALSE' };
+    var sMap = {};
+    try { sMap = JSON.parse(kv('settings').style_base_map || '{}') || {}; } catch (e) {}
+    s = s ? JSON.parse(JSON.stringify(s)) : { id: '', cat: (A.data.cats[0] || {}).id, name: '', img: '', attach: 'লোগো আর প্রোডাক্টের ছবি', logo: 'top-left', style: '', status: 'ড্রাফট', pop: 'FALSE', base_id: '' };
+    if (s.base_id == null) s.base_id = sMap[s.id] || '';
     s.logo = normLogoPos(s.logo);
     var F = A.data.fields.filter(function (f) { return f.sid === id; }).sort(function (a, b) { return (+a.order) - (+b.order); }).map(function (f) { return JSON.parse(JSON.stringify(f)); });
     if (isNew && !F.length) {
@@ -2692,6 +2765,7 @@ function styleHtml() {
     '</div></div>' +
     '<div class="fl"><label><span>কাস্টমার ChatGPT-তে সাথে দিবে</span></label>' + inp('attach', 'যেমন: লোগো আর প্রোডাক্টের ছবি') + '</div>' +
     '<div class="fl"><label><span>লোগোর জায়গা</span></label><div class="sel"><select class="in" onchange="A.edit.s.logo=this.value;setDirty()">' + opt(LOGO_POS, s.logo) + '</select></div></div>' +
+    '<div class="fl"><label><span>বেস কমান্ড (Base Command)</span><small>এই স্টাইলের জন্য কোন বেস কমান্ড কাজ করবে</small></label><div class="sel"><select class="in" onchange="A.edit.s.base_id=this.value;setDirty()">' + opt(getBaseCmdOpts(), s.base_id || '') + '</select></div></div>' +
     '<div class="fl"><label><span>হেডলাইনের ফন্ট</span></label><div class="sel"><select class="in" onchange="A.edit.s.font1=this.value;setDirty()">' + opt(FONT5, s.font1) + '</select></div></div>' +
     '<div class="fl"><label><span>বাকি লেখার ফন্ট</span></label><div class="sel"><select class="in" onchange="A.edit.s.font2=this.value;setDirty()">' + opt(FONT5, s.font2) + '</select></div></div>' +
     '<div class="fl"><label><span>অবস্থা</span></label><div class="tgrow"><a class="tg' + (s.status === 'পাবলিশড' ? ' on' : '') + '" onclick="A.edit.s.status=A.edit.s.status===\'পাবলিশড\'?\'ড্রাফট\':\'পাবলিশড\';setDirty();redrawStyle()"><i></i>' + (s.status === 'পাবলিশড' ? 'পাবলিশড (অ্যাপে দেখা যাবে)' : 'ড্রাফট (অ্যাপে দেখা যাবে না)') + '</a></div></div>' +
@@ -2870,32 +2944,93 @@ function saveStyle() {
   if (!String(s.name).trim()) return toast('স্টাইলের নাম দিন', 1);
   if (!String(s.id).trim()) return toast('স্টাইলের ID দিন', 1);
   var bad = E.f.filter(function (f) { return !(+f.lim > 0); })[0]; if (bad) return toast('"' + elOf(bad.el).bn + '"-এর লিমিট দিন', 1);
-  var st = {}; ['id', 'cat', 'name', 'img', 'attach', 'logo', 'style', 'status', 'pop', 'font1', 'font2'].forEach(function (k) { st[k] = s[k] == null ? '' : String(s[k]); });
+  var st = {}; ['id', 'cat', 'name', 'img', 'attach', 'logo', 'style', 'status', 'pop', 'font1', 'font2', 'base_id'].forEach(function (k) { st[k] = s[k] == null ? '' : String(s[k]); });
   st.logo = normLogoPos(st.logo);
   call('a_style_save', { style: st, fields: cleanFields(), oldId: E.oldId }, 'স্টাইল সেভ হয়েছে ✓').then(function (r) { A.dirty = false; A.data.styles = null; A.data.fields = null; history.replaceState({ p: 'style', a: r.id }, '', routeAdmin('style', r.id)); render('style', r.id); }).catch(function () {});
 }
 function delStyle() { var s = A.edit.s; typeConfirmBox('"' + esc(s.name) + '" মুছে ফেলবেন?', 'স্টাইল আর এর সব ঘর মুছে যাবে, ফেরত আনা যাবে না। শুধু লুকাতে চাইলে "ড্রাফট" করে দিন।', 'DELETE', 'হ্যাঁ, মুছে ফেলুন', function () { call('a_style_del', { id: A.edit.oldId }, 'মুছে ফেলা হয়েছে').then(function () { A.dirty = false; nav('styles'); }).catch(function () {}); }, 1); }
 
 // --- ১২. মাস্টার AI বেস কমান্ড এডিটর ---
+function getBaseCmdList() {
+  try {
+    var arr = JSON.parse(kv('settings').base_commands || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function getBaseCmdOpts() {
+  return [['', 'ডিফল্ট বেস কমান্ড (By Default)']].concat(getBaseCmdList().map(function (b) {
+    return [b.id, b.name || b.id];
+  }));
+}
+function curBaseObj() {
+  var E = A.edit;
+  if (!E || E.activeId === 'default') return null;
+  return (E.list || []).filter(function (x) { return x.id === E.activeId; })[0] || null;
+}
+function curBaseText() {
+  var o = curBaseObj();
+  return o ? (o.text || '') : ((A.edit && A.edit.defBase) || '');
+}
+function basePageHtml() {
+  var E = A.edit, curObj = curBaseObj(), txt = curBaseText();
+  var tabs = '<div class="chips2" style="margin-bottom:14px">' +
+    '<a class="chip' + (E.activeId === 'default' ? ' on' : '') + '" onclick="selBaseTab(\'default\')">ডিফল্ট বেস কমান্ড (By Default)</a>' +
+    E.list.map(function (b) {
+      return '<a class="chip' + (E.activeId === b.id ? ' on' : '') + '" onclick="selBaseTab(\'' + esc(b.id) + '\')">' + esc(b.name || b.id) + '</a>';
+    }).join('') +
+    '<a class="chip" style="border-style:dashed;color:var(--or)" onclick="addBaseCmd()">+ নতুন বেস কমান্ড</a>' +
+  '</div>';
+  var nameBar = curObj
+    ? '<div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:12px">' +
+        '<div class="fl" style="flex:1;margin:0"><label><span>বেস কমান্ডের নাম</span></label><input class="in" value="' + esc(curObj.name || '') + '" placeholder="যেমন: প্রোডাক্ট স্পেশাল কমান্ড" oninput="updBaseName(this.value)"></div>' +
+        '<a class="btn sm sec red" onclick="delBaseCmd(\'' + esc(curObj.id) + '\')">মুছে ফেলুন</a>' +
+      '</div>'
+    : '<div class="hint2" style="margin:0 0 10px">এটি <strong>By Default</strong> বেস কমান্ড — যেসব স্টাইলে আলাদা বেস কমান্ড সেট করা নেই, সবগুলোতে এটি কাজ করবে।</div>';
+  return ah('বেস কমান্ড', 'সব স্টাইলের মূল কমান্ড ({{ }} ডায়নামিক)') + tabs +
+    '<div class="ewrap wide"><div><div class="pn">' + nameBar + '<h3>জায়গাগুলো <span class="h3s">চাপলে কার্সরের জায়গায় বসবে</span></h3><div class="phs">' + PLACE.map(function (p) { return '<a onclick="insPh(\'' + p + '\')">{{' + p + '}}</a>'; }).join('') + '</div>' +
+    '<textarea class="tx mono" id="btx" style="min-height:520px" oninput="updBaseText(this.value)">' + esc(txt) + '</textarea><div class="hint2" id="bcount">' + BN(txt.length) + ' অক্ষর</div></div>' + savebar('saveBase()') + '</div>' +
+    '<div><div class="prevp"><div class="pn"><h3>কমান্ড টেস্ট</h3><div class="fl" style="margin-top:0"><label><span>স্টাইল</span></label><div class="sel"><select class="in" onchange="A.edit.sid=this.value">' + opt(A.data.styles.map(function (s) { return [s.id, s.name]; }), E.sid) + '</select></div></div>' +
+    '<div class="fl"><label><span>টেস্ট ব্র্যান্ড</span></label><div class="sel"><select class="in" onchange="A.edit.brand=+this.value">' + opt(TEST_BRANDS.map(function (x, i) { return [i, x.brand]; }), E.brand) + '</select></div></div><p class="hint2">ঘরগুলোতে স্টাইলের উদাহরণ লেখা বসবে।</p>' +
+    '<a class="btn sm" style="width:100%;margin-top:10px" onclick="baseTest()">এই বেস কমান্ড দিয়ে বানান</a><div id="bout"></div></div></div></div></div>';
+}
 P.base = function () {
   return load(['settings', 'styles', 'fields', 'biz'], true).then(function () {
-    var base = kv('settings').base_command || '';
-    A.edit = { base: base, sid: (A.data.styles[0] || {}).id, brand: 0 };
-    return ah('বেস কমান্ড', 'সব স্টাইলের মূল কমান্ড ({{ }} ডায়নামিক)') +
-      '<div class="ewrap wide"><div><div class="pn"><h3>জায়গাগুলো <span class="h3s">চাপলে কার্সরের জায়গায় বসবে</span></h3><div class="phs">' + PLACE.map(function (p) { return '<a onclick="insPh(\'' + p + '\')">{{' + p + '}}</a>'; }).join('') + '</div>' +
-      '<textarea class="tx mono" id="btx" style="min-height:560px" oninput="A.edit.base=this.value;setDirty()">' + esc(base) + '</textarea><div class="hint2" id="bcount">' + BN(base.length) + ' অক্ষর</div></div>' + savebar('saveBase()') + '</div>' +
-      '<div><div class="prevp"><div class="pn"><h3>কমান্ড টেস্ট</h3><div class="fl" style="margin-top:0"><label><span>স্টাইল</span></label><div class="sel"><select class="in" onchange="A.edit.sid=this.value">' + opt(A.data.styles.map(function (s) { return [s.id, s.name]; }), A.edit.sid) + '</select></div></div>' +
-      '<div class="fl"><label><span>টেস্ট ব্র্যান্ড</span></label><div class="sel"><select class="in" onchange="A.edit.brand=+this.value">' + opt(TEST_BRANDS.map(function (x, i) { return [i, x.brand]; }), 0) + '</select></div></div><p class="hint2">ঘরগুলোতে স্টাইলের উদাহরণ লেখা বসবে।</p>' +
-      '<a class="btn sm" style="width:100%;margin-top:10px" onclick="baseTest()">এই বেস কমান্ড দিয়ে বানান</a><div id="bout"></div></div></div></div></div>';
+    var defBase = kv('settings').base_command || '';
+    var list = getBaseCmdList().map(function (x) { return { id: String(x.id || ''), name: String(x.name || ''), text: String(x.text || '') }; });
+    A.edit = { defBase: defBase, list: list, activeId: 'default', sid: (A.data.styles[0] || {}).id, brand: 0 };
+    return basePageHtml();
   });
 };
-function insPh(p) { var t = $('btx'), s = t.selectionStart, v = t.value; t.value = v.slice(0, s) + '{{' + p + '}}' + v.slice(t.selectionEnd); t.focus(); t.selectionStart = t.selectionEnd = s + p.length + 4; A.edit.base = t.value; setDirty(); }
+function selBaseTab(id) { A.edit.activeId = id; $('am').innerHTML = basePageHtml(); if (A.dirty) $('savebar').classList.add('dirty'); }
+function updBaseName(v) { var o = curBaseObj(); if (o) { o.name = v; setDirty(); } }
+function updBaseText(v) { var o = curBaseObj(); if (o) o.text = v; else A.edit.defBase = v; var c = $('bcount'); if (c) c.textContent = BN(v.length) + ' অক্ষর'; setDirty(); }
+function addBaseCmd() {
+  var nid = 'base_' + Date.now().toString(36);
+  A.edit.list.push({ id: nid, name: 'নতুন বেস কমান্ড ' + BN(A.edit.list.length + 1), text: A.edit.defBase || '' });
+  A.edit.activeId = nid;
+  setDirty();
+  $('am').innerHTML = basePageHtml();
+  $('savebar').classList.add('dirty');
+}
+function delBaseCmd(id) {
+  confirmBox('বেস কমান্ড মুছে ফেলবেন?', 'এই বেস কমান্ড ব্যবহার করা স্টাইলগুলো স্বয়ংক্রিয়ভাবে ডিফল্ট বেস কমান্ডে চলে যাবে।', 'হ্যাঁ, মুছুন', function () {
+    A.edit.list = A.edit.list.filter(function (x) { return x.id !== id; });
+    A.edit.activeId = 'default';
+    setDirty();
+    $('am').innerHTML = basePageHtml();
+    $('savebar').classList.add('dirty');
+  }, 1);
+}
+function insPh(p) { var t = $('btx'), s = t.selectionStart, v = t.value; t.value = v.slice(0, s) + '{{' + p + '}}' + v.slice(t.selectionEnd); t.focus(); t.selectionStart = t.selectionEnd = s + p.length + 4; updBaseText(t.value); }
 function baseTest() {
   var F = A.data.fields.filter(function (f) { return f.sid === A.edit.sid; }).sort(function (a, b) { return (+a.order) - (+b.order); }), vals = {};
   F.forEach(function (f, i) { vals[i] = f.ex; });
-  call('a_test', { sid: A.edit.sid, base: A.edit.base, brand: TEST_BRANDS[A.edit.brand], vals: vals }).then(function (r) { var s = A.data.styles.filter(function (x) { return x.id === A.edit.sid; })[0] || {}; showCmd(r, 'bout', s.attach); }).catch(function () {});
+  call('a_test', { sid: A.edit.sid, base: curBaseText(), brand: TEST_BRANDS[A.edit.brand], vals: vals }).then(function (r) { var s = A.data.styles.filter(function (x) { return x.id === A.edit.sid; })[0] || {}; showCmd(r, 'bout', s.attach); }).catch(function () {});
 }
-function saveBase() { call('a_save', { tab: 'settings', rows: [{ key: 'base_command', value: A.edit.base }] }, 'বেস কমান্ড সেভ হয়েছে ✓').then(function () { A.dirty = false; $('savebar').classList.remove('dirty'); A.data.settings = null; }).catch(function () {}); }
+function saveBase() {
+  var cleanList = (A.edit.list || []).map(function (x) { return { id: String(x.id || '').trim(), name: String(x.name || '').trim() || 'বেস কমান্ড', text: String(x.text || '') }; }).filter(function (x) { return x.id; });
+  call('a_save', { tab: 'settings', rows: [{ key: 'base_command', value: A.edit.defBase || '' }, { key: 'base_commands', value: JSON.stringify(cleanList) }] }, 'বেস কমান্ড সেভ হয়েছে ✓').then(function () { A.dirty = false; $('savebar').classList.remove('dirty'); A.data.settings = null; }).catch(function () {});
+}
 
 // --- ১৩. ক্যাটাগরি, ব্যবসা ও ডায়নামিক ফিল্ড এডিটর ---
 var LISTS = {
@@ -5191,7 +5326,7 @@ P.log = function () {
 AF.log = function () { drawLogs(); };
 function drawLogs() {
   var el = $('loglist'); if (!el) return;
-  var L = (A.data && A.data.log) || [];
+  var L = ((A.data && A.data.log) || []).filter(function (l) { return matchDateFilter(l.time || l.at, 'l'); });
   A.logPage = Number(A.logPage) || 1;
   A.logPerPage = Number(A.logPerPage) || 20;
   var total = L.length;
@@ -5201,7 +5336,7 @@ function drawLogs() {
   var start = (A.logPage - 1) * A.logPerPage;
   var slice = L.slice(start, start + A.logPerPage);
 
-  el.innerHTML = '<div class="pn tw">' +
+  el.innerHTML = renderDateFilterBar('l', 'drawLogs', 'logPage') + '<div class="pn tw">' +
     (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' +
       slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
     renderPagination({

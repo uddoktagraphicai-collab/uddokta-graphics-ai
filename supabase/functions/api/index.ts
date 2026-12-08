@@ -1492,12 +1492,13 @@ Deno.serve(async (req: Request) => {
       const { data: rawFields } = await supabase.from('fields').select('*').eq('sid', tpl.id).order('sort');
       const fdef = formatFieldDefs(rawFields || []);
 
-      const { data: baseRow } = await supabase.from('settings').select('value').eq('key', 'base_command').single();
-      const baseCommand = baseRow?.value || '';
+      const baseCommand = await resolveStyleBaseCommand(supabase, tpl.id);
 
       const { data: bizRows } = await supabase.from('biz').select('*');
       const bizMoodMap: Record<string, string> = {};
       (bizRows || []).forEach((b: any) => (bizMoodMap[b.name] = b.mood));
+      if (!bizMoodMap['Product']) bizMoodMap['Product'] = 'clean commercial product photography, crisp studio lighting, high-conversion retail presentation';
+      if (!bizMoodMap['Service']) bizMoodMap['Service'] = 'trustworthy modern service brand aesthetic, clean professional visual';
 
       const tplObj = {
         id: tpl.id,
@@ -2817,6 +2818,25 @@ Deno.serve(async (req: Request) => {
           if (stErr) return json({ ok: false, err: 'স্টাইল সেভ ব্যর্থ: ' + stErr.message });
         }
 
+        // স্টাইল অনুযায়ী কাস্টম বেস কমান্ড ম্যাপিং সেভ (ডিফল্ট হলে ম্যাপ থেকে সরানো হবে)
+        if (st.base_id !== undefined || (oldId && oldId !== id)) {
+          try {
+            const { data: mapRow } = await supabase.from('settings').select('value').eq('key', 'style_base_map').maybeSingle();
+            let sMap: Record<string, string> = {};
+            try { sMap = JSON.parse(mapRow?.value || '{}') || {}; } catch {}
+            if (oldId && oldId !== id && sMap[oldId]) {
+              if (st.base_id === undefined) sMap[id] = sMap[oldId];
+              delete sMap[oldId];
+            }
+            if (st.base_id !== undefined) {
+              const bid = String(st.base_id || '').trim();
+              if (bid) sMap[id] = bid;
+              else delete sMap[id];
+            }
+            await supabase.from('settings').upsert({ key: 'style_base_map', value: JSON.stringify(sMap) }, { onConflict: 'key' });
+          } catch {}
+        }
+
         // ফিল্ডস নিরাপদে আপডেট (ব্যর্থ হলে পুরনো ফিল্ড রিস্টোর)
         const { data: prevFields } = await supabase.from('fields').select('sid,sort,el,ex,lim,req').eq('sid', id);
         const { error: fDelErr } = await supabase.from('fields').delete().eq('sid', id);
@@ -2947,11 +2967,13 @@ Deno.serve(async (req: Request) => {
         const baseCommand =
           q.base !== undefined
             ? q.base
-            : (await supabase.from('settings').select('value').eq('key', 'base_command').single()).data?.value || '';
+            : await resolveStyleBaseCommand(supabase, tplObj.id || q.sid || '', q.style?.base_id);
 
         const { data: bizRows } = await supabase.from('biz').select('*');
         const bizMoodMap: Record<string, string> = {};
         (bizRows || []).forEach((b: any) => (bizMoodMap[b.name] = b.mood));
+        if (!bizMoodMap['Product']) bizMoodMap['Product'] = 'clean commercial product photography, crisp studio lighting, high-conversion retail presentation';
+        if (!bizMoodMap['Service']) bizMoodMap['Service'] = 'trustworthy modern service brand aesthetic, clean professional visual';
 
         const res = buildCommand(tplObj, q.brand || {}, q.vals || {}, baseCommand, bizMoodMap);
 
@@ -3496,4 +3518,31 @@ async function sendMetaCapiPurchase(supabase: any, p: any, mem: any, stMap: Reco
   } catch (err) {
     console.error('Meta CAPI Purchase error:', err);
   }
+}
+
+async function resolveStyleBaseCommand(supabase: any, styleId: string, explicitBaseId?: string): Promise<string> {
+  const { data: rows } = await supabase
+    .from('settings')
+    .select('key,value')
+    .in('key', ['base_command', 'base_commands', 'style_base_map']);
+  const map: Record<string, string> = {};
+  (rows || []).forEach((r: any) => { map[r.key] = String(r.value || ''); });
+  const defBase = map.base_command || '';
+  let targetId = explicitBaseId !== undefined ? String(explicitBaseId || '').trim() : '';
+  if (explicitBaseId === undefined && styleId) {
+    try {
+      const sMap = JSON.parse(map.style_base_map || '{}') || {};
+      targetId = String(sMap[styleId] || '').trim();
+    } catch {}
+  }
+  if (targetId) {
+    try {
+      const list = JSON.parse(map.base_commands || '[]');
+      if (Array.isArray(list)) {
+        const hit = list.find((x: any) => x && String(x.id || '').trim() === targetId && String(x.text || '').trim());
+        if (hit) return String(hit.text);
+      }
+    } catch {}
+  }
+  return defBase;
 }

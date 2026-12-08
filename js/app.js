@@ -1665,7 +1665,8 @@ function setupState() {
   return S.setup;
 }
 V.setup = function () {
-  var s = setupState(), m = M(), biz = (S.c && S.c.biz) || [];
+  var s = setupState(), m = M(), biz = ['Product', 'Service'];
+  if (s.biz && biz.indexOf(s.biz) === -1) biz = [s.biz, 'Product', 'Service'];
   var isLocked = !!(m.brand && (m.brand_locked || (m.note && m.note.indexOf('[LOCKED]') > -1)));
   var isUnlocked = !isLocked;
   var SH = [['wide', (T('tfc8fd0be', 'চওড়া')), 'width:44px;height:18px'], ['square', (T('tbdd31078', 'চৌকো')), 'width:28px;height:28px'], ['tall', (T('t67bca444', 'লম্বা')), 'width:18px;height:36px']];
