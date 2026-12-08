@@ -1570,15 +1570,14 @@ function drawMembers() {
         var soonPill = (m.paid && m.daysLeft <= 15) ? ('<span class="mcard-pill warn">বাকি ' + BN(Math.max(0, m.daysLeft)) + ' দিন</span>') : '';
         var mobCard = '<div class="mcard-row" data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
           '<div class="mcard-av" style="background:' + esc(avBg) + ';color:' + avTxt + '">' + initCh + '</div>' +
-          '<div class="mcard-mid">' +
-            '<div class="mcard-title">' + esc(m.brand || '(সেটআপ হয়নি)') + '</div>' +
+          '<div class="mcard-body">' +
+            '<div class="mcard-top">' +
+              '<div class="mcard-title">' + esc(m.brand || '(সেটআপ হয়নি)') + '</div>' +
+              '<div class="mcard-acts" onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
+            '</div>' +
             '<div class="mcard-sub">' + esc(m.phone) + (m.biz ? ' · ' + esc(m.biz) : '') + '</div>' +
+            ((m.expiry || m.last) ? '<div class="mcard-dtrow">' + (m.expiry ? '<span>মেয়াদ: ' + dt(m.expiry) + '</span>' : '') + (m.last ? '<span>শেষ: ' + dt(m.last) + '</span>' : '') + '</div>' : '') +
             '<div class="mcard-badges">' + memSt(m) + vTag + fbMobPill + soonPill + (m.made ? '<span class="mcard-pill">কমান্ড: ' + BN(m.made) + '</span>' : '') + '</div>' +
-          '</div>' +
-          '<div class="mcard-right">' +
-            (m.expiry ? '<span class="mcard-dt">মেয়াদ: ' + dt(m.expiry) + '</span>' : '') +
-            (m.last ? '<span class="mcard-dt">শেষ: ' + dt(m.last) + '</span>' : '') +
-            '<div onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
           '</div>' +
         '</div>';
         return { desk: deskRow, mob: mobCard };
@@ -2258,16 +2257,18 @@ function drawPays() {
         var appBtnMob = p.status === 'অপেক্ষায়' ? '<a class="mcard-app" onclick="event.stopPropagation();payApprove(\'' + esc(p.id) + '\',\'' + esc(p.phone) + '\')">অনুমোদন ✓</a>' : '';
         var mobCard = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
           '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
-          '<div class="mcard-mid">' +
-            '<div class="mcard-title">' + esc(bName) + '</div>' +
-            '<div class="mcard-sub">#' + esc(p.id) + ' · ' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
-            '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span>' + (utmTxt ? '<span class="mcard-pill">' + esc(utmTxt) + '</span>' : '') + '</div>' +
+          '<div class="mcard-body">' +
+            '<div class="mcard-top">' +
+              '<div class="mcard-title">' + esc(bName) + '</div>' +
+              '<div class="mcard-amt">৳' + BN(p.amount) + '</div>' +
+            '</div>' +
+            '<div class="mcard-sub">' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
+            '<div class="mcard-dtrow"><span>' + dt(p.time) + '</span><span>#' + esc(p.id) + '</span></div>' +
             (p.note ? '<div class="mcard-note">' + esc(p.note) + '</div>' : '') +
-          '</div>' +
-          '<div class="mcard-right">' +
-            '<div class="mcard-amt">৳' + BN(p.amount) + '</div>' +
-            '<span class="mcard-dt">' + dt(p.time) + '</span>' +
-            '<div style="display:flex;align-items:center;gap:6px" onclick="event.stopPropagation()">' + appBtnMob + rowMenuCell(rm) + '</div>' +
+            '<div class="mcard-foot">' +
+              '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span>' + (utmTxt ? '<span class="mcard-pill">' + esc(utmTxt) + '</span>' : '') + '</div>' +
+              '<div class="mcard-acts" onclick="event.stopPropagation()">' + appBtnMob + rowMenuCell(rm) + '</div>' +
+            '</div>' +
           '</div>' +
         '</div>';
         return { desk: deskRow, mob: mobCard };

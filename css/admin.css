@@ -627,19 +627,22 @@ img.sk-img-ready { animation: none; background: transparent; opacity: 1; }
   .mcard-row:active { background: #e2e8f0; }
   .mcard-row.ctx-active { background: rgba(197,33,39,.06) !important; box-shadow: inset 3px 0 0 var(--or, #c52127); }
   .mcard-av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14.5px; flex: none; margin-top: 2px; border: 1px solid rgba(15,23,42,.08); }
-  .mcard-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .mcard-title { font-size: 14.5px; font-weight: 700; color: var(--ink, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
-  .mcard-sub { font-size: 12.5px; color: var(--mut, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mcard-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; }
-  .mcard-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #ffffff; border: 1px solid #e2e8f0; color: var(--ink2, #475569); }
+  .mcard-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .mcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mcard-title { font-size: 14.5px; font-weight: 700; color: var(--ink, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; min-width: 0; flex: 1; }
+  .mcard-sub { font-size: 12.5px; color: var(--ink2, #475569); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard-dtrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 11.5px; color: var(--mut, #64748b); }
+  .mcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .mcard-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .mcard-badges .st { font-size: 11.5px; padding: 2px 8px; }
+  .mcard-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #ffffff; border: 1px solid #e2e8f0; color: var(--ink2, #475569); white-space: nowrap; }
   .mcard-pill.ok { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
   .mcard-pill.warn { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
-  .mcard-note { font-size: 11.5px; color: var(--mut, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .mcard-app { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; background: #10b981; color: #ffffff; font-size: 11.5px; font-weight: 700; border: 0; cursor: pointer; text-decoration: none; }
+  .mcard-note { font-size: 11.5px; color: var(--mut, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+  .mcard-app { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 8px; background: #10b981; color: #ffffff; font-size: 12px; font-weight: 700; border: 0; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .mcard-app:active { opacity: .88; }
-  .mcard-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; }
-  .mcard-amt { font-size: 15px; font-weight: 800; color: var(--or, #c52127); line-height: 1.2; }
-  .mcard-dt { font-size: 11px; color: var(--mut, #64748b); white-space: nowrap; }
+  .mcard-amt { font-size: 15px; font-weight: 800; color: var(--or, #c52127); line-height: 1.2; flex: none; }
   .mcard-row .dot-btn { width: 32px; height: 32px; border-radius: 8px; }
 }
 @media (max-width: 640px) {
