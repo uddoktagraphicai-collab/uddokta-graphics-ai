@@ -1898,20 +1898,17 @@ html,body{overflow-x:hidden;max-width:100%}
     color: #1C1C1C !important;
   }
 
-  /* Status Chips Single Horizontal Scroll Row */
+  /* Status Chips Clean Wrapped Grid (No horizontal clipping) */
   .mob-view .chips2 {
     display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap !important;
+    overflow-x: visible;
     gap: 6px;
-    margin: 0 -12px 14px;
-    padding: 2px 12px 4px;
-    width: calc(100% + 24px);
-    max-width: calc(100% + 24px);
-    scrollbar-width: none;
+    margin: 0 0 14px;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
   }
-  .mob-view .chips2::-webkit-scrollbar { display: none; }
 
   /* Section Header above List Card */
   .sec-hd {
