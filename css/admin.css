@@ -2181,6 +2181,11 @@ html,body{overflow-x:hidden;max-width:100%}
 
   /* Pull-to-Refresh Indicator (Mobile / PWA / APK) */
   html, body.adm { overscroll-behavior-y: contain; }
+  .top-progress-bar {
+    height: 2px !important;
+    background: #C62127 !important;
+    box-shadow: none !important;
+  }
   .ptr-wrap {
     position: fixed;
     top: calc(12px + env(safe-area-inset-top, 0px));
