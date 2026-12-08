@@ -316,6 +316,18 @@ function closeRowMenu() {
   var actBtns = document.querySelectorAll('.dot-btn.on');
   for (var j = 0; j < actBtns.length; j++) actBtns[j].classList.remove('on');
 }
+function ctxItemIcon(it) {
+  var lbl = String(it.label || '');
+  if (it.href && /^tel:/i.test(it.href)) return ic('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>');
+  if (it.tone === 'wa' || /WhatsApp/i.test(lbl)) return I.wa;
+  if (it.tone === 'dng' || /মুছুন|বাতিল/i.test(lbl)) return ic('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>');
+  if (/প্রোফাইল|এডিট/i.test(lbl)) return I.edit;
+  if (/ইউজার হিসেবে/i.test(lbl)) return I.users;
+  if (/পাসওয়ার্ড|লগইন মেসেজ/i.test(lbl)) return ic('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>');
+  if (/গ্রুপ|অনুমোদন/i.test(lbl)) return I.chk;
+  if (/EPS|পেমেন্ট/i.test(lbl)) return I.pay;
+  return I.chevronRight;
+}
 function openRowMenu(ev, id, anchor) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   closeRowMenu();
@@ -349,10 +361,37 @@ function openRowMenu(ev, id, anchor) {
   hd.querySelector('.ctx-x').onclick = function (e) { e.stopPropagation(); closeRowMenu(); };
   box.appendChild(hd);
 
+  var isMob = window.innerWidth <= 760;
+  var quickItems = [];
+  var listItems = [];
+  items.forEach(function (it) {
+    if (!it) return;
+    if (isMob && it.href && (/^tel:/i.test(it.href) || it.tone === 'wa')) {
+      quickItems.push(it);
+    } else {
+      listItems.push(it);
+    }
+  });
+
+  if (isMob && quickItems.length) {
+    var qWrap = document.createElement('div');
+    qWrap.className = 'ctx-quick';
+    quickItems.forEach(function (it) {
+      var qa = document.createElement('a');
+      qa.className = 'ctx-qbtn' + (it.tone === 'wa' ? ' wa' : ' tel');
+      qa.href = it.href;
+      if (!/^tel:|^mailto:/i.test(it.href)) { qa.target = '_blank'; qa.rel = 'noopener'; }
+      qa.innerHTML = ctxItemIcon(it) + '<span>' + esc(it.tone === 'wa' ? 'WhatsApp' : 'কল করুন') + '</span>';
+      qa.onclick = function () { closeRowMenu(); };
+      qWrap.appendChild(qa);
+    });
+    box.appendChild(qWrap);
+  }
+
   var listEl = document.createElement('div');
   listEl.className = 'ctx-list';
   var addedDangerSep = false, hasNormal = false, prevWasSep = false;
-  items.forEach(function (it) {
+  listItems.forEach(function (it) {
     if (!it) return;
     if (it.sep) {
       var sp = document.createElement('div');
@@ -370,13 +409,15 @@ function openRowMenu(ev, id, anchor) {
     if (it.tone !== 'dng') hasNormal = true;
     prevWasSep = false;
     var cls = 'ctx-item' + (it.tone ? ' ' + it.tone : '');
+    var iconHtml = isMob ? ('<span class="ctx-ic">' + ctxItemIcon(it) + '</span>') : '';
+    var labelHtml = '<span class="ctx-lbl">' + esc(it.label) + '</span>';
     if (it.href) {
       var a = document.createElement('a');
       a.className = cls;
       a.setAttribute('role', 'menuitem');
       a.href = it.href;
       if (!/^tel:|^mailto:/i.test(it.href)) { a.target = '_blank'; a.rel = 'noopener'; }
-      a.textContent = it.label;
+      a.innerHTML = iconHtml + labelHtml;
       a.onclick = function () { closeRowMenu(); };
       listEl.appendChild(a);
     } else {
@@ -384,7 +425,7 @@ function openRowMenu(ev, id, anchor) {
       b.type = 'button';
       b.className = cls;
       b.setAttribute('role', 'menuitem');
-      b.textContent = it.label;
+      b.innerHTML = iconHtml + labelHtml;
       b.onclick = function (e) { e.stopPropagation(); closeRowMenu(); if (it.fn) it.fn(); };
       listEl.appendChild(b);
     }

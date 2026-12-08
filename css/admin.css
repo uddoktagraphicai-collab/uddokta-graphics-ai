@@ -2063,17 +2063,54 @@ html,body{overflow-x:hidden;max-width:100%}
     scrollbar-width: none;
   }
   .ctx-list::-webkit-scrollbar { display: none; }
+  .ctx-quick {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #EFEFEF;
+  }
+  .ctx-qbtn {
+    height: 40px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ctx-qbtn svg { width: 17px; height: 17px; flex: none; }
+  .ctx-qbtn.tel { background: #F4F4F5; color: #1C1C1C; }
+  .ctx-qbtn.wa { background: #ECFDF5; color: #16A34A; }
   .ctx-sep { display: none !important; }
   .ctx-item {
     min-height: 44px !important;
-    padding: 11px 2px !important;
+    padding: 9px 2px !important;
+    gap: 11px !important;
     border-radius: 0 !important;
     border-bottom: 1px solid #EFEFEF !important;
-    font-size: 14.5px !important;
+    font-size: 14px !important;
     font-weight: 500 !important;
     color: #1C1C1C;
     background: transparent !important;
   }
+  .ctx-ic {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    background: #F4F4F5;
+    color: #4B5563;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .ctx-ic svg { width: 15px; height: 15px; }
+  .ctx-item.ok .ctx-ic, .ctx-item.wa .ctx-ic { background: #ECFDF5; color: #16A34A; }
+  .ctx-item.fb .ctx-ic { background: #EFF6FF; color: #2563EB; }
+  .ctx-item.dng .ctx-ic { background: #FEF2F2; color: #C62127; }
+  .ctx-lbl { flex: 1; text-align: left; }
   .ctx-item:last-child { border-bottom: 0 !important; }
   .ctx-item:active { background: #F7F7F8 !important; }
   .ctx-item.ok, .ctx-item.wa { color: #16A34A !important; font-weight: 600 !important; }
@@ -2082,13 +2119,13 @@ html,body{overflow-x:hidden;max-width:100%}
   .ctx-cancel {
     display: block !important;
     width: 100% !important;
-    margin: 12px 0 0 !important;
-    height: 42px !important;
+    margin: 10px 0 0 !important;
+    height: 40px !important;
     border-radius: 4px !important;
     border: 1px solid #E2E2E2 !important;
     background: #ffffff !important;
     color: #1C1C1C !important;
-    font-size: 14.5px !important;
+    font-size: 14px !important;
     font-weight: 600 !important;
   }
 }
