@@ -613,6 +613,30 @@ img.sk-img-ready { animation: none; background: transparent; opacity: 1; }
   .df-range { margin-left: 0; width: 100%; }
   .df-in { flex: 1; min-width: 120px; }
 }
+
+/* --- মোবাইল কার্ড-রো ভিউ (মেম্বার ও পেমেন্ট টেবিল: <= 760px) --- */
+.mob-cards { display: none; }
+@media (max-width: 760px) {
+  .desk-tbl { display: none !important; }
+  .mob-cards { display: block; background: var(--card, #ffffff); border: 1px solid var(--line, #dfe1e5); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+  .mcard-hd { padding: 10px 14px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--mut, #64748b); background: #f8fafc; border-bottom: 1px solid var(--line, #dfe1e5); display: flex; justify-content: space-between; align-items: center; }
+  .mcard-row { display: flex; align-items: flex-start; gap: 11px; padding: 13px 14px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background .12s ease; }
+  .mcard-row:last-child { border-bottom: 0; }
+  .mcard-row:nth-of-type(odd) { background: #ffffff; }
+  .mcard-row:nth-of-type(even) { background: #f1f5f9; }
+  .mcard-row:active { background: #e2e8f0; }
+  .mcard-row.ctx-active { background: rgba(197,33,39,.06) !important; box-shadow: inset 3px 0 0 var(--or, #c52127); }
+  .mcard-av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14.5px; flex: none; margin-top: 2px; border: 1px solid rgba(15,23,42,.08); }
+  .mcard-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .mcard-title { font-size: 14.5px; font-weight: 700; color: var(--ink, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  .mcard-sub { font-size: 12.5px; color: var(--mut, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; }
+  .mcard-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #ffffff; border: 1px solid #e2e8f0; color: var(--ink2, #475569); }
+  .mcard-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; }
+  .mcard-amt { font-size: 15px; font-weight: 800; color: var(--or, #c52127); line-height: 1.2; }
+  .mcard-dt { font-size: 11px; color: var(--mut, #64748b); white-space: nowrap; }
+  .mcard-row .dot-btn { width: 32px; height: 32px; border-radius: 8px; }
+}
 @media (max-width: 640px) {
   .sk-pill { display: none; }
 }

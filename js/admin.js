@@ -309,7 +309,7 @@ function rowMenuCell(id) {
 function closeRowMenu() {
   var ov = $('ctxov'); if (ov) ov.remove();
   var el = $('ctxmenu'); if (el) el.remove();
-  var actRows = document.querySelectorAll('tr.ctx-active');
+  var actRows = document.querySelectorAll('tr.ctx-active, .mcard-row.ctx-active');
   for (var i = 0; i < actRows.length; i++) actRows[i].classList.remove('ctx-active');
   var actBtns = document.querySelectorAll('.dot-btn.on');
   for (var j = 0; j < actBtns.length; j++) actBtns[j].classList.remove('on');
@@ -321,7 +321,7 @@ function openRowMenu(ev, id, anchor) {
   var items = entry && (Array.isArray(entry) ? entry : entry.items);
   var meta = (entry && entry.meta) || {};
   if (!items || !items.length) return;
-  var srcRow = (anchor && anchor.closest ? anchor.closest('tr') : null) || (ev && ev.target && ev.target.closest ? ev.target.closest('tr') : null);
+  var srcRow = (anchor && anchor.closest ? anchor.closest('tr, .mcard-row') : null) || (ev && ev.target && ev.target.closest ? ev.target.closest('tr, .mcard-row') : null);
   if (srcRow) srcRow.classList.add('ctx-active');
   if (anchor && anchor.classList) anchor.classList.add('on');
 
@@ -1541,8 +1541,8 @@ function drawMembers() {
   $('mlist').innerHTML = '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div><span class="sp"></span></div>' +
     '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mPage=1;A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>' +
     renderDateFilterBar('m', 'drawMembers', 'mPage') +
-    '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' +
-      slice.map(function (m) {
+    (function () {
+      var mobRows = slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
         var fbTag = m.paid ? ('<small class="mut2" style="margin-top:3px;color:' + (m.fb_joined ? '#15803d;font-weight:600' : '#b45309') + '">' + (m.fb_joined ? 'গ্রুপ: জয়েন ✓' : 'গ্রুপ: জয়েন করেনি') + '</small>') : '';
         var phDigits = String(m.phone || '').replace(/[^\d]/g, '');
@@ -1562,8 +1562,28 @@ function drawMembers() {
         mItems.push({ sep: true });
         mItems.push({ label: 'সদস্য মুছুন', tone: 'dng', fn: function () { delMember(m.phone); } });
         var rm = regRowMenu(mItems, { title: m.brand || '(সেটআপ হয়নি)', sub: m.phone });
-        return '<tr data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>' +
+        var deskRow = '<tr data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" style="cursor:pointer"><td><div class="th"><span class="cdot">' + [m.c1, m.c2, m.c3].map(function (c) { return '<i style="background:' + esc(c || '#2F2F37') + '"></i>'; }).join('') + '</span><div><b>' + esc(m.brand || '(সেটআপ হয়নি)') + '</b><small>' + esc(m.phone) + '</small></div></div></td><td>' + esc(m.biz || '—') + '</td><td>' + memSt(m) + '</td><td>' + vTag + fbTag + '</td><td>' + dt(m.expiry) + '</td><td class="r">' + BN(m.made || 0) + '</td><td>' + dt(m.last) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
+        var avBg = m.c1 || '#fff1f2';
+        var avTxt = m.c1 ? '#ffffff' : '#c52127';
+        var initCh = esc((m.brand || m.phone || 'U').trim().slice(0, 1).toUpperCase());
+        var mobCard = '<div class="mcard-row" data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
+          '<div class="mcard-av" style="background:' + esc(avBg) + ';color:' + avTxt + '">' + initCh + '</div>' +
+          '<div class="mcard-mid">' +
+            '<div class="mcard-title">' + esc(m.brand || '(সেটআপ হয়নি)') + '</div>' +
+            '<div class="mcard-sub">' + esc(m.phone) + (m.biz ? ' · ' + esc(m.biz) : '') + '</div>' +
+            '<div class="mcard-badges">' + memSt(m) + vTag + (m.made ? '<span class="mcard-pill">কমান্ড: ' + BN(m.made) + '</span>' : '') + '</div>' +
+          '</div>' +
+          '<div class="mcard-right">' +
+            (m.expiry ? '<span class="mcard-dt">' + dt(m.expiry) + '</span>' : '') +
+            '<div onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
+          '</div>' +
+        '</div>';
+        return { desk: deskRow, mob: mobCard };
+      });
+      var deskHtml = '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' + mobRows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
+      var mobHtml = '<div class="mob-cards"><div class="mcard-hd"><span>মেম্বার তালিকা</span><span>' + BN(total) + ' জন</span></div>' + (list.length ? mobRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
+      return deskHtml + mobHtml;
+    })() +
       renderPagination({
         total: total,
         page: A.mPage,
@@ -2204,8 +2224,8 @@ function drawPays() {
   }).join('') + '</div>' +
     renderDateFilterBar('p', 'drawPays', 'pPage') +
     (A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)' ? '<div class="note2"><div><b>ফলো-আপ লিস্ট:</b> যেসব কাস্টমার পেমেন্ট করতে গিয়ে ফেল বা পেন্ডিং হয়েছেন এবং পরে সফল হননি, তাদের তালিকা। সরাসরি <b>কল</b> বা <b>WhatsApp</b> করে সাহায্য করতে পারেন।</div></div>' : (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '')) +
-    '<div class="pn tw">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' +
-      slice.map(function (p) {
+    (function () {
+      var payRows = slice.map(function (p) {
         var phRaw = String(p.phone || '').replace(/[^\d]/g, '');
         var waNum = /^01\d{9}$/.test(phRaw) ? '88' + phRaw : '';
         var isPendingOrFail = p.status === 'অপেক্ষায়' || p.status === 'বাতিল';
@@ -2225,9 +2245,31 @@ function drawPays() {
         pItems.push({ sep: true });
         pItems.push({ label: 'পেমেন্ট মুছুন', tone: 'dng', fn: function () { delPay(p.id); } });
         var rm = regRowMenu(pItems, { title: A.brandOf[p.phone] || p.phone || 'পেমেন্ট', sub: '#' + p.id + ' · ৳' + BN(p.amount) });
-        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
+        var deskRow = '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(p.time) + '<small class="mut2">#' + esc(p.id) + '</small></td><td><div class="th"><div><b>' + esc(A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)') + '</b><small><a href="tel:' + esc(p.phone) + '" style="color:inherit">' + esc(p.phone) + '</a></small></div></div></td><td>' + esc(p.method) + '</td><td>' + utmCell + '</td><td>' + payTrxCell(p) + '</td><td class="r">৳' + BN(p.amount) + '</td><td>' + payst(p.status) + (p.note ? '<small class="mut2">' + esc(p.note) + '</small>' : '') + '</td>' +
           '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') + '</div>' +
+        var bName = A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)';
+        var initCh = esc((A.brandOf[p.phone] || p.phone || 'P').trim().slice(0, 1).toUpperCase());
+        var avStyle = p.status === 'সফল' ? 'background:#ecfdf5;color:#047857' : (p.status === 'বাতিল' ? 'background:#fef2f2;color:#dc2626' : 'background:#fff7ed;color:#c2410c');
+        var trxTxt = p.trx || p.user_trx || '';
+        var mobCard = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
+          '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
+          '<div class="mcard-mid">' +
+            '<div class="mcard-title">' + esc(bName) + '</div>' +
+            '<div class="mcard-sub">' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
+            '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span></div>' +
+          '</div>' +
+          '<div class="mcard-right">' +
+            '<div class="mcard-amt">৳' + BN(p.amount) + '</div>' +
+            '<span class="mcard-dt">' + dt(p.time) + '</span>' +
+            '<div onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
+          '</div>' +
+        '</div>';
+        return { desk: deskRow, mob: mobCard };
+      });
+      var deskHtml = '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' + payRows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') + '</div>';
+      var mobHtml = '<div class="mob-cards"><div class="mcard-hd"><span>পেমেন্ট তালিকা</span><span>' + BN(total) + 'টি</span></div>' + (list.length ? payRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কিছু নেই</div>') + '</div>';
+      return deskHtml + mobHtml;
+    })() +
       renderPagination({
         total: total,
         page: A.pPage,
