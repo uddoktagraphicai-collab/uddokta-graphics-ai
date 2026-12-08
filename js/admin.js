@@ -155,11 +155,14 @@ function renderPagination(cfg) {
   var nextBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + (curPage + 1) + ')"')) + ' title="পরের পেজ"><span>পরের</span>' + icNext + '</button>';
   var lastBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + totalPages + ')"')) + ' title="শেষ পেজ"><span>শেষ</span>' + icLast + '</button>';
 
+  var isMob = typeof window !== 'undefined' && window.innerWidth <= 760;
   var pageBtns = [];
-  var startP = Math.max(1, curPage - 2);
-  var endP = Math.min(totalPages, startP + 4);
-  if (endP - startP < 4) {
-    startP = Math.max(1, endP - 4);
+  var winSize = isMob ? 3 : 5;
+  var halfWin = isMob ? 1 : 2;
+  var startP = Math.max(1, curPage - halfWin);
+  var endP = Math.min(totalPages, startP + winSize - 1);
+  if (endP - startP < winSize - 1) {
+    startP = Math.max(1, endP - (winSize - 1));
   }
 
   if (startP > 1) {
