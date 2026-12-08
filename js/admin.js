@@ -135,11 +135,13 @@ function renderPagination(cfg) {
   var infoHtml = '<div class="pag-left">' +
     '<div class="pag-count"><strong>' + (total === 0 ? '০' : (BN(fromItem) + '–' + BN(toItem))) + '</strong> দেখানো হচ্ছে (মোট <strong>' + BN(total) + '</strong> টির মধ্যে)</div>' +
     (ppFn ? ('<label class="pag-perpage"><span>প্রতি পেজে:</span>' +
-      '<select class="pag-select" onchange="' + ppFn + '(this.value)">' +
+      '<select class="pag-select desk-view" onchange="' + ppFn + '(this.value)">' +
       [10, 20, 50, 100].map(function (opt) {
         return '<option value="' + opt + '"' + (opt === perPage ? ' selected' : '') + '>' + BN(opt) + ' টি</option>';
       }).join('') +
-      '</select></label>') : '') +
+      '</select>' +
+      '<button type="button" class="pag-select-btn mob-view" onclick="openPerPageSheet(\'' + ppFn + '\',' + perPage + ')"><span>' + BN(perPage) + ' টি</span>' + I.down + '</button>' +
+      '</label>') : '') +
     '</div>';
 
   var isFirstDisabled = (curPage <= 1 || total === 0);
@@ -155,11 +157,14 @@ function renderPagination(cfg) {
   var nextBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + (curPage + 1) + ')"')) + ' title="পরের পেজ"><span>পরের</span>' + icNext + '</button>';
   var lastBtn = '<button type="button" class="pag-btn" ' + (isLastDisabled ? 'disabled' : ('onclick="' + fn + '(' + totalPages + ')"')) + ' title="শেষ পেজ"><span>শেষ</span>' + icLast + '</button>';
 
+  var isMob = typeof window !== 'undefined' && window.innerWidth <= 760;
   var pageBtns = [];
-  var startP = Math.max(1, curPage - 2);
-  var endP = Math.min(totalPages, startP + 4);
-  if (endP - startP < 4) {
-    startP = Math.max(1, endP - 4);
+  var winSize = isMob ? 3 : 5;
+  var halfWin = isMob ? 1 : 2;
+  var startP = Math.max(1, curPage - halfWin);
+  var endP = Math.min(totalPages, startP + winSize - 1);
+  if (endP - startP < winSize - 1) {
+    startP = Math.max(1, endP - (winSize - 1));
   }
 
   if (startP > 1) {
@@ -229,7 +234,9 @@ var I = {
   chevronLeft: ic('<polyline points="15 18 9 12 15 6"/>', 2.2),
   chevronRight: ic('<polyline points="9 18 15 12 9 6"/>', 2.2),
   chevronsRight: ic('<polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>', 2.2),
-  dots: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>'
+  cal: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  filter: ic('<line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/>'),
+  dots: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5.5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="18.5" cy="12" r="1.65"/></svg>'
 };
 
 // --- টেবিল ৩-ডট অ্যাকশন ও রাইট-ক্লিক কনটেক্সট মেনু ---
@@ -306,13 +313,111 @@ function regRowMenu(items, meta) {
 function rowMenuCell(id) {
   return '<button type="button" class="dot-btn" onclick="event.stopPropagation();openRowMenu(event,\'' + id + '\',this)" aria-label="অ্যাকশন মেনু" title="অ্যাকশন">' + I.dots + '</button>';
 }
+function lockSheetScroll(on) {
+  document.documentElement.classList.toggle('bs-lock', !!on);
+  document.body.classList.toggle('bs-lock', !!on);
+}
 function closeRowMenu() {
   var ov = $('ctxov'); if (ov) ov.remove();
   var el = $('ctxmenu'); if (el) el.remove();
+  if (!$('bsov') && !$('calov')) lockSheetScroll(false);
   var actRows = document.querySelectorAll('tr.ctx-active, .mcard-row.ctx-active');
   for (var i = 0; i < actRows.length; i++) actRows[i].classList.remove('ctx-active');
   var actBtns = document.querySelectorAll('.dot-btn.on');
   for (var j = 0; j < actBtns.length; j++) actBtns[j].classList.remove('on');
+}
+function enableSheetDrag(sheetEl, ovEl, onClose) {
+  if (!sheetEl || !ovEl) return;
+  var startY = 0, curY = 0, startT = 0, dragging = false, fromHandle = false;
+  function getScrollParent(el) {
+    while (el && el !== sheetEl) {
+      if (el.scrollHeight > el.clientHeight + 2 && el.scrollTop > 0) return el;
+      el = el.parentNode;
+    }
+    return sheetEl.scrollTop > 0 ? sheetEl : null;
+  }
+  function onStart(clientY, target) {
+    fromHandle = !!(target && target.closest && target.closest('.bs-handle, .ctx-grab, .bs-hd, .ctx-hd'));
+    if (!fromHandle && getScrollParent(target)) return false;
+    startY = clientY;
+    curY = 0;
+    startT = Date.now();
+    dragging = true;
+    sheetEl.style.transition = 'none';
+    ovEl.style.transition = 'none';
+    return true;
+  }
+  function onMove(clientY, e) {
+    if (!dragging) return;
+    var dy = clientY - startY;
+    if (dy <= 0) {
+      curY = 0;
+      sheetEl.style.transform = 'translateY(0)';
+      ovEl.style.backgroundColor = 'rgba(0,0,0,.45)';
+      return;
+    }
+    if (e && e.cancelable) e.preventDefault();
+    curY = dy;
+    sheetEl.style.transform = 'translateY(' + dy + 'px)';
+    var h = sheetEl.offsetHeight || 360;
+    var alpha = Math.max(0, 0.45 * (1 - Math.min(1, dy / h)));
+    ovEl.style.backgroundColor = 'rgba(0,0,0,' + alpha.toFixed(3) + ')';
+  }
+  function onEnd() {
+    if (!dragging) return;
+    dragging = false;
+    var dtMs = Math.max(1, Date.now() - startT);
+    var vy = curY / dtMs;
+    var h = sheetEl.offsetHeight || 360;
+    if (curY > Math.min(115, h * 0.28) || (curY > 36 && vy > 0.45)) {
+      sheetEl.style.transition = 'transform .22s cubic-bezier(.32,.72,0,1)';
+      ovEl.style.transition = 'background-color .22s ease';
+      sheetEl.style.transform = 'translateY(105%)';
+      ovEl.style.backgroundColor = 'rgba(0,0,0,0)';
+      setTimeout(onClose, 210);
+    } else {
+      sheetEl.style.transition = 'transform .26s cubic-bezier(.22,1,.36,1)';
+      ovEl.style.transition = 'background-color .26s ease';
+      sheetEl.style.transform = 'translateY(0)';
+      ovEl.style.backgroundColor = 'rgba(0,0,0,.45)';
+    }
+  }
+  sheetEl.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches.length === 1) onStart(e.touches[0].clientY, e.target);
+  }, { passive: true });
+  sheetEl.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length === 1) onMove(e.touches[0].clientY, e);
+  }, { passive: false });
+  sheetEl.addEventListener('touchend', onEnd);
+  sheetEl.addEventListener('touchcancel', onEnd);
+
+  var handleEl = sheetEl.querySelector('.bs-handle, .ctx-grab, .bs-hd, .ctx-hd');
+  if (handleEl) {
+    handleEl.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || e.target.closest('button, a, input')) return;
+      if (!onStart(e.clientY, e.target)) return;
+      function mm(ev) { onMove(ev.clientY, ev); }
+      function mu() {
+        document.removeEventListener('mousemove', mm);
+        document.removeEventListener('mouseup', mu);
+        onEnd();
+      }
+      document.addEventListener('mousemove', mm);
+      document.addEventListener('mouseup', mu);
+    });
+  }
+}
+function ctxItemIcon(it) {
+  var lbl = String(it.label || '');
+  if (it.href && /^tel:/i.test(it.href)) return ic('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>');
+  if (it.tone === 'wa' || /WhatsApp/i.test(lbl)) return I.wa;
+  if (it.tone === 'dng' || /মুছুন|বাতিল/i.test(lbl)) return ic('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>');
+  if (/প্রোফাইল|এডিট/i.test(lbl)) return I.edit;
+  if (/ইউজার হিসেবে/i.test(lbl)) return I.users;
+  if (/পাসওয়ার্ড|লগইন মেসেজ/i.test(lbl)) return ic('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>');
+  if (/গ্রুপ|অনুমোদন/i.test(lbl)) return I.chk;
+  if (/EPS|পেমেন্ট/i.test(lbl)) return I.pay;
+  return I.chevronRight;
 }
 function openRowMenu(ev, id, anchor) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -347,10 +452,37 @@ function openRowMenu(ev, id, anchor) {
   hd.querySelector('.ctx-x').onclick = function (e) { e.stopPropagation(); closeRowMenu(); };
   box.appendChild(hd);
 
+  var isMob = window.innerWidth <= 760;
+  var quickItems = [];
+  var listItems = [];
+  items.forEach(function (it) {
+    if (!it) return;
+    if (isMob && it.href && (/^tel:/i.test(it.href) || it.tone === 'wa')) {
+      quickItems.push(it);
+    } else {
+      listItems.push(it);
+    }
+  });
+
+  if (isMob && quickItems.length) {
+    var qWrap = document.createElement('div');
+    qWrap.className = 'ctx-quick';
+    quickItems.forEach(function (it) {
+      var qa = document.createElement('a');
+      qa.className = 'ctx-qbtn' + (it.tone === 'wa' ? ' wa' : ' tel');
+      qa.href = it.href;
+      if (!/^tel:|^mailto:/i.test(it.href)) { qa.target = '_blank'; qa.rel = 'noopener'; }
+      qa.innerHTML = ctxItemIcon(it) + '<span>' + esc(it.tone === 'wa' ? 'WhatsApp' : 'কল করুন') + '</span>';
+      qa.onclick = function () { closeRowMenu(); };
+      qWrap.appendChild(qa);
+    });
+    box.appendChild(qWrap);
+  }
+
   var listEl = document.createElement('div');
   listEl.className = 'ctx-list';
   var addedDangerSep = false, hasNormal = false, prevWasSep = false;
-  items.forEach(function (it) {
+  listItems.forEach(function (it) {
     if (!it) return;
     if (it.sep) {
       var sp = document.createElement('div');
@@ -368,13 +500,15 @@ function openRowMenu(ev, id, anchor) {
     if (it.tone !== 'dng') hasNormal = true;
     prevWasSep = false;
     var cls = 'ctx-item' + (it.tone ? ' ' + it.tone : '');
+    var iconHtml = isMob ? ('<span class="ctx-ic">' + ctxItemIcon(it) + '</span>') : '';
+    var labelHtml = '<span class="ctx-lbl">' + esc(it.label) + '</span>';
     if (it.href) {
       var a = document.createElement('a');
       a.className = cls;
       a.setAttribute('role', 'menuitem');
       a.href = it.href;
       if (!/^tel:|^mailto:/i.test(it.href)) { a.target = '_blank'; a.rel = 'noopener'; }
-      a.textContent = it.label;
+      a.innerHTML = iconHtml + labelHtml;
       a.onclick = function () { closeRowMenu(); };
       listEl.appendChild(a);
     } else {
@@ -382,7 +516,7 @@ function openRowMenu(ev, id, anchor) {
       b.type = 'button';
       b.className = cls;
       b.setAttribute('role', 'menuitem');
-      b.textContent = it.label;
+      b.innerHTML = iconHtml + labelHtml;
       b.onclick = function (e) { e.stopPropagation(); closeRowMenu(); if (it.fn) it.fn(); };
       listEl.appendChild(b);
     }
@@ -408,7 +542,7 @@ function openRowMenu(ev, id, anchor) {
   });
 
   document.body.appendChild(box);
-  if (window.innerWidth >= 640) {
+  if (!isMob) {
     var bw = box.offsetWidth || 240, bh = box.offsetHeight || 200;
     var vw = window.innerWidth, vh = window.innerHeight;
     var x, y;
@@ -422,13 +556,20 @@ function openRowMenu(ev, id, anchor) {
     }
     box.style.left = x + 'px';
     box.style.top = y + 'px';
+  } else {
+    lockSheetScroll(true);
+    enableSheetDrag(box, ov, closeRowMenu);
   }
 }
 if (!window._ctxBound) {
   window._ctxBound = 1;
   document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#ctxmenu')) closeRowMenu(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeRowMenu(); });
-  window.addEventListener('scroll', closeRowMenu, true);
+  window.addEventListener('scroll', function (e) {
+    if (window.innerWidth <= 760) return;
+    if (e && e.target && e.target.closest && e.target.closest('#ctxmenu')) return;
+    closeRowMenu();
+  }, true);
 }
 
 // --- ৩. সেন্ট্রাল API ক্লায়েন্ট (Supabase) ও সেশন ---
@@ -1025,15 +1166,20 @@ P.dash = function () {
 
     var isSup = isSuperAdmin();
 
-    // ১. কুইক অ্যাকশন টুলবার
+    // ১. কুইক অ্যাকশন টুলবার (ডেস্কটপ ও মোবাইল)
     var waHelpNum = (sett.whatsapp || '').replace(/\D/g, '');
     var waChatUrl = waHelpNum ? ('https://wa.me/' + (waHelpNum.startsWith('0') ? '88' + waHelpNum : waHelpNum)) : 'https://web.whatsapp.com';
 
-    var quickBar = '<div class="dash-quick-bar">' +
+    var quickBarDesk = '<div class="dash-quick-bar">' +
       '<a class="dash-qbtn primary" onclick="addMember()">' + I.plus + '<span>মেম্বার যোগ</span></a>' +
       '<a class="dash-qbtn" data-go="style" data-arg="new">' + I.grid + '<span>নতুন স্টাইল</span></a>' +
       (isSup ? '<a class="dash-qbtn" data-go="payments">' + I.pay + '<span>পেমেন্ট চেক' + (d.pending ? ' (' + BN(d.pending) + ')' : '') + '</span></a>' : '') +
       '<a class="dash-qbtn wa" href="' + esc(waChatUrl) + '" target="_blank" rel="noopener">' + I.wa + '<span>WhatsApp চ্যাট</span></a>' +
+      '</div>';
+
+    var quickBarMob = '<div class="dash-quick-bar">' +
+      '<a class="dash-qbtn primary" onclick="addMember()">' + I.plus + '<span>মেম্বার যোগ</span></a>' +
+      (isSup ? '<a class="dash-qbtn" data-go="payments">' + I.pay + '<span>পেমেন্ট চেক' + (d.pending ? ' (' + BN(d.pending) + ')' : '') + '</span></a>' : '<a class="dash-qbtn" data-go="members">' + I.users + '<span>মেম্বার তালিকা</span></a>') +
       '</div>';
 
     // ২. গেটওয়ে ও সিস্টেম সংযোগ হেলথ স্ট্রিপ (লাইভ ব্যালেন্স ও পিং সহ)
@@ -1061,24 +1207,26 @@ P.dash = function () {
       return '<div class="kpi"' + (go ? ' data-go="' + go + '" style="cursor:pointer"' : '') + '><small>' + l + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><em class="n">' + e + '</em></div>';
     };
 
-    // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড (সুপার অ্যাডমিনের জন্য আয়, সাধারণ অ্যাডমিনের জন্য অপারেশনাল)
+    // ৩. মূল ড্যাশবোর্ড ৪টি কেপিআই কার্ড
     var todayUnpaid = Math.max(0, todayNewMem - todaySales);
     var todaySub = 'আজ নতুন অ্যাকাউন্ট <strong>' + BN(todayNewMem) + 'টি</strong> · সেলস <strong>' + BN(todaySales) + 'টি</strong>' +
       (todayUnpaid > 0 ? ' · বাকি <strong>' + BN(todayUnpaid) + 'টি</strong>' : '');
-    var kpisHtml = isSup ? ('<div class="kpis">' +
+    var kpiInner = isSup ? (
       kpi('আজকের আয়', '৳' + BN(todayRev.toLocaleString('en-IN')), todaySub, 'orc', 'payments') +
       kpi('এই মাসের আয়', '৳' + BN(d.revMonth.toLocaleString('en-IN')), 'শুরু থেকে মোট আয় <strong>৳' + BN(d.revTotal.toLocaleString('en-IN')) + '</strong>', '', 'payments') +
       kpi('চালু মেম্বারশিপ', BN(d.paid) + ' জন', (d.soon ? '১৫ দিনে মেয়াদ শেষ হবে <strong>' + BN(d.soon) + ' জনের</strong>' : 'মোট <strong>' + BN(d.members) + ' জনের</strong> মধ্যে পেইড চালু'), 'okc', 'members') +
-      kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles') +
-      '</div>') : ('<div class="kpis">' +
+      kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles')
+    ) : (
       kpi('মোট মেম্বার', BN(d.members) + ' জন', 'আজ নতুন সাইনআপ <strong>' + BN(todayNewMem) + ' জন</strong>', 'orc', 'members') +
       kpi('চালু মেম্বারশিপ', BN(d.paid) + ' জন', (d.soon ? '১৫ দিনে মেয়াদ শেষ হবে <strong>' + BN(d.soon) + ' জনের</strong>' : 'মোট <strong>' + BN(d.members) + ' জনের</strong> মধ্যে পেইড চালু'), 'okc', 'members') +
       kpi('মেয়াদ শেষের পথে', BN(d.soon) + ' জন', '১৫ দিনের মধ্যে রিনিউয়াল ফলো-আপ', (d.soon ? 'badc' : 'okc'), 'members') +
-      kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles') +
-      '</div>');
+      kpi('মোট ডিজাইন কমান্ড', BN(d.made), 'কাস্টমারদের তৈরি মোট কমান্ড', '', 'styles')
+    );
+    var kpisDesk = '<div class="kpis">' + kpiInner + '</div>';
+    var kpisMob = '<div class="kpis kpi-card2x2">' + kpiInner + '</div>';
 
-    // ৩.৫ EPS গেটওয়ে ব্যালেন্স ও উইথড্র সামারি বার (শুধুমাত্র সুপার অ্যাডমিন)
-    var balBarHtml = isSup ? ('<div class="bal-bar">' +
+    // ৩.৫ EPS গেটওয়ে ব্যালেন্স ও উইথড্র সামারি (ডেস্কটপ বার / মোবাইল কার্ড)
+    var balBarDesk = isSup ? ('<div class="bal-bar">' +
       '<div class="bal-item" data-go="withdraws" style="cursor:pointer">' +
         '<small>EPS গেটওয়ে অবশিষ্ট ব্যালেন্স</small>' +
         '<b class="' + (epsBalance < 0 ? 'badc' : 'okc') + '">৳' + BN(epsBalance.toLocaleString('en-IN')) + '</b>' +
@@ -1100,6 +1248,30 @@ P.dash = function () {
         '<a class="btn sm" onclick="openWithdrawModal(' + epsBalance + ')">' + I.plus + 'উইথড্র রেকর্ড</a>' +
         '<a class="btn sm sec" data-go="withdraws">হিস্ট্রি</a>' +
       '</div>' +
+    '</div>') : '';
+
+    var balBarMob = isSup ? ('<div class="bal-card">' +
+      '<div class="bal-top" data-go="withdraws">' +
+        '<small>EPS গেটওয়ে অবশিষ্ট ব্যালেন্স</small>' +
+        '<b class="' + (epsBalance < 0 ? 'badc' : 'okc') + '">৳' + BN(epsBalance.toLocaleString('en-IN')) + '</b>' +
+        '<em>মোট EPS আয় ৳' + BN(epsTotalRev.toLocaleString('en-IN')) + ' − উত্তোলন ৳' + BN(epsWithdrawn.toLocaleString('en-IN')) + '</em>' +
+      '</div>' +
+      '<div class="bal-grid2">' +
+        '<div class="bal-col" data-go="withdraws">' +
+          '<small>মোট উত্তোলন</small>' +
+          '<b class="orc">৳' + BN(totalWithdrawn.toLocaleString('en-IN')) + '</b>' +
+          '<em>EPS সেটেলমেন্ট ৳' + BN(epsWithdrawn.toLocaleString('en-IN')) + '</em>' +
+        '</div>' +
+        '<div class="bal-col" data-go="payments">' +
+          '<small>ম্যানুয়াল (ক্যাশ/বিকাশ) আয়</small>' +
+          '<b>৳' + BN(manualTotalRev.toLocaleString('en-IN')) + '</b>' +
+          '<em>অ্যাডমিন অনুমোদিত / অফলাইন</em>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bal-acts-row">' +
+      '<a class="btn sm" onclick="openWithdrawModal(' + epsBalance + ')">' + I.plus + 'উইথড্র রেকর্ড</a>' +
+      '<a class="btn sm sec" data-go="withdraws">হিস্ট্রি</a>' +
     '</div>') : '';
 
     // ৪. মেয়াদ শেষের পথে রিনিউয়াল ফলো-আপ টেবিল
@@ -1127,7 +1299,7 @@ P.dash = function () {
         '</tbody></table></div></div>';
     }
 
-    // ৫. সাম্প্রতিক পেমেন্ট (ইনলাইন EPS যাচাই সহ - শুধুমাত্র সুপার অ্যাডমিন)
+    // ৫. সাম্প্রতিক পেমেন্ট ও শীর্ষ জনপ্রিয় স্টাইল (ডেস্কটপের জন্য)
     var recentPaymentsHtml = isSup ? ('<div class="pn"><h3>সাম্প্রতিক পেমেন্ট <a data-go="payments">সব দেখুন</a></h3>' +
       (d.recent.length ? '<table class="tbl"><tbody>' + d.recent.map(function (p) {
         var rItems = [];
@@ -1140,7 +1312,6 @@ P.dash = function () {
         return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td><div class="th"><div><b>' + esc(p.brand || p.phone) + '</b><small>' + esc(p.phone) + ' · ' + esc(p.method) + '</small></div></div></td><td>' + dt(p.time) + '</td><td>৳' + BN(p.amount) + '</td><td>' + payst(p.status) + '</td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="empty">এখনো কোনো পেমেন্ট নেই</div>') + '</div>') : '';
 
-    // ৬. শীর্ষ জনপ্রিয় স্টাইল
     var topStylesHtml = '<div class="pn"><h3>সবচেয়ে বেশি ব্যবহার হওয়া স্টাইল <a data-go="styles">সব স্টাইল</a></h3><div class="hbars">' +
       (d.top.length ? d.top.map(function (s) {
         return '<div><span>' + esc(s.name) + '</span><i><b style="width:' + Math.max(2, Math.round(s.used / max * 100)) + '%"></b></i><em>' + BN(s.used) + '</em></div>';
@@ -1148,14 +1319,24 @@ P.dash = function () {
 
     var bottomHtml = isSup ? ('<div class="g2">' + recentPaymentsHtml + topStylesHtml + '</div>') : ('<div style="margin-top:20px">' + topStylesHtml + '</div>');
 
-    return ah('ড্যাশবোর্ড', '') +
-      quickBar +
+    var deskDash = '<div class="desk-view">' +
+      quickBarDesk +
       gwStrip +
       (d.pending && isSup ? '<div class="lock" data-go="payments" style="cursor:pointer;margin-bottom:20px">' + I.pay + '<div style="flex:1"><b style="color:var(--ink)">' + BN(d.pending) + 'টা পেমেন্ট যাচাইয়ের অপেক্ষায়</b> · TrxID মিলিয়ে অ্যাপ্রুভ বা EPS চেক করুন</div><span class="ghost">দেখুন</span></div>' : '') +
-      kpisHtml +
-      balBarHtml +
+      kpisDesk +
+      balBarDesk +
       expHtml +
-      bottomHtml;
+      bottomHtml +
+      '</div>';
+
+    var mobDash = '<div class="mob-view">' +
+      quickBarMob +
+      gwStrip +
+      kpisMob +
+      balBarMob +
+      '</div>';
+
+    return ah('ড্যাশবোর্ড', '') + deskDash + mobDash;
   });
 };
 var _dashHealthTimer = null;
@@ -1495,13 +1676,197 @@ P.members = function () {
       if (a.last_seen) m.last = a.last_seen;
       return m;
     });
-    var acts = '<a class="btn sm sec" onclick="exportMembers(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
+    var acts = '<div class="desk-view" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<a class="btn sm sec" onclick="exportMembers(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
       '<a class="btn sm sec" onclick="exportMembers(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
-      '<a class="btn sm" onclick="addMember()">' + I.plus + 'মেম্বার যোগ</a>';
+      '<a class="btn sm" onclick="addMember()">' + I.plus + 'মেম্বার যোগ</a>' +
+      '</div>';
     return ah('মেম্বার', '', acts) + '<div id="mlist"></div>';
   });
 };
 AF.members = function () { drawMembers(); };
+function closeBottomSheet() {
+  var c = $('calov'); if (c) c.remove();
+  var el = $('bsov'); if (el) el.remove();
+  if (!$('ctxov')) lockSheetScroll(false);
+}
+function datePresetLabel(st) {
+  if (!st || st.p === 'all') return 'তারিখ';
+  if (st.p === 'today') return 'আজ';
+  if (st.p === '7d') return '৭ দিন';
+  if (st.p === 'month') return 'এই মাস';
+  return 'কাস্টম';
+}
+function formatYmdLabel(ymd) {
+  if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+  var p = ymd.split('-');
+  var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return p[2] + ' ' + (months[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+}
+function renderSheetDateInputs(fId, tId, fVal, tVal) {
+  var fLbl = formatYmdLabel(fVal);
+  var tLbl = formatYmdLabel(tVal);
+  return '<div class="bs-dates">' +
+    '<div><label>থেকে</label><button type="button" id="' + fId + '" class="bs-date-btn ' + (fLbl ? 'has' : 'empty') + '"><span>' + esc(fLbl || 'তারিখ বাছুন') + '</span>' + I.cal + '</button></div>' +
+    '<div><label>পর্যন্ত</label><button type="button" id="' + tId + '" class="bs-date-btn ' + (tLbl ? 'has' : 'empty') + '"><span>' + esc(tLbl || 'তারিখ বাছুন') + '</span>' + I.cal + '</button></div>' +
+  '</div>';
+}
+window.openCalPicker = function (curYmd, opts, onPick) {
+  var old = $('calov'); if (old) old.remove();
+  opts = opts || {};
+  var today = dhakaOffsetYmd(0);
+  var base = (curYmd && /^\d{4}-\d{2}-\d{2}$/.test(curYmd)) ? curYmd : today;
+  var bp = base.split('-');
+  var viewY = Number(bp[0]), viewM = Number(bp[1]) - 1;
+  var ov = document.createElement('div');
+  ov.id = 'calov';
+  ov.className = 'cal-ov';
+  function closeCal() { ov.remove(); }
+  ov.onclick = function (e) { if (e.target === ov) closeCal(); };
+  var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  var wkDays = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
+
+  function paintCal() {
+    var firstDow = new Date(Date.UTC(viewY, viewM, 1)).getUTCDay();
+    var daysInMonth = new Date(Date.UTC(viewY, viewM + 1, 0)).getUTCDate();
+    var cells = [];
+    for (var i = 0; i < firstDow; i++) cells.push('<span></span>');
+    for (var d = 1; d <= daysInMonth; d++) {
+      var ymd = viewY + '-' + String(viewM + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var disabled = (opts.min && ymd < opts.min) || (opts.max && ymd > opts.max);
+      var cls = 'cal-day' + (ymd === today ? ' today' : '') + (ymd === curYmd ? ' sel' : '') + (disabled ? ' off' : '');
+      cells.push('<button type="button" class="' + cls + '" data-ymd="' + ymd + '">' + BN(d) + '</button>');
+    }
+    ov.innerHTML = '<div class="cal-sheet" onclick="event.stopPropagation()">' +
+      '<div class="bs-handle"></div>' +
+      '<div class="cal-nav">' +
+        '<button type="button" id="cal-prev" aria-label="আগের মাস">' + I.chevronLeft + '</button>' +
+        '<b>' + monthNames[viewM] + ' ' + BN(viewY) + '</b>' +
+        '<button type="button" id="cal-next" aria-label="পরের মাস">' + I.chevronRight + '</button>' +
+      '</div>' +
+      '<div class="cal-wk">' + wkDays.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      '<div class="cal-grid">' + cells.join('') + '</div>' +
+      '<div class="cal-foot">' +
+        '<button type="button" class="btn sm sec" id="cal-clr">মুছুন</button>' +
+        '<button type="button" class="btn sm sec" id="cal-today">আজ</button>' +
+        '<button type="button" class="btn sm" id="cal-close">বন্ধ করুন</button>' +
+      '</div>' +
+    '</div>';
+    $('cal-prev').onclick = function () { viewM--; if (viewM < 0) { viewM = 11; viewY--; } paintCal(); };
+    $('cal-next').onclick = function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } paintCal(); };
+    $('cal-clr').onclick = function () { closeCal(); if (onPick) onPick(''); };
+    $('cal-today').onclick = function () {
+      if ((opts.min && today < opts.min) || (opts.max && today > opts.max)) return;
+      closeCal();
+      if (onPick) onPick(today);
+    };
+    $('cal-close').onclick = closeCal;
+    ov.querySelectorAll('.cal-day[data-ymd]').forEach(function (btn) {
+      btn.onclick = function () {
+        var val = btn.getAttribute('data-ymd');
+        closeCal();
+        if (onPick) onPick(val);
+      };
+    });
+    enableSheetDrag(ov.querySelector('.cal-sheet'), ov, closeCal);
+  }
+  document.body.appendChild(ov);
+  paintCal();
+};
+window.openDateSheet = function (dfKey, pageKey, redrawFn) {
+  closeBottomSheet();
+  var cur = A.df[dfKey] || { p: 'all', f: '', t: '' };
+  var tmp = { p: cur.p || 'all', f: cur.f || '', t: cur.t || '' };
+  var ov = document.createElement('div');
+  ov.id = 'bsov';
+  ov.className = 'bs-ov';
+  ov.onclick = function (e) { if (e.target === ov) closeBottomSheet(); };
+  function paint() {
+    var opts = [['all', 'সব সময়'], ['today', 'আজ'], ['7d', '৭ দিন'], ['month', 'এই মাস']];
+    ov.innerHTML = '<div class="bs-sheet" onclick="event.stopPropagation()">' +
+      '<div class="bs-handle"></div>' +
+      '<div class="bs-hd">তারিখ</div>' +
+      '<div class="bs-radio-list">' +
+      opts.map(function (o) {
+        return '<div class="bs-radio-row' + (tmp.p === o[0] ? ' on' : '') + '" data-p="' + o[0] + '"><span>' + o[1] + '</span><span class="bs-radio-dot"></span></div>';
+      }).join('') +
+      '</div>' +
+      renderSheetDateInputs('bs-df', 'bs-dt', tmp.f, tmp.t) +
+      '<div class="bs-foot">' +
+        '<button type="button" class="btn sm sec" id="bs-dreset">রিসেট</button>' +
+        '<button type="button" class="btn sm" id="bs-dapply">প্রয়োগ করুন</button>' +
+      '</div>' +
+    '</div>';
+    ov.querySelectorAll('.bs-radio-row').forEach(function (row) {
+      row.onclick = function () {
+        tmp.p = row.getAttribute('data-p');
+        if (tmp.p !== 'custom') { tmp.f = ''; tmp.t = ''; }
+        paint();
+      };
+    });
+    var fBtn = $('bs-df'), tBtn = $('bs-dt');
+    if (fBtn) fBtn.onclick = function () {
+      openCalPicker(tmp.f, { max: tmp.t || '' }, function (val) {
+        tmp.f = val || '';
+        tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    if (tBtn) tBtn.onclick = function () {
+      openCalPicker(tmp.t, { min: tmp.f || '' }, function (val) {
+        tmp.t = val || '';
+        tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    $('bs-dreset').onclick = function () {
+      A.df[dfKey] = { p: 'all', f: '', t: '' };
+      if (pageKey) A[pageKey] = 1;
+      closeBottomSheet();
+      if (redrawFn) redrawFn();
+    };
+    $('bs-dapply').onclick = function () {
+      A.df[dfKey] = { p: tmp.p, f: tmp.f, t: tmp.t };
+      if (pageKey) A[pageKey] = 1;
+      closeBottomSheet();
+      if (redrawFn) redrawFn();
+    };
+    enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
+  }
+  document.body.appendChild(ov);
+  lockSheetScroll(true);
+  paint();
+};
+window.openMemberDateSheet = function () {
+  openDateSheet('m', 'mPage', drawMembers);
+};
+window.openPerPageSheet = function (ppFn, curVal) {
+  closeBottomSheet();
+  var ov = document.createElement('div');
+  ov.id = 'bsov';
+  ov.className = 'bs-ov';
+  ov.onclick = function (e) { if (e.target === ov) closeBottomSheet(); };
+  var opts = [10, 20, 50, 100];
+  ov.innerHTML = '<div class="bs-sheet" onclick="event.stopPropagation()">' +
+    '<div class="bs-handle"></div>' +
+    '<div class="bs-hd">প্রতি পেজে দেখান</div>' +
+    '<div class="bs-radio-list" style="margin-bottom:4px">' +
+    opts.map(function (n) {
+      return '<div class="bs-radio-row' + (Number(curVal) === n ? ' on' : '') + '" data-pp="' + n + '"><span>' + BN(n) + ' টি</span><span class="bs-radio-dot"></span></div>';
+    }).join('') +
+    '</div>' +
+  '</div>';
+  ov.querySelectorAll('.bs-radio-row').forEach(function (row) {
+    row.onclick = function () {
+      var val = Number(row.getAttribute('data-pp')) || 20;
+      closeBottomSheet();
+      if (ppFn && typeof window[ppFn] === 'function') window[ppFn](val);
+    };
+  });
+  document.body.appendChild(ov);
+  lockSheetScroll(true);
+  enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
+};
 function drawMembers() {
   var L = A.members || [], q = A.mq.trim().toLowerCase();
   var F = {
@@ -1537,10 +1902,25 @@ function drawMembers() {
   if (A.mPage < 1) A.mPage = 1;
   var start = (A.mPage - 1) * A.mPerPage;
   var slice = list.slice(start, start + A.mPerPage);
+  var dateLbl = datePresetLabel(A.df.m);
 
-  $('mlist').innerHTML = '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div><span class="sp"></span></div>' +
-    '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mPage=1;A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>' +
-    renderDateFilterBar('m', 'drawMembers', 'mPage') +
+  var chipsHtml = '<div class="chips2">' + C.map(function (c) { return '<a class="chip' + (A.mf === c[0] ? ' on' : '') + '" onclick="A.mPage=1;A.mf=\'' + c[0] + '\';drawMembers()">' + c[1] + ' <b>' + BN(L.filter(F[c[0]] || F.all).length) + '</b></a>'; }).join('') + '</div>';
+
+  $('mlist').innerHTML =
+    '<div class="desk-view">' +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="mq" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন..." value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+      chipsHtml +
+      renderDateFilterBar('m', 'drawMembers', 'mPage') +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="mq_mob" placeholder="ফোন নম্বর বা ব্র্যান্ডের নাম দিয়ে সদস্য খুঁজুন" value="' + esc(A.mq) + '" oninput="A.mPage=1;A.mq=this.value;drawMembers();var e=$(\'mq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" onclick="addMember()">' + I.plus + '<span>মেম্বার যোগ</span></a>' +
+        '<a class="btn sm sec" onclick="openMemberDateSheet()">' + I.cal + '<span>' + esc(dateLbl) + ' ▾</span></a>' +
+      '</div>' +
+      chipsHtml +
+      '<div class="sec-hd"><span>মেম্বার তালিকা</span><span>' + BN(total) + ' জন</span></div>' +
+    '</div>' +
     (function () {
       var mobRows = slice.map(function (m) {
         var vTag = m.verified ? '<span class="st g">ভেরিফাইড ✓</span>' : '<span class="st o">আনভেরিফাইড</span>';
@@ -1566,8 +1946,16 @@ function drawMembers() {
         var avBg = m.c1 || '#fff1f2';
         var avTxt = m.c1 ? '#ffffff' : '#c52127';
         var initCh = esc((m.brand || m.phone || 'U').trim().slice(0, 1).toUpperCase());
-        var fbMobPill = m.paid ? ('<span class="mcard-pill ' + (m.fb_joined ? 'ok' : 'warn') + '">' + (m.fb_joined ? 'গ্রুপ ✓' : 'গ্রুপ নেই') + '</span>') : '';
-        var soonPill = (m.paid && m.daysLeft <= 15) ? ('<span class="mcard-pill warn">বাকি ' + BN(Math.max(0, m.daysLeft)) + ' দিন</span>') : '';
+        var stInline = [];
+        if (m.status === 'বন্ধ') stInline.push('<span class="st-bad">বন্ধ</span>');
+        else if (m.paid) stInline.push(m.daysLeft <= 15 ? '<span class="st-warn">শেষের পথে · ' + BN(Math.max(0, m.daysLeft)) + ' দিন</span>' : '<span class="st-ok">চালু</span>');
+        else if (m.expired) stInline.push('<span class="st-bad">মেয়াদ শেষ</span>');
+        else stInline.push('<span class="st-mut">নতুন</span>');
+        stInline.push(m.verified ? '<span class="st-ok">ভেরিফাইড ✓</span>' : '<span class="st-bad">আনভেরিফাইড</span>');
+        if (m.paid) stInline.push(m.fb_joined ? '<span class="st-ok">গ্রুপ ✓</span>' : '<span class="st-bad">গ্রুপ নেই</span>');
+        var dtParts = [];
+        if (m.expiry) dtParts.push('মেয়াদ: ' + dt(m.expiry));
+        if (m.last) dtParts.push('শেষ: ' + dt(m.last));
         var mobCard = '<div class="mcard-row" data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
           '<div class="mcard-av" style="background:' + esc(avBg) + ';color:' + avTxt + '">' + initCh + '</div>' +
           '<div class="mcard-body">' +
@@ -1576,14 +1964,14 @@ function drawMembers() {
               '<div class="mcard-acts" onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
             '</div>' +
             '<div class="mcard-sub">' + esc(m.phone) + (m.biz ? ' · ' + esc(m.biz) : '') + '</div>' +
-            ((m.expiry || m.last) ? '<div class="mcard-dtrow">' + (m.expiry ? '<span>মেয়াদ: ' + dt(m.expiry) + '</span>' : '') + (m.last ? '<span>শেষ: ' + dt(m.last) + '</span>' : '') + '</div>' : '') +
-            '<div class="mcard-badges">' + memSt(m) + vTag + fbMobPill + soonPill + (m.made ? '<span class="mcard-pill">কমান্ড: ' + BN(m.made) + '</span>' : '') + '</div>' +
+            '<div class="mcard-inline-st">' + stInline.join(' · ') + '</div>' +
+            (dtParts.length ? '<div class="mcard-dtrow"><span>' + dtParts.join(' · ') + '</span></div>' : '') +
           '</div>' +
         '</div>';
         return { desk: deskRow, mob: mobCard };
       });
       var deskHtml = '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th>ব্র্যান্ড</th><th>ব্যবসার ধরন</th><th>মেম্বারশিপ</th><th>ভেরিফিকেশন</th><th>মেয়াদ</th><th class="r">কমান্ড</th><th>শেষ ব্যবহার</th><th></th></tr></thead><tbody>' + mobRows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
-      var mobHtml = '<div class="mob-cards"><div class="mcard-hd"><span>মেম্বার তালিকা</span><span>' + BN(total) + ' জন</span></div>' + (list.length ? mobRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
+      var mobHtml = '<div class="mob-cards">' + (list.length ? mobRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কোনো মেম্বার পাওয়া যায়নি</div>') + '</div>';
       return deskHtml + mobHtml;
     })() +
       renderPagination({
@@ -2171,14 +2559,105 @@ P.payments = function () {
     if (!rs[0].ok) throw new Error(rs[0].err);
     A.pays = rs[0].list; A.brandOf = {}; A.memberOf = {}; (rs[1].list || []).forEach(function (m) { A.brandOf[m.phone] = m.brand; A.memberOf[m.phone] = m; });
     A.pending = A.pays.filter(function (p) { return p.status === 'অপেক্ষায়'; }).length;
-    var acts = '<a class="btn sm" onclick="addManualPayment()">' + I.plus + 'ম্যানুয়াল পেমেন্ট</a>' +
+    var acts = '<div class="desk-view" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<a class="btn sm" onclick="addManualPayment()">' + I.plus + 'ম্যানুয়াল পেমেন্ট</a>' +
       '<a class="btn sm sec" data-go="withdraws">' + I.wallet + 'উইথড্র ও ব্যালেন্স</a>' +
       '<a class="btn sm sec" onclick="exportPayments(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
-      '<a class="btn sm sec" onclick="exportPayments(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>';
-    return ah('পেমেন্ট', 'অটোমেটিক ও ম্যানুয়াল পেমেন্ট', acts) + '<div id="plist"></div>';
+      '<a class="btn sm sec" onclick="exportPayments(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
+      '</div>';
+    return ah('পেমেন্ট', '<span class="desk-view">অটোমেটিক ও ম্যানুয়াল পেমেন্ট</span>', acts) + '<div id="plist"></div>';
   });
 };
 AF.payments = function () { drawPays(); };
+window.openPaymentFilterSheet = function () {
+  closeBottomSheet();
+  var L = A.pays || [];
+  var paidPhones = {};
+  L.forEach(function (p) { if (p.status === 'সফল' && p.phone) paidPhones[p.phone] = true; });
+  var followCnt = L.filter(function (p) { return (p.status === 'অপেক্ষায়' || p.status === 'বাতিল') && !paidPhones[p.phone]; }).length;
+  var curD = A.df.p || { p: 'all', f: '', t: '' };
+  var tmpStatus = A.pf || 'সব';
+  var tmpDate = { p: curD.p || 'all', f: curD.f || '', t: curD.t || '' };
+  var statuses = [
+    ['সব', 'সব', L.length],
+    ['সফল', 'সফল', L.filter(function (p) { return p.status === 'সফল'; }).length],
+    ['অপেক্ষায়', 'অপেক্ষায়', L.filter(function (p) { return p.status === 'অপেক্ষায়'; }).length],
+    ['বাতিল', 'বাতিল', L.filter(function (p) { return p.status === 'বাতিল'; }).length],
+    ['ফলো-আপ (ফেল/পেন্ডিং)', 'ফলো-আপ (কল/মেসেজ)', followCnt]
+  ];
+  var dates = [['all', 'সব সময়'], ['today', 'আজ'], ['7d', '৭ দিন'], ['month', 'এই মাস']];
+
+  var ov = document.createElement('div');
+  ov.id = 'bsov';
+  ov.className = 'bs-ov';
+  ov.onclick = function (e) { if (e.target === ov) closeBottomSheet(); };
+  function paint() {
+    ov.innerHTML = '<div class="bs-sheet" onclick="event.stopPropagation()">' +
+      '<div class="bs-handle"></div>' +
+      '<div class="bs-hd">ফিল্টার</div>' +
+      '<div class="bs-sec-lbl">অবস্থা</div>' +
+      '<div class="bs-chips">' +
+      statuses.map(function (s) {
+        return '<button type="button" class="bs-chip' + (tmpStatus === s[0] ? ' on' : '') + '" data-st="' + esc(s[0]) + '">' + s[1] + ' ' + BN(s[2]) + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="bs-sec-lbl">তারিখ</div>' +
+      '<div class="bs-chips">' +
+      dates.map(function (d) {
+        return '<button type="button" class="bs-chip' + (tmpDate.p === d[0] ? ' on' : '') + '" data-dp="' + d[0] + '">' + d[1] + '</button>';
+      }).join('') +
+      '</div>' +
+      renderSheetDateInputs('bs-pf', 'bs-pt', tmpDate.f, tmpDate.t) +
+      '<div class="bs-foot">' +
+        '<button type="button" class="btn sm sec" id="bs-preset">রিসেট</button>' +
+        '<button type="button" class="btn sm" id="bs-papply">প্রয়োগ করুন</button>' +
+      '</div>' +
+    '</div>';
+    ov.querySelectorAll('[data-st]').forEach(function (b) {
+      b.onclick = function () { tmpStatus = b.getAttribute('data-st'); paint(); };
+    });
+    ov.querySelectorAll('[data-dp]').forEach(function (b) {
+      b.onclick = function () {
+        tmpDate.p = b.getAttribute('data-dp');
+        if (tmpDate.p !== 'custom') { tmpDate.f = ''; tmpDate.t = ''; }
+        paint();
+      };
+    });
+    var fBtn = $('bs-pf'), tBtn = $('bs-pt');
+    if (fBtn) fBtn.onclick = function () {
+      openCalPicker(tmpDate.f, { max: tmpDate.t || '' }, function (val) {
+        tmpDate.f = val || '';
+        tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    if (tBtn) tBtn.onclick = function () {
+      openCalPicker(tmpDate.t, { min: tmpDate.f || '' }, function (val) {
+        tmpDate.t = val || '';
+        tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    $('bs-preset').onclick = function () {
+      A.pf = 'সব';
+      A.df.p = { p: 'all', f: '', t: '' };
+      A.pPage = 1;
+      closeBottomSheet();
+      drawPays();
+    };
+    $('bs-papply').onclick = function () {
+      A.pf = tmpStatus;
+      A.df.p = { p: tmpDate.p, f: tmpDate.f, t: tmpDate.t };
+      A.pPage = 1;
+      closeBottomSheet();
+      drawPays();
+    };
+    enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
+  }
+  document.body.appendChild(ov);
+  lockSheetScroll(true);
+  paint();
+};
 function drawPays() {
   var L = A.pays || [], C = ['সব', 'সফল', 'অপেক্ষায়', 'বাতিল', 'ফলো-আপ (ফেল/পেন্ডিং)'];
   var paidPhones = {};
@@ -2218,14 +2697,28 @@ function drawPays() {
       return '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px"><b>' + esc(k) + '</b><span>' + BN(utmStats[k].count) + 'টি · ৳' + BN(utmStats[k].amount) + '</span></span>';
     }).join('') + '</div></div>') : '';
 
-  $('plist').innerHTML = utmSummaryHtml +
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="pq" placeholder="নম্বর, Gmail, TrxID, প্রেরক, অর্ডার আইডি বা ব্র্যান্ড দিয়ে খুঁজুন..." value="' + esc(A.pq || '') + '" oninput="A.pPage=1;A.pq=this.value;drawPays();var e=$(\'pq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
-    '<div class="chips2">' + C.map(function (c) {
-    var cnt = c === 'সব' ? L.length : (c === 'ফলো-আপ (ফেল/পেন্ডিং)' ? followList.length : L.filter(function (p) { return p.status === c; }).length);
-    return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(cnt) + '</b></a>';
-  }).join('') + '</div>' +
-    renderDateFilterBar('p', 'drawPays', 'pPage') +
-    (A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)' ? '<div class="note2"><div><b>ফলো-আপ লিস্ট:</b> যেসব কাস্টমার পেমেন্ট করতে গিয়ে ফেল বা পেন্ডিং হয়েছেন এবং পরে সফল হননি, তাদের তালিকা। সরাসরি <b>কল</b> বা <b>WhatsApp</b> করে সাহায্য করতে পারেন।</div></div>' : (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '')) +
+  var activeFilterCount = (A.pf !== 'সব' ? 1 : 0) + ((A.df.p && (A.df.p.p !== 'all' || A.df.p.f || A.df.p.t)) ? 1 : 0);
+  var filterLbl = activeFilterCount ? ('ফিল্টার (' + BN(activeFilterCount) + ')') : 'ফিল্টার';
+
+  $('plist').innerHTML =
+    '<div class="desk-view">' +
+      utmSummaryHtml +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="pq" placeholder="নম্বর, Gmail, TrxID, প্রেরক, অর্ডার আইডি বা ব্র্যান্ড দিয়ে খুঁজুন..." value="' + esc(A.pq || '') + '" oninput="A.pPage=1;A.pq=this.value;drawPays();var e=$(\'pq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+      '<div class="chips2">' + C.map(function (c) {
+        var cnt = c === 'সব' ? L.length : (c === 'ফলো-আপ (ফেল/পেন্ডিং)' ? followList.length : L.filter(function (p) { return p.status === c; }).length);
+        return '<a class="chip' + (A.pf === c ? ' on' : '') + '" onclick="A.pPage=1;A.pf=\'' + c + '\';drawPays()">' + c + ' <b>' + BN(cnt) + '</b></a>';
+      }).join('') + '</div>' +
+      renderDateFilterBar('p', 'drawPays', 'pPage') +
+      (A.pf === 'ফলো-আপ (ফেল/পেন্ডিং)' ? '<div class="note2"><div><b>ফলো-আপ লিস্ট:</b> যেসব কাস্টমার পেমেন্ট করতে গিয়ে ফেল বা পেন্ডিং হয়েছেন এবং পরে সফল হননি, তাদের তালিকা। সরাসরি <b>কল</b> বা <b>WhatsApp</b> করে সাহায্য করতে পারেন।</div></div>' : (A.pf === 'অপেক্ষায়' || (A.pf === 'সব' && A.pending) ? '<div class="note2"><div><b>"অপেক্ষায়"</b> মানে কাস্টমার পেমেন্ট শুরু করেছিলেন কিন্তু গেটওয়ে থেকে ফলাফল আসেনি, অথবা অফলাইনে টাকা দিয়েছেন। আপনি সরাসরি <b>"ম্যানুয়াল অনুমোদন"</b> বাটনে চাপ দিয়ে পেমেন্ট সফল ও মেম্বারশিপ সক্রিয় করতে পারেন।</div></div>' : '')) +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="pq_mob" placeholder="নম্বর, Gmail, TrxID, প্রেরক, অর্ডার আইডি বা ব্র্যান্ড খুঁজুন" value="' + esc(A.pq || '') + '" oninput="A.pPage=1;A.pq=this.value;drawPays();var e=$(\'pq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" onclick="addManualPayment()">' + I.plus + '<span>ম্যানুয়াল পেমেন্ট</span></a>' +
+        '<a class="btn sm sec" onclick="openPaymentFilterSheet()">' + I.filter + '<span>' + filterLbl + ' ▾</span></a>' +
+      '</div>' +
+      '<div class="sec-hd"><span>পেমেন্ট তালিকা</span><span>' + BN(total) + 'টি</span></div>' +
+    '</div>' +
     (function () {
       var payRows = slice.map(function (p) {
         var phRaw = String(p.phone || '').replace(/[^\d]/g, '');
@@ -2251,30 +2744,33 @@ function drawPays() {
           '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
         var bName = A.brandOf[p.phone] || '(ব্র্যান্ড সেটআপ হয়নি)';
         var initCh = esc((A.brandOf[p.phone] || p.phone || 'P').trim().slice(0, 1).toUpperCase());
-        var avStyle = p.status === 'সফল' ? 'background:#ecfdf5;color:#047857' : (p.status === 'বাতিল' ? 'background:#fef2f2;color:#dc2626' : 'background:#fff7ed;color:#c2410c');
+        var avStyle = p.status === 'সফল' ? 'background:#ecfdf5;color:#16A34A' : (p.status === 'বাতিল' ? 'background:#fef2f2;color:#C62127' : 'background:#fff7ed;color:#D97706');
         var trxTxt = p.trx || p.user_trx || '';
         var utmTxt = p.utm_content || p.utm_campaign || p.utm_source || '';
+        var subParts = [p.phone, p.sender, trxTxt].filter(Boolean);
+        var stCls = p.status === 'সফল' ? 'st-ok' : (p.status === 'বাতিল' ? 'st-bad' : 'st-warn');
+        var stLine = '<span class="' + stCls + '">' + esc(p.status) + '</span>' + (p.method ? ' · ' + esc(p.method) : '') + (utmTxt ? ' · ' + esc(utmTxt) : '');
         var appBtnMob = p.status === 'অপেক্ষায়' ? '<a class="mcard-app" onclick="event.stopPropagation();payApprove(\'' + esc(p.id) + '\',\'' + esc(p.phone) + '\')">অনুমোদন ✓</a>' : '';
         var mobCard = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
           '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
           '<div class="mcard-body">' +
             '<div class="mcard-top">' +
               '<div class="mcard-title">' + esc(bName) + '</div>' +
-              '<div class="mcard-amt">৳' + BN(p.amount) + '</div>' +
+              '<div class="mcard-acts" onclick="event.stopPropagation()"><span class="mcard-amt">৳' + BN(p.amount) + '</span>' + rowMenuCell(rm) + '</div>' +
             '</div>' +
-            '<div class="mcard-sub">' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
-            '<div class="mcard-dtrow"><span>' + dt(p.time) + '</span><span>#' + esc(p.id) + '</span></div>' +
+            (subParts.length ? '<div class="mcard-sub">' + esc(subParts.join(' · ')) + '</div>' : '') +
+            '<div class="mcard-dtrow"><span>' + dt(p.time) + ' · #' + esc(p.id) + '</span></div>' +
             (p.note ? '<div class="mcard-note">' + esc(p.note) + '</div>' : '') +
             '<div class="mcard-foot">' +
-              '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span>' + (utmTxt ? '<span class="mcard-pill">' + esc(utmTxt) + '</span>' : '') + '</div>' +
-              '<div class="mcard-acts" onclick="event.stopPropagation()">' + appBtnMob + rowMenuCell(rm) + '</div>' +
+              '<div class="mcard-inline-st">' + stLine + '</div>' +
+              (appBtnMob ? '<div class="mcard-acts" onclick="event.stopPropagation()">' + appBtnMob + '</div>' : '') +
             '</div>' +
           '</div>' +
         '</div>';
         return { desk: deskRow, mob: mobCard };
       });
       var deskHtml = '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>মেম্বার</th><th>মাধ্যম</th><th>UTM / অ্যাড</th><th>EPS / ম্যানুয়াল TrxID</th><th class="r">টাকা</th><th>অবস্থা</th><th></th></tr></thead><tbody>' + payRows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">কিছু নেই</div>') + '</div>';
-      var mobHtml = '<div class="mob-cards"><div class="mcard-hd"><span>পেমেন্ট তালিকা</span><span>' + BN(total) + 'টি</span></div>' + (list.length ? payRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কিছু নেই</div>') + '</div>';
+      var mobHtml = '<div class="mob-cards">' + (list.length ? payRows.map(function (r) { return r.mob; }).join('') : '<div class="empty">কিছু নেই</div>') + '</div>';
       return deskHtml + mobHtml;
     })() +
       renderPagination({
@@ -2497,22 +2993,28 @@ P.withdraws = function () {
     var kpi = function (l, v, e, cls) {
       return '<div class="kpi"><small>' + l + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><em class="n">' + e + '</em></div>';
     };
-    var kpis = '<div class="kpis" style="margin-bottom:20px">' +
+    var kpiInner =
       kpi('বর্তমান EPS ব্যালেন্স', '৳' + BN(epsBal.toLocaleString('en-IN')), 'মোট EPS আয় ৳' + BN(epsRev.toLocaleString('en-IN')) + ' − উত্তোলন ৳' + BN(epsWd.toLocaleString('en-IN')), epsBal < 0 ? 'badc' : 'okc') +
       kpi('মোট উত্তোলন (Withdrawn)', '৳' + BN(totWd.toLocaleString('en-IN')), 'EPS সেটেলমেন্ট ৳' + BN(epsWd.toLocaleString('en-IN')), 'orc') +
       kpi('মোট EPS গেটওয়ে আয়', '৳' + BN(epsRev.toLocaleString('en-IN')), 'স্বয়ংক্রিয় অনলাইন পেমেন্ট', '') +
-      kpi('মোট ম্যানুয়াল আয়', '৳' + BN(manRev.toLocaleString('en-IN')), 'অ্যাডমিন অনুমোদিত / ক্যাশ', '') +
-      '</div>';
+      kpi('মোট ম্যানুয়াল আয়', '৳' + BN(manRev.toLocaleString('en-IN')), 'অ্যাডমিন অনুমোদিত / ক্যাশ', '');
+    var kpis = '<div class="desk-view"><div class="kpis" style="margin-bottom:20px">' + kpiInner + '</div></div>' +
+      '<div class="mob-view"><div class="kpis kpi-card2x2">' + kpiInner + '</div></div>';
 
-    var acts = '<a class="btn sm sec" onclick="exportWithdrawals(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
+    var acts = '<div class="desk-view" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<a class="btn sm sec" onclick="exportWithdrawals(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
       '<a class="btn sm sec" onclick="exportWithdrawals(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
-      '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'নতুন উইথড্র</a>';
+      '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'নতুন উইথড্র</a>' +
+      '</div>';
 
     return ah('উইথড্র ও ব্যালেন্স', '', acts) +
       kpis + '<div id="wlist"></div>';
   });
 };
 AF.withdraws = function () { drawWithdraws(); };
+window.openWithdrawDateSheet = function () {
+  openDateSheet('w', 'wPage', drawWithdraws);
+};
 function drawWithdraws() {
   var L = A.wds || [], C = ['সব', 'EPS', 'ম্যানুয়াল'];
   var q = (A.wq || '').trim().toLowerCase();
@@ -2534,35 +3036,68 @@ function drawWithdraws() {
   if (A.wPage < 1) A.wPage = 1;
   var start = (A.wPage - 1) * A.wPerPage;
   var slice = list.slice(start, start + A.wPerPage);
+  var dateLbl = datePresetLabel(A.df.w);
+  var chipsHtml = '<div class="chips2">' + C.map(function (c) {
+    var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
+    return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
+  }).join('') + '</div>';
+
+  var rows = slice.map(function (w) {
+    var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
+    var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }], { title: w.method || 'উইথড্র', sub: '৳' + BN(Number(w.amount || 0)) });
+    var desk = '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
+      '<td>' + srcBadge + '</td>' +
+      '<td><b>' + esc(w.method || '—') + '</b></td>' +
+      '<td>' + (w.reference ? '<b class="trx">' + esc(w.reference) + '</b>' : '<span class="mut2">—</span>') + (w.note ? '<small class="mut2">' + esc(w.note) + '</small>' : '') + '</td>' +
+      '<td class="r"><b style="color:var(--or)">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</b></td>' +
+      '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
+    var isEps = w.source === 'EPS';
+    var avStyle = isEps ? 'background:#ecfdf5;color:#16A34A' : 'background:#fff7ed;color:#D97706';
+    var initCh = esc((w.source || 'W').trim().slice(0, 1).toUpperCase());
+    var subParts = [w.reference, w.note].filter(Boolean);
+    var mob = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
+      '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
+      '<div class="mcard-body">' +
+        '<div class="mcard-top">' +
+          '<div class="mcard-title">' + esc(w.method || '—') + '</div>' +
+          '<div class="mcard-acts" onclick="event.stopPropagation()"><span class="mcard-amt">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</span>' + rowMenuCell(rm) + '</div>' +
+        '</div>' +
+        (subParts.length ? '<div class="mcard-sub">' + esc(subParts.join(' · ')) + '</div>' : '') +
+        '<div class="mcard-dtrow"><span>' + dt(w.withdrawn_date || w.created_at) + ' · #' + esc(w.id) + '</span></div>' +
+        '<div class="mcard-inline-st"><span class="' + (isEps ? 'st-ok' : 'st-warn') + '">' + (isEps ? 'EPS গেটওয়ে' : esc(w.source || 'ম্যানুয়াল')) + '</span></div>' +
+      '</div>' +
+    '</div>';
+    return { desk: desk, mob: mob };
+  });
+
+  var emptyMob = '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
+    (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') + '</div>';
 
   el.innerHTML =
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
-    '<div class="chips2">' + C.map(function (c) {
-      var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
-      return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
-    }).join('') + '</div>' +
-    renderDateFilterBar('w', 'drawWithdraws', 'wPage') +
-    '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
-      slice.map(function (w) {
-        var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
-        var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }], { title: w.method || 'উইথড্র', sub: '৳' + BN(Number(w.amount || 0)) });
-        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
-          '<td>' + srcBadge + '</td>' +
-          '<td><b>' + esc(w.method || '—') + '</b></td>' +
-          '<td>' + (w.reference ? '<b class="trx">' + esc(w.reference) + '</b>' : '<span class="mut2">—</span>') + (w.note ? '<small class="mut2">' + esc(w.note) + '</small>' : '') + '</td>' +
-          '<td class="r"><b style="color:var(--or)">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</b></td>' +
-          '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' :
-      '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
-        (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') +
-      '</div>') +
-      renderPagination({
-        total: total,
-        page: A.wPage,
-        perPage: A.wPerPage,
-        onPageChange: 'changeWdPage',
-        onPerPageChange: 'changeWdPerPage'
-      }) + '</div>';
+    '<div class="desk-view">' +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
+      chipsHtml +
+      renderDateFilterBar('w', 'drawWithdraws', 'wPage') +
+      '<div class="pn tw desk-tbl">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
+        rows.map(function (r) { return r.desk; }).join('') + '</tbody></table></div>' : emptyMob) + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="wq_mob" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন" value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + '<span>নতুন উইথড্র</span></a>' +
+        '<a class="btn sm sec" onclick="openWithdrawDateSheet()">' + I.cal + '<span>' + esc(dateLbl) + ' ▾</span></a>' +
+      '</div>' +
+      chipsHtml +
+      '<div class="sec-hd"><span>উইথড্র হিস্ট্রি</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (list.length ? rows.map(function (r) { return r.mob; }).join('') : emptyMob) + '</div>' +
+    '</div>' +
+    renderPagination({
+      total: total,
+      page: A.wPage,
+      perPage: A.wPerPage,
+      onPageChange: 'changeWdPage',
+      onPerPageChange: 'changeWdPerPage'
+    });
 }
 window.changeWdPage = function (p) {
   A.wPage = Number(p) || 1;
@@ -2675,7 +3210,7 @@ function exportWithdrawals(type) {
 A.sf = 'all'; A.sq = ''; A.sPage = 1; A.sPerPage = 20;
 P.styles = function () {
   return load(['styles', 'fields', 'cats', 'settings'], true).then(function () {
-    return ah('স্টাইল ও ঘর', '', '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a>') + '<div id="slist"></div>';
+    return ah('স্টাইল ও ঘর', '', '<div class="desk-view"><a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a></div>') + '<div id="slist"></div>';
   });
 };
 AF.styles = function () { drawStyles(); };
@@ -2724,9 +3259,10 @@ function drawStyles() {
     ], { title: s.name, sub: catName(s.cat) });
     var desk = '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '<small class="mut2">বেস: ' + esc(bName) + '</small></td><td class="r">' + BN(fCnt) + '</td><td>' + stBadge + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
       '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
-    var thumb = s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;border:1px solid #e2e8f0">' : '<div class="mcard-av" style="background:#f1f5f9;color:#475569">' + esc((s.name || 'S').slice(0, 1)) + '</div>';
+    var thumb = s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="" style="width:42px;height:42px;border-radius:4px;object-fit:cover;flex:none">' : '<div class="mcard-av" style="background:#f1f5f9;color:#475569">' + esc((s.name || 'S').slice(0, 1)) + '</div>';
+    var stMobTxt = s.status === 'পাবলিশড' ? '<span class="st-ok">পাবলিশড</span>' : '<span class="st-mut">ড্রাফট</span>';
     var mob = '<div class="mcard-row' + (A.sel[s.id] ? ' ctx-active' : '') + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="render(\'style\',\'' + esc(s.id) + '\')">' +
-      '<input type="checkbox" style="width:18px;height:18px;margin-top:4px;accent-color:#c52127;flex:none" ' + (A.sel[s.id] ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)">' +
+      '<input type="checkbox" style="width:18px;height:18px;margin-top:4px;accent-color:#C62127;flex:none" ' + (A.sel[s.id] ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)">' +
       thumb +
       '<div class="mcard-body">' +
         '<div class="mcard-top">' +
@@ -2734,21 +3270,33 @@ function drawStyles() {
           '<div class="mcard-acts" onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
         '</div>' +
         '<div class="mcard-sub">' + esc(s.id) + ' · ' + esc(catName(s.cat)) + '</div>' +
-        '<div class="mcard-badges">' + stBadge + '<span class="mcard-pill">বেস: ' + esc(bName) + '</span><span class="mcard-pill">ঘর: ' + BN(fCnt) + ' · ব্যবহার: ' + BN(s.used || 0) + '</span></div>' +
+        '<div class="mcard-inline-st">' + stMobTxt + ' · বেস: ' + esc(bName) + ' · ঘর: ' + BN(fCnt) + ' · ব্যবহার: ' + BN(s.used || 0) + '</div>' +
       '</div>' +
     '</div>';
     return { desk: desk, mob: mob };
   });
 
-  $('slist').innerHTML =
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="sq" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন..." value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
-    '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
+  var chipsHtml = '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
     cats.map(function (c) { return '<a class="chip' + (A.sf === c.id ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'' + esc(c.id) + '\';drawStyles()">' + esc(c.name) + ' <b>' + BN(S.filter(function (s) { return s.cat === c.id; }).length) + '</b></a>'; }).join('') +
-    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>' + bar +
-    '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
-    rows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
-    '<div class="mob-cards"><div class="mcard-hd"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" style="width:16px;height:16px;accent-color:#c52127" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"><span>স্টাইল তালিকা</span></label><span>' + BN(total) + 'টি</span></div>' +
-    (list.length ? rows.map(function (r) { return r.mob; }).join('') : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>';
+
+  $('slist').innerHTML =
+    '<div class="desk-view">' +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="sq" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন..." value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+      chipsHtml + bar +
+      '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="sq_mob" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন" value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + '<span>নতুন স্টাইল</span></a>' +
+        '<a class="btn sm sec" onclick="bulkAll(' + (allOn ? 'false' : 'true') + ')">' + I.chk + '<span>' + (allOn ? 'সব আনচেক' : 'সব বাছুন') + '</span></a>' +
+      '</div>' +
+      chipsHtml + bar +
+      '<div class="sec-hd"><span>স্টাইল তালিকা</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (list.length ? rows.map(function (r) { return r.mob; }).join('') : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '</div>' +
     renderPagination({
       total: total,
       page: A.sPage,
@@ -5421,16 +5969,22 @@ function adminResetTestData() {
 }
 
 // --- ১৭. অ্যাক্টিভিটি ও অডিট লগ ---
-A.logPage = 1; A.logPerPage = 20;
+A.logPage = 1; A.logPerPage = 20; A.lq = '';
 P.log = function () {
   return load(['log'], true).then(function () {
-    return ah('অ্যাক্টিভিটি লগ', 'শেষ ৩০০টি অ্যাক্টিভিটি') + '<div id="loglist"></div>';
+    return ah('অ্যাক্টিভিটি লগ', '<span class="desk-view">শেষ ৩০০টি অ্যাক্টিভিটি</span>') + '<div id="loglist"></div>';
   });
 };
 AF.log = function () { drawLogs(); };
+window.openLogDateSheet = function () {
+  openDateSheet('l', 'logPage', drawLogs);
+};
 function drawLogs() {
   var el = $('loglist'); if (!el) return;
-  var L = ((A.data && A.data.log) || []).filter(function (l) { return matchDateFilter(l.time || l.at, 'l'); });
+  var lq = String(A.lq || '').trim().toLowerCase();
+  var L = ((A.data && A.data.log) || [])
+    .filter(function (l) { return matchDateFilter(l.time || l.at, 'l'); })
+    .filter(function (l) { return !lq || (String(l.action || '') + ' ' + String(l.detail || '')).toLowerCase().indexOf(lq) > -1; });
   A.logPage = Number(A.logPage) || 1;
   A.logPerPage = Number(A.logPerPage) || 20;
   var total = L.length;
@@ -5439,10 +5993,31 @@ function drawLogs() {
   if (A.logPage < 1) A.logPage = 1;
   var start = (A.logPage - 1) * A.logPerPage;
   var slice = L.slice(start, start + A.logPerPage);
+  var dateLbl = datePresetLabel(A.df.l);
 
-  el.innerHTML = renderDateFilterBar('l', 'drawLogs', 'logPage') + '<div class="pn tw">' +
-    (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' +
-      slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+  var deskRows = slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('');
+  var mobRows = slice.map(function (l) {
+    return '<div class="mcard-row" style="cursor:default">' +
+      '<div class="mcard-av" style="background:#FEF2F2;color:#C62127">' + esc((l.action || 'L').trim().slice(0, 1).toUpperCase()) + '</div>' +
+      '<div class="mcard-body">' +
+        '<div class="mcard-title">' + esc(l.action) + '</div>' +
+        (l.detail ? '<div class="mcard-sub" style="white-space:normal">' + esc(l.detail) + '</div>' : '') +
+        '<div class="mcard-dtrow"><span>' + dt(l.time || l.at) + '</span></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="desk-view">' +
+      renderDateFilterBar('l', 'drawLogs', 'logPage') +
+      '<div class="pn tw desk-tbl">' + (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' + deskRows + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="lq_mob" placeholder="কাজ বা বিস্তারিত দিয়ে খুঁজুন" value="' + esc(A.lq || '') + '" oninput="A.logPage=1;A.lq=this.value;drawLogs();var e=$(\'lq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-one-btn"><a class="btn sm sec" onclick="openLogDateSheet()">' + I.cal + '<span>' + esc(dateLbl) + ' ▾</span></a></div>' +
+      '<div class="sec-hd"><span>লগ তালিকা</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (L.length ? mobRows : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+    '</div>' +
     renderPagination({
       total: total,
       page: A.logPage,
@@ -5461,8 +6036,107 @@ window.changeLogPerPage = function (pp) {
   drawLogs();
 };
 
+function initPullToRefresh() {
+  if (window._ptrInit) return;
+  window._ptrInit = 1;
+  var ptrWrap = document.createElement('div');
+  ptrWrap.className = 'ptr-wrap';
+  var arrowSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+  var spinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  ptrWrap.innerHTML = '<div class="ptr-circle">' + arrowSvg + '</div>';
+  document.body.appendChild(ptrWrap);
+
+  var startY = 0, pull = 0, active = false, refreshing = false;
+  var THRESH = 60;
+
+  function canStart(e) {
+    if (refreshing || window.innerWidth > 760) return false;
+    if (!e.touches || e.touches.length !== 1) return false;
+    if (A.page === 'login' || A.page === 'style') return false;
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return false;
+    if ($('bsov') || $('ctxov') || $('calov')) return false;
+    if (document.body.classList.contains('navon') || document.body.classList.contains('zv-on')) return false;
+    var mov = document.querySelector('.mov:not([hidden])');
+    if (mov && mov.style.display !== 'none') return false;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, .chips2, .pag-right, .bs-sheet, .ctx-menu, .cal-sheet')) return false;
+    return true;
+  }
+
+  function resetPtr() {
+    active = false;
+    pull = 0;
+    ptrWrap.classList.remove('ready', 'loading');
+    ptrWrap.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+    ptrWrap.style.transform = 'translate(-50%, -76px) scale(.85)';
+    ptrWrap.style.opacity = '0';
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    if (!canStart(e)) { active = false; return; }
+    startY = e.touches[0].clientY;
+    pull = 0;
+    active = true;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!active || refreshing || !e.touches || e.touches.length !== 1) return;
+    var dy = e.touches[0].clientY - startY;
+    if (dy <= 10) {
+      if (pull > 0) resetPtr();
+      return;
+    }
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) {
+      active = false;
+      resetPtr();
+      return;
+    }
+    pull = Math.min(92, (dy - 10) * 0.5);
+    var prog = Math.min(1, pull / THRESH);
+    ptrWrap.style.transition = 'none';
+    ptrWrap.style.transform = 'translate(-50%, ' + Math.round(pull - 22) + 'px) scale(' + (0.85 + prog * 0.18).toFixed(2) + ')';
+    ptrWrap.style.opacity = String(Math.min(1, prog * 1.15).toFixed(2));
+    var svg = ptrWrap.querySelector('svg');
+    if (svg) svg.style.transform = 'rotate(' + Math.round(prog * 270) + 'deg)';
+    if (pull >= THRESH) ptrWrap.classList.add('ready');
+    else ptrWrap.classList.remove('ready');
+  }, { passive: true });
+
+  function onEnd() {
+    if (!active || refreshing) return;
+    active = false;
+    if (pull >= THRESH) {
+      refreshing = true;
+      var circle = ptrWrap.querySelector('.ptr-circle');
+      if (circle) circle.innerHTML = spinSvg;
+      ptrWrap.classList.remove('ready');
+      ptrWrap.classList.add('loading');
+      ptrWrap.style.transition = 'transform .2s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+      ptrWrap.style.transform = 'translate(-50%, 52px) scale(1)';
+      ptrWrap.style.opacity = '1';
+      var t0 = Date.now();
+      Promise.resolve(render(A.page || 'dash', A.arg || '')).then(function () {
+        if (A.page === 'dash' && typeof loadDashHealth === 'function') return loadDashHealth(true);
+      }).catch(function () {}).then(function () {
+        var wait = Math.max(0, 420 - (Date.now() - t0));
+        setTimeout(function () {
+          refreshing = false;
+          resetPtr();
+          setTimeout(function () {
+            if (circle) circle.innerHTML = arrowSvg;
+          }, 220);
+        }, wait);
+      });
+    } else {
+      resetPtr();
+    }
+  }
+  document.addEventListener('touchend', onEnd, { passive: true });
+  document.addEventListener('touchcancel', onEnd, { passive: true });
+}
+
 // --- ১৮. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---
 (function () {
+  initPullToRefresh();
   A.tok = LSg('ug_adm') || '';
   A.role = LSg('ug_adm_role') || (A.tok.startsWith('sup_') ? 'super_admin' : (A.tok.startsWith('adm_') ? 'admin' : 'super_admin'));
   var h = getAdminRoute();
