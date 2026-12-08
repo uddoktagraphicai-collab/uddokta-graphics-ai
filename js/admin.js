@@ -135,11 +135,13 @@ function renderPagination(cfg) {
   var infoHtml = '<div class="pag-left">' +
     '<div class="pag-count"><strong>' + (total === 0 ? '০' : (BN(fromItem) + '–' + BN(toItem))) + '</strong> দেখানো হচ্ছে (মোট <strong>' + BN(total) + '</strong> টির মধ্যে)</div>' +
     (ppFn ? ('<label class="pag-perpage"><span>প্রতি পেজে:</span>' +
-      '<select class="pag-select" onchange="' + ppFn + '(this.value)">' +
+      '<select class="pag-select desk-view" onchange="' + ppFn + '(this.value)">' +
       [10, 20, 50, 100].map(function (opt) {
         return '<option value="' + opt + '"' + (opt === perPage ? ' selected' : '') + '>' + BN(opt) + ' টি</option>';
       }).join('') +
-      '</select></label>') : '') +
+      '</select>' +
+      '<button type="button" class="pag-select-btn mob-view" onclick="openPerPageSheet(\'' + ppFn + '\',' + perPage + ')"><span>' + BN(perPage) + ' টি</span>' + I.down + '</button>' +
+      '</label>') : '') +
     '</div>';
 
   var isFirstDisabled = (curPage <= 1 || total === 0);
@@ -1740,6 +1742,32 @@ window.openDateSheet = function (dfKey, pageKey, redrawFn) {
 };
 window.openMemberDateSheet = function () {
   openDateSheet('m', 'mPage', drawMembers);
+};
+window.openPerPageSheet = function (ppFn, curVal) {
+  closeBottomSheet();
+  var ov = document.createElement('div');
+  ov.id = 'bsov';
+  ov.className = 'bs-ov';
+  ov.onclick = function (e) { if (e.target === ov) closeBottomSheet(); };
+  var opts = [10, 20, 50, 100];
+  ov.innerHTML = '<div class="bs-sheet" onclick="event.stopPropagation()">' +
+    '<div class="bs-handle"></div>' +
+    '<div class="bs-hd">প্রতি পেজে দেখান</div>' +
+    '<div class="bs-radio-list" style="margin-bottom:4px">' +
+    opts.map(function (n) {
+      return '<div class="bs-radio-row' + (Number(curVal) === n ? ' on' : '') + '" data-pp="' + n + '"><span>' + BN(n) + ' টি</span><span class="bs-radio-dot"></span></div>';
+    }).join('') +
+    '</div>' +
+  '</div>';
+  ov.querySelectorAll('.bs-radio-row').forEach(function (row) {
+    row.onclick = function () {
+      var val = Number(row.getAttribute('data-pp')) || 20;
+      closeBottomSheet();
+      if (ppFn && typeof window[ppFn] === 'function') window[ppFn](val);
+    };
+  });
+  document.body.appendChild(ov);
+  enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
 };
 function drawMembers() {
   var L = A.members || [], q = A.mq.trim().toLowerCase();
