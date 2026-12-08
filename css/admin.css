@@ -2215,6 +2215,7 @@ html,body{overflow-x:clip;max-width:100%}
 }
 
 /* Bottom Sheet (Date & Filter) */
+html.bs-lock, body.bs-lock { overflow: hidden !important; }
 .bs-ov {
   position: fixed;
   inset: 0;

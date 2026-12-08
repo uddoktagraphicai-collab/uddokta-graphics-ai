@@ -313,9 +313,14 @@ function regRowMenu(items, meta) {
 function rowMenuCell(id) {
   return '<button type="button" class="dot-btn" onclick="event.stopPropagation();openRowMenu(event,\'' + id + '\',this)" aria-label="অ্যাকশন মেনু" title="অ্যাকশন">' + I.dots + '</button>';
 }
+function lockSheetScroll(on) {
+  document.documentElement.classList.toggle('bs-lock', !!on);
+  document.body.classList.toggle('bs-lock', !!on);
+}
 function closeRowMenu() {
   var ov = $('ctxov'); if (ov) ov.remove();
   var el = $('ctxmenu'); if (el) el.remove();
+  if (!$('bsov') && !$('calov')) lockSheetScroll(false);
   var actRows = document.querySelectorAll('tr.ctx-active, .mcard-row.ctx-active');
   for (var i = 0; i < actRows.length; i++) actRows[i].classList.remove('ctx-active');
   var actBtns = document.querySelectorAll('.dot-btn.on');
@@ -552,6 +557,7 @@ function openRowMenu(ev, id, anchor) {
     box.style.left = x + 'px';
     box.style.top = y + 'px';
   } else {
+    lockSheetScroll(true);
     enableSheetDrag(box, ov, closeRowMenu);
   }
 }
@@ -559,7 +565,11 @@ if (!window._ctxBound) {
   window._ctxBound = 1;
   document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#ctxmenu')) closeRowMenu(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeRowMenu(); });
-  window.addEventListener('scroll', closeRowMenu, true);
+  window.addEventListener('scroll', function (e) {
+    if (window.innerWidth <= 760) return;
+    if (e && e.target && e.target.closest && e.target.closest('#ctxmenu')) return;
+    closeRowMenu();
+  }, true);
 }
 
 // --- ৩. সেন্ট্রাল API ক্লায়েন্ট (Supabase) ও সেশন ---
@@ -1678,6 +1688,7 @@ AF.members = function () { drawMembers(); };
 function closeBottomSheet() {
   var c = $('calov'); if (c) c.remove();
   var el = $('bsov'); if (el) el.remove();
+  if (!$('ctxov')) lockSheetScroll(false);
 }
 function datePresetLabel(st) {
   if (!st || st.p === 'all') return 'তারিখ';
@@ -1823,6 +1834,7 @@ window.openDateSheet = function (dfKey, pageKey, redrawFn) {
     enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
   }
   document.body.appendChild(ov);
+  lockSheetScroll(true);
   paint();
 };
 window.openMemberDateSheet = function () {
@@ -1852,6 +1864,7 @@ window.openPerPageSheet = function (ppFn, curVal) {
     };
   });
   document.body.appendChild(ov);
+  lockSheetScroll(true);
   enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
 };
 function drawMembers() {
@@ -2642,6 +2655,7 @@ window.openPaymentFilterSheet = function () {
     enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
   }
   document.body.appendChild(ov);
+  lockSheetScroll(true);
   paint();
 };
 function drawPays() {
