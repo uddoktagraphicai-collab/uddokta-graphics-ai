@@ -2132,15 +2132,15 @@ html,body{overflow-x:hidden;max-width:100%}
     margin: 12px 0 0 !important;
     height: 42px !important;
     border-radius: 4px !important;
-    border: 1px solid #E5E7EB !important;
-    background: #F4F4F5 !important;
-    color: #1C1C1C !important;
+    border: 1px solid #FECACA !important;
+    background: #FEF2F2 !important;
+    color: #C62127 !important;
     font-size: 14.5px !important;
     font-weight: 600 !important;
     transition: background .12s ease, transform .12s ease;
   }
   .ctx-cancel:active {
-    background: #E4E4E7 !important;
+    background: #FEE2E2 !important;
     transform: scale(.985);
   }
   .mob-view .btn:active, .mob-view .dash-qbtn:active {
