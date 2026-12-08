@@ -1566,15 +1566,18 @@ function drawMembers() {
         var avBg = m.c1 || '#fff1f2';
         var avTxt = m.c1 ? '#ffffff' : '#c52127';
         var initCh = esc((m.brand || m.phone || 'U').trim().slice(0, 1).toUpperCase());
+        var fbMobPill = m.paid ? ('<span class="mcard-pill ' + (m.fb_joined ? 'ok' : 'warn') + '">' + (m.fb_joined ? 'গ্রুপ ✓' : 'গ্রুপ নেই') + '</span>') : '';
+        var soonPill = (m.paid && m.daysLeft <= 15) ? ('<span class="mcard-pill warn">বাকি ' + BN(Math.max(0, m.daysLeft)) + ' দিন</span>') : '';
         var mobCard = '<div class="mcard-row" data-go="member" data-arg="' + esc(m.phone) + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')">' +
           '<div class="mcard-av" style="background:' + esc(avBg) + ';color:' + avTxt + '">' + initCh + '</div>' +
           '<div class="mcard-mid">' +
             '<div class="mcard-title">' + esc(m.brand || '(সেটআপ হয়নি)') + '</div>' +
             '<div class="mcard-sub">' + esc(m.phone) + (m.biz ? ' · ' + esc(m.biz) : '') + '</div>' +
-            '<div class="mcard-badges">' + memSt(m) + vTag + (m.made ? '<span class="mcard-pill">কমান্ড: ' + BN(m.made) + '</span>' : '') + '</div>' +
+            '<div class="mcard-badges">' + memSt(m) + vTag + fbMobPill + soonPill + (m.made ? '<span class="mcard-pill">কমান্ড: ' + BN(m.made) + '</span>' : '') + '</div>' +
           '</div>' +
           '<div class="mcard-right">' +
-            (m.expiry ? '<span class="mcard-dt">' + dt(m.expiry) + '</span>' : '') +
+            (m.expiry ? '<span class="mcard-dt">মেয়াদ: ' + dt(m.expiry) + '</span>' : '') +
+            (m.last ? '<span class="mcard-dt">শেষ: ' + dt(m.last) + '</span>' : '') +
             '<div onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
           '</div>' +
         '</div>';
@@ -2251,17 +2254,20 @@ function drawPays() {
         var initCh = esc((A.brandOf[p.phone] || p.phone || 'P').trim().slice(0, 1).toUpperCase());
         var avStyle = p.status === 'সফল' ? 'background:#ecfdf5;color:#047857' : (p.status === 'বাতিল' ? 'background:#fef2f2;color:#dc2626' : 'background:#fff7ed;color:#c2410c');
         var trxTxt = p.trx || p.user_trx || '';
+        var utmTxt = p.utm_content || p.utm_campaign || p.utm_source || '';
+        var appBtnMob = p.status === 'অপেক্ষায়' ? '<a class="mcard-app" onclick="event.stopPropagation();payApprove(\'' + esc(p.id) + '\',\'' + esc(p.phone) + '\')">অনুমোদন ✓</a>' : '';
         var mobCard = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
           '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
           '<div class="mcard-mid">' +
             '<div class="mcard-title">' + esc(bName) + '</div>' +
-            '<div class="mcard-sub">' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
-            '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span></div>' +
+            '<div class="mcard-sub">#' + esc(p.id) + ' · ' + esc(p.phone) + (trxTxt ? ' · ' + esc(trxTxt) : '') + '</div>' +
+            '<div class="mcard-badges">' + payst(p.status) + '<span class="mcard-pill">' + esc(p.method) + '</span>' + (utmTxt ? '<span class="mcard-pill">' + esc(utmTxt) + '</span>' : '') + '</div>' +
+            (p.note ? '<div class="mcard-note">' + esc(p.note) + '</div>' : '') +
           '</div>' +
           '<div class="mcard-right">' +
             '<div class="mcard-amt">৳' + BN(p.amount) + '</div>' +
             '<span class="mcard-dt">' + dt(p.time) + '</span>' +
-            '<div onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px" onclick="event.stopPropagation()">' + appBtnMob + rowMenuCell(rm) + '</div>' +
           '</div>' +
         '</div>';
         return { desk: deskRow, mob: mobCard };
