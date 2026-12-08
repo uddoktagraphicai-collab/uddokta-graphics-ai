@@ -1676,8 +1676,8 @@ P.members = function () {
 };
 AF.members = function () { drawMembers(); };
 function closeBottomSheet() {
-  var el = $('bsov');
-  if (el) el.remove();
+  var c = $('calov'); if (c) c.remove();
+  var el = $('bsov'); if (el) el.remove();
 }
 function datePresetLabel(st) {
   if (!st || st.p === 'all') return 'তারিখ';
@@ -1686,6 +1686,82 @@ function datePresetLabel(st) {
   if (st.p === 'month') return 'এই মাস';
   return 'কাস্টম';
 }
+function formatYmdLabel(ymd) {
+  if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+  var p = ymd.split('-');
+  var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return p[2] + ' ' + (months[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+}
+function renderSheetDateInputs(fId, tId, fVal, tVal) {
+  var fLbl = formatYmdLabel(fVal);
+  var tLbl = formatYmdLabel(tVal);
+  return '<div class="bs-dates">' +
+    '<div><label>থেকে</label><button type="button" id="' + fId + '" class="bs-date-btn ' + (fLbl ? 'has' : 'empty') + '"><span>' + esc(fLbl || 'তারিখ বাছুন') + '</span>' + I.cal + '</button></div>' +
+    '<div><label>পর্যন্ত</label><button type="button" id="' + tId + '" class="bs-date-btn ' + (tLbl ? 'has' : 'empty') + '"><span>' + esc(tLbl || 'তারিখ বাছুন') + '</span>' + I.cal + '</button></div>' +
+  '</div>';
+}
+window.openCalPicker = function (curYmd, opts, onPick) {
+  var old = $('calov'); if (old) old.remove();
+  opts = opts || {};
+  var today = dhakaOffsetYmd(0);
+  var base = (curYmd && /^\d{4}-\d{2}-\d{2}$/.test(curYmd)) ? curYmd : today;
+  var bp = base.split('-');
+  var viewY = Number(bp[0]), viewM = Number(bp[1]) - 1;
+  var ov = document.createElement('div');
+  ov.id = 'calov';
+  ov.className = 'cal-ov';
+  function closeCal() { ov.remove(); }
+  ov.onclick = function (e) { if (e.target === ov) closeCal(); };
+  var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  var wkDays = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
+
+  function paintCal() {
+    var firstDow = new Date(Date.UTC(viewY, viewM, 1)).getUTCDay();
+    var daysInMonth = new Date(Date.UTC(viewY, viewM + 1, 0)).getUTCDate();
+    var cells = [];
+    for (var i = 0; i < firstDow; i++) cells.push('<span></span>');
+    for (var d = 1; d <= daysInMonth; d++) {
+      var ymd = viewY + '-' + String(viewM + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var disabled = (opts.min && ymd < opts.min) || (opts.max && ymd > opts.max);
+      var cls = 'cal-day' + (ymd === today ? ' today' : '') + (ymd === curYmd ? ' sel' : '') + (disabled ? ' off' : '');
+      cells.push('<button type="button" class="' + cls + '" data-ymd="' + ymd + '">' + BN(d) + '</button>');
+    }
+    ov.innerHTML = '<div class="cal-sheet" onclick="event.stopPropagation()">' +
+      '<div class="bs-handle"></div>' +
+      '<div class="cal-nav">' +
+        '<button type="button" id="cal-prev" aria-label="আগের মাস">' + I.chevronLeft + '</button>' +
+        '<b>' + monthNames[viewM] + ' ' + BN(viewY) + '</b>' +
+        '<button type="button" id="cal-next" aria-label="পরের মাস">' + I.chevronRight + '</button>' +
+      '</div>' +
+      '<div class="cal-wk">' + wkDays.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      '<div class="cal-grid">' + cells.join('') + '</div>' +
+      '<div class="cal-foot">' +
+        '<button type="button" class="btn sm sec" id="cal-clr">মুছুন</button>' +
+        '<button type="button" class="btn sm sec" id="cal-today">আজ</button>' +
+        '<button type="button" class="btn sm" id="cal-close">বন্ধ করুন</button>' +
+      '</div>' +
+    '</div>';
+    $('cal-prev').onclick = function () { viewM--; if (viewM < 0) { viewM = 11; viewY--; } paintCal(); };
+    $('cal-next').onclick = function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } paintCal(); };
+    $('cal-clr').onclick = function () { closeCal(); if (onPick) onPick(''); };
+    $('cal-today').onclick = function () {
+      if ((opts.min && today < opts.min) || (opts.max && today > opts.max)) return;
+      closeCal();
+      if (onPick) onPick(today);
+    };
+    $('cal-close').onclick = closeCal;
+    ov.querySelectorAll('.cal-day[data-ymd]').forEach(function (btn) {
+      btn.onclick = function () {
+        var val = btn.getAttribute('data-ymd');
+        closeCal();
+        if (onPick) onPick(val);
+      };
+    });
+    enableSheetDrag(ov.querySelector('.cal-sheet'), ov, closeCal);
+  }
+  document.body.appendChild(ov);
+  paintCal();
+};
 window.openDateSheet = function (dfKey, pageKey, redrawFn) {
   closeBottomSheet();
   var cur = A.df[dfKey] || { p: 'all', f: '', t: '' };
@@ -1704,10 +1780,7 @@ window.openDateSheet = function (dfKey, pageKey, redrawFn) {
         return '<div class="bs-radio-row' + (tmp.p === o[0] ? ' on' : '') + '" data-p="' + o[0] + '"><span>' + o[1] + '</span><span class="bs-radio-dot"></span></div>';
       }).join('') +
       '</div>' +
-      '<div class="bs-dates">' +
-        '<div><label>থেকে</label><input type="date" id="bs-df" value="' + esc(tmp.f) + '"></div>' +
-        '<div><label>পর্যন্ত</label><input type="date" id="bs-dt" value="' + esc(tmp.t) + '"></div>' +
-      '</div>' +
+      renderSheetDateInputs('bs-df', 'bs-dt', tmp.f, tmp.t) +
       '<div class="bs-foot">' +
         '<button type="button" class="btn sm sec" id="bs-dreset">রিসেট</button>' +
         '<button type="button" class="btn sm" id="bs-dapply">প্রয়োগ করুন</button>' +
@@ -1720,9 +1793,21 @@ window.openDateSheet = function (dfKey, pageKey, redrawFn) {
         paint();
       };
     });
-    var fIn = $('bs-df'), tIn = $('bs-dt');
-    if (fIn) fIn.onchange = function () { tmp.f = this.value || ''; tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all'; paint(); };
-    if (tIn) tIn.onchange = function () { tmp.t = this.value || ''; tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all'; paint(); };
+    var fBtn = $('bs-df'), tBtn = $('bs-dt');
+    if (fBtn) fBtn.onclick = function () {
+      openCalPicker(tmp.f, { max: tmp.t || '' }, function (val) {
+        tmp.f = val || '';
+        tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    if (tBtn) tBtn.onclick = function () {
+      openCalPicker(tmp.t, { min: tmp.f || '' }, function (val) {
+        tmp.t = val || '';
+        tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
     $('bs-dreset').onclick = function () {
       A.df[dfKey] = { p: 'all', f: '', t: '' };
       if (pageKey) A[pageKey] = 1;
@@ -2509,10 +2594,7 @@ window.openPaymentFilterSheet = function () {
         return '<button type="button" class="bs-chip' + (tmpDate.p === d[0] ? ' on' : '') + '" data-dp="' + d[0] + '">' + d[1] + '</button>';
       }).join('') +
       '</div>' +
-      '<div class="bs-dates">' +
-        '<div><label>থেকে</label><input type="date" id="bs-pf" value="' + esc(tmpDate.f) + '"></div>' +
-        '<div><label>পর্যন্ত</label><input type="date" id="bs-pt" value="' + esc(tmpDate.t) + '"></div>' +
-      '</div>' +
+      renderSheetDateInputs('bs-pf', 'bs-pt', tmpDate.f, tmpDate.t) +
       '<div class="bs-foot">' +
         '<button type="button" class="btn sm sec" id="bs-preset">রিসেট</button>' +
         '<button type="button" class="btn sm" id="bs-papply">প্রয়োগ করুন</button>' +
@@ -2528,9 +2610,21 @@ window.openPaymentFilterSheet = function () {
         paint();
       };
     });
-    var fIn = $('bs-pf'), tIn = $('bs-pt');
-    if (fIn) fIn.onchange = function () { tmpDate.f = this.value || ''; tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all'; paint(); };
-    if (tIn) tIn.onchange = function () { tmpDate.t = this.value || ''; tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all'; paint(); };
+    var fBtn = $('bs-pf'), tBtn = $('bs-pt');
+    if (fBtn) fBtn.onclick = function () {
+      openCalPicker(tmpDate.f, { max: tmpDate.t || '' }, function (val) {
+        tmpDate.f = val || '';
+        tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
+    if (tBtn) tBtn.onclick = function () {
+      openCalPicker(tmpDate.t, { min: tmpDate.f || '' }, function (val) {
+        tmpDate.t = val || '';
+        tmpDate.p = (tmpDate.f || tmpDate.t) ? 'custom' : 'all';
+        paint();
+      });
+    };
     $('bs-preset').onclick = function () {
       A.pf = 'সব';
       A.df.p = { p: 'all', f: '', t: '' };
