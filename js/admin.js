@@ -1684,9 +1684,9 @@ function datePresetLabel(st) {
   if (st.p === 'month') return 'এই মাস';
   return 'কাস্টম';
 }
-window.openMemberDateSheet = function () {
+window.openDateSheet = function (dfKey, pageKey, redrawFn) {
   closeBottomSheet();
-  var cur = A.df.m || { p: 'all', f: '', t: '' };
+  var cur = A.df[dfKey] || { p: 'all', f: '', t: '' };
   var tmp = { p: cur.p || 'all', f: cur.f || '', t: cur.t || '' };
   var ov = document.createElement('div');
   ov.id = 'bsov';
@@ -1703,12 +1703,12 @@ window.openMemberDateSheet = function () {
       }).join('') +
       '</div>' +
       '<div class="bs-dates">' +
-        '<div><label>থেকে</label><input type="date" id="bs-mf" value="' + esc(tmp.f) + '"></div>' +
-        '<div><label>পর্যন্ত</label><input type="date" id="bs-mt" value="' + esc(tmp.t) + '"></div>' +
+        '<div><label>থেকে</label><input type="date" id="bs-df" value="' + esc(tmp.f) + '"></div>' +
+        '<div><label>পর্যন্ত</label><input type="date" id="bs-dt" value="' + esc(tmp.t) + '"></div>' +
       '</div>' +
       '<div class="bs-foot">' +
-        '<button type="button" class="btn sm sec" id="bs-mreset">রিসেট</button>' +
-        '<button type="button" class="btn sm" id="bs-mapply">প্রয়োগ করুন</button>' +
+        '<button type="button" class="btn sm sec" id="bs-dreset">রিসেট</button>' +
+        '<button type="button" class="btn sm" id="bs-dapply">প্রয়োগ করুন</button>' +
       '</div>' +
     '</div>';
     ov.querySelectorAll('.bs-radio-row').forEach(function (row) {
@@ -1718,25 +1718,28 @@ window.openMemberDateSheet = function () {
         paint();
       };
     });
-    var fIn = $('bs-mf'), tIn = $('bs-mt');
+    var fIn = $('bs-df'), tIn = $('bs-dt');
     if (fIn) fIn.onchange = function () { tmp.f = this.value || ''; tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all'; paint(); };
     if (tIn) tIn.onchange = function () { tmp.t = this.value || ''; tmp.p = (tmp.f || tmp.t) ? 'custom' : 'all'; paint(); };
-    $('bs-mreset').onclick = function () {
-      A.df.m = { p: 'all', f: '', t: '' };
-      A.mPage = 1;
+    $('bs-dreset').onclick = function () {
+      A.df[dfKey] = { p: 'all', f: '', t: '' };
+      if (pageKey) A[pageKey] = 1;
       closeBottomSheet();
-      drawMembers();
+      if (redrawFn) redrawFn();
     };
-    $('bs-mapply').onclick = function () {
-      A.df.m = { p: tmp.p, f: tmp.f, t: tmp.t };
-      A.mPage = 1;
+    $('bs-dapply').onclick = function () {
+      A.df[dfKey] = { p: tmp.p, f: tmp.f, t: tmp.t };
+      if (pageKey) A[pageKey] = 1;
       closeBottomSheet();
-      drawMembers();
+      if (redrawFn) redrawFn();
     };
     enableSheetDrag(ov.querySelector('.bs-sheet'), ov, closeBottomSheet);
   }
   document.body.appendChild(ov);
   paint();
+};
+window.openMemberDateSheet = function () {
+  openDateSheet('m', 'mPage', drawMembers);
 };
 function drawMembers() {
   var L = A.members || [], q = A.mq.trim().toLowerCase();
@@ -2854,22 +2857,28 @@ P.withdraws = function () {
     var kpi = function (l, v, e, cls) {
       return '<div class="kpi"><small>' + l + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><em class="n">' + e + '</em></div>';
     };
-    var kpis = '<div class="kpis" style="margin-bottom:20px">' +
+    var kpiInner =
       kpi('বর্তমান EPS ব্যালেন্স', '৳' + BN(epsBal.toLocaleString('en-IN')), 'মোট EPS আয় ৳' + BN(epsRev.toLocaleString('en-IN')) + ' − উত্তোলন ৳' + BN(epsWd.toLocaleString('en-IN')), epsBal < 0 ? 'badc' : 'okc') +
       kpi('মোট উত্তোলন (Withdrawn)', '৳' + BN(totWd.toLocaleString('en-IN')), 'EPS সেটেলমেন্ট ৳' + BN(epsWd.toLocaleString('en-IN')), 'orc') +
       kpi('মোট EPS গেটওয়ে আয়', '৳' + BN(epsRev.toLocaleString('en-IN')), 'স্বয়ংক্রিয় অনলাইন পেমেন্ট', '') +
-      kpi('মোট ম্যানুয়াল আয়', '৳' + BN(manRev.toLocaleString('en-IN')), 'অ্যাডমিন অনুমোদিত / ক্যাশ', '') +
-      '</div>';
+      kpi('মোট ম্যানুয়াল আয়', '৳' + BN(manRev.toLocaleString('en-IN')), 'অ্যাডমিন অনুমোদিত / ক্যাশ', '');
+    var kpis = '<div class="desk-view"><div class="kpis" style="margin-bottom:20px">' + kpiInner + '</div></div>' +
+      '<div class="mob-view"><div class="kpis kpi-card2x2">' + kpiInner + '</div></div>';
 
-    var acts = '<a class="btn sm sec" onclick="exportWithdrawals(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
+    var acts = '<div class="desk-view" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<a class="btn sm sec" onclick="exportWithdrawals(\'csv\')">' + I.dl + ' এক্সেল ডাউনলোড</a>' +
       '<a class="btn sm sec" onclick="exportWithdrawals(\'pdf\')">' + I.pdf + ' PDF রিপোর্ট</a>' +
-      '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'নতুন উইথড্র</a>';
+      '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'নতুন উইথড্র</a>' +
+      '</div>';
 
     return ah('উইথড্র ও ব্যালেন্স', '', acts) +
       kpis + '<div id="wlist"></div>';
   });
 };
 AF.withdraws = function () { drawWithdraws(); };
+window.openWithdrawDateSheet = function () {
+  openDateSheet('w', 'wPage', drawWithdraws);
+};
 function drawWithdraws() {
   var L = A.wds || [], C = ['সব', 'EPS', 'ম্যানুয়াল'];
   var q = (A.wq || '').trim().toLowerCase();
@@ -2891,35 +2900,68 @@ function drawWithdraws() {
   if (A.wPage < 1) A.wPage = 1;
   var start = (A.wPage - 1) * A.wPerPage;
   var slice = list.slice(start, start + A.wPerPage);
+  var dateLbl = datePresetLabel(A.df.w);
+  var chipsHtml = '<div class="chips2">' + C.map(function (c) {
+    var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
+    return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
+  }).join('') + '</div>';
+
+  var rows = slice.map(function (w) {
+    var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
+    var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }], { title: w.method || 'উইথড্র', sub: '৳' + BN(Number(w.amount || 0)) });
+    var desk = '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
+      '<td>' + srcBadge + '</td>' +
+      '<td><b>' + esc(w.method || '—') + '</b></td>' +
+      '<td>' + (w.reference ? '<b class="trx">' + esc(w.reference) + '</b>' : '<span class="mut2">—</span>') + (w.note ? '<small class="mut2">' + esc(w.note) + '</small>' : '') + '</td>' +
+      '<td class="r"><b style="color:var(--or)">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</b></td>' +
+      '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
+    var isEps = w.source === 'EPS';
+    var avStyle = isEps ? 'background:#ecfdf5;color:#16A34A' : 'background:#fff7ed;color:#D97706';
+    var initCh = esc((w.source || 'W').trim().slice(0, 1).toUpperCase());
+    var subParts = [w.reference, w.note].filter(Boolean);
+    var mob = '<div class="mcard-row" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="openRowMenu(event,\'' + rm + '\',this)">' +
+      '<div class="mcard-av" style="' + avStyle + '">' + initCh + '</div>' +
+      '<div class="mcard-body">' +
+        '<div class="mcard-top">' +
+          '<div class="mcard-title">' + esc(w.method || '—') + '</div>' +
+          '<div class="mcard-acts" onclick="event.stopPropagation()"><span class="mcard-amt">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</span>' + rowMenuCell(rm) + '</div>' +
+        '</div>' +
+        (subParts.length ? '<div class="mcard-sub">' + esc(subParts.join(' · ')) + '</div>' : '') +
+        '<div class="mcard-dtrow"><span>' + dt(w.withdrawn_date || w.created_at) + ' · #' + esc(w.id) + '</span></div>' +
+        '<div class="mcard-inline-st"><span class="' + (isEps ? 'st-ok' : 'st-warn') + '">' + (isEps ? 'EPS গেটওয়ে' : esc(w.source || 'ম্যানুয়াল')) + '</span></div>' +
+      '</div>' +
+    '</div>';
+    return { desk: desk, mob: mob };
+  });
+
+  var emptyMob = '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
+    (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') + '</div>';
 
   el.innerHTML =
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
-    '<div class="chips2">' + C.map(function (c) {
-      var cnt = c === 'সব' ? L.length : L.filter(function (w) { return w.source === c; }).length;
-      return '<a class="chip' + (A.wf === c ? ' on' : '') + '" onclick="A.wPage=1;A.wf=\'' + c + '\';drawWithdraws()">' + c + ' <b>' + BN(cnt) + '</b></a>';
-    }).join('') + '</div>' +
-    renderDateFilterBar('w', 'drawWithdraws', 'wPage') +
-    '<div class="pn tw">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
-      slice.map(function (w) {
-        var srcBadge = w.source === 'EPS' ? stp('g', 'EPS গেটওয়ে') : stp('o', esc(w.source || 'ম্যানুয়াল'));
-        var rm = regRowMenu([{ label: 'উইথড্র রেকর্ড মুছুন', tone: 'dng', fn: function () { delWithdrawal(w.id); } }], { title: w.method || 'উইথড্র', sub: '৳' + BN(Number(w.amount || 0)) });
-        return '<tr data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td>' + dt(w.withdrawn_date || w.created_at) + '<small class="mut2">#' + esc(w.id) + '</small></td>' +
-          '<td>' + srcBadge + '</td>' +
-          '<td><b>' + esc(w.method || '—') + '</b></td>' +
-          '<td>' + (w.reference ? '<b class="trx">' + esc(w.reference) + '</b>' : '<span class="mut2">—</span>') + (w.note ? '<small class="mut2">' + esc(w.note) + '</small>' : '') + '</td>' +
-          '<td class="r"><b style="color:var(--or)">৳' + BN(Number(w.amount || 0).toLocaleString('en-IN')) + '</b></td>' +
-          '<td class="r">' + rowMenuCell(rm) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' :
-      '<div class="w-empty"><p>' + (q ? 'খুঁজে কোনো উইথড্র রেকর্ড পাওয়া যায়নি' : 'এখনো কোনো উইথড্র রেকর্ড যোগ করা হয়নি') + '</p>' +
-        (!q ? '<a class="btn sm sec" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + 'প্রথম উইথড্র এন্ট্রি করুন</a>' : '') +
-      '</div>') +
-      renderPagination({
-        total: total,
-        page: A.wPage,
-        perPage: A.wPerPage,
-        onPageChange: 'changeWdPage',
-        onPerPageChange: 'changeWdPerPage'
-      }) + '</div>';
+    '<div class="desk-view">' +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="wq" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন..." value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div><span class="sp"></span></div>' +
+      chipsHtml +
+      renderDateFilterBar('w', 'drawWithdraws', 'wPage') +
+      '<div class="pn tw desk-tbl">' + (list.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>তারিখ</th><th>উৎস</th><th>উত্তোলনের মাধ্যম</th><th>রেফারেন্স ও নোট</th><th class="r">টাকা</th><th></th></tr></thead><tbody>' +
+        rows.map(function (r) { return r.desk; }).join('') + '</tbody></table></div>' : emptyMob) + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="wq_mob" placeholder="রেফারেন্স, মাধ্যম বা নোট দিয়ে খুঁজুন" value="' + esc(A.wq) + '" oninput="A.wPage=1;A.wq=this.value;drawWithdraws();var e=$(\'wq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" onclick="openWithdrawModal(' + epsBal + ')">' + I.plus + '<span>নতুন উইথড্র</span></a>' +
+        '<a class="btn sm sec" onclick="openWithdrawDateSheet()">' + I.cal + '<span>' + esc(dateLbl) + ' ▾</span></a>' +
+      '</div>' +
+      chipsHtml +
+      '<div class="sec-hd"><span>উইথড্র হিস্ট্রি</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (list.length ? rows.map(function (r) { return r.mob; }).join('') : emptyMob) + '</div>' +
+    '</div>' +
+    renderPagination({
+      total: total,
+      page: A.wPage,
+      perPage: A.wPerPage,
+      onPageChange: 'changeWdPage',
+      onPerPageChange: 'changeWdPerPage'
+    });
 }
 window.changeWdPage = function (p) {
   A.wPage = Number(p) || 1;
@@ -3032,7 +3074,7 @@ function exportWithdrawals(type) {
 A.sf = 'all'; A.sq = ''; A.sPage = 1; A.sPerPage = 20;
 P.styles = function () {
   return load(['styles', 'fields', 'cats', 'settings'], true).then(function () {
-    return ah('স্টাইল ও ঘর', '', '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a>') + '<div id="slist"></div>';
+    return ah('স্টাইল ও ঘর', '', '<div class="desk-view"><a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a></div>') + '<div id="slist"></div>';
   });
 };
 AF.styles = function () { drawStyles(); };
@@ -3081,9 +3123,10 @@ function drawStyles() {
     ], { title: s.name, sub: catName(s.cat) });
     var desk = '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '<small class="mut2">বেস: ' + esc(bName) + '</small></td><td class="r">' + BN(fCnt) + '</td><td>' + stBadge + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
       '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
-    var thumb = s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;border:1px solid #e2e8f0">' : '<div class="mcard-av" style="background:#f1f5f9;color:#475569">' + esc((s.name || 'S').slice(0, 1)) + '</div>';
+    var thumb = s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="" style="width:42px;height:42px;border-radius:4px;object-fit:cover;flex:none">' : '<div class="mcard-av" style="background:#f1f5f9;color:#475569">' + esc((s.name || 'S').slice(0, 1)) + '</div>';
+    var stMobTxt = s.status === 'পাবলিশড' ? '<span class="st-ok">পাবলিশড</span>' : '<span class="st-mut">ড্রাফট</span>';
     var mob = '<div class="mcard-row' + (A.sel[s.id] ? ' ctx-active' : '') + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="render(\'style\',\'' + esc(s.id) + '\')">' +
-      '<input type="checkbox" style="width:18px;height:18px;margin-top:4px;accent-color:#c52127;flex:none" ' + (A.sel[s.id] ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)">' +
+      '<input type="checkbox" style="width:18px;height:18px;margin-top:4px;accent-color:#C62127;flex:none" ' + (A.sel[s.id] ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)">' +
       thumb +
       '<div class="mcard-body">' +
         '<div class="mcard-top">' +
@@ -3091,21 +3134,33 @@ function drawStyles() {
           '<div class="mcard-acts" onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
         '</div>' +
         '<div class="mcard-sub">' + esc(s.id) + ' · ' + esc(catName(s.cat)) + '</div>' +
-        '<div class="mcard-badges">' + stBadge + '<span class="mcard-pill">বেস: ' + esc(bName) + '</span><span class="mcard-pill">ঘর: ' + BN(fCnt) + ' · ব্যবহার: ' + BN(s.used || 0) + '</span></div>' +
+        '<div class="mcard-inline-st">' + stMobTxt + ' · বেস: ' + esc(bName) + ' · ঘর: ' + BN(fCnt) + ' · ব্যবহার: ' + BN(s.used || 0) + '</div>' +
       '</div>' +
     '</div>';
     return { desk: desk, mob: mob };
   });
 
-  $('slist').innerHTML =
-    '<div class="filt"><div class="srch2">' + I.search + '<input id="sq" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন..." value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
-    '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
+  var chipsHtml = '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
     cats.map(function (c) { return '<a class="chip' + (A.sf === c.id ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'' + esc(c.id) + '\';drawStyles()">' + esc(c.name) + ' <b>' + BN(S.filter(function (s) { return s.cat === c.id; }).length) + '</b></a>'; }).join('') +
-    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>' + bar +
-    '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
-    rows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
-    '<div class="mob-cards"><div class="mcard-hd"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" style="width:16px;height:16px;accent-color:#c52127" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"><span>স্টাইল তালিকা</span></label><span>' + BN(total) + 'টি</span></div>' +
-    (list.length ? rows.map(function (r) { return r.mob; }).join('') : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>';
+
+  $('slist').innerHTML =
+    '<div class="desk-view">' +
+      '<div class="filt"><div class="srch2">' + I.search + '<input id="sq" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন..." value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+      chipsHtml + bar +
+      '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="sq_mob" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন" value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-two-btns">' +
+        '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + '<span>নতুন স্টাইল</span></a>' +
+        '<a class="btn sm sec" onclick="bulkAll(' + (allOn ? 'false' : 'true') + ')">' + I.chk + '<span>' + (allOn ? 'সব আনচেক' : 'সব বাছুন') + '</span></a>' +
+      '</div>' +
+      chipsHtml + bar +
+      '<div class="sec-hd"><span>স্টাইল তালিকা</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (list.length ? rows.map(function (r) { return r.mob; }).join('') : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '</div>' +
     renderPagination({
       total: total,
       page: A.sPage,
@@ -5778,16 +5833,22 @@ function adminResetTestData() {
 }
 
 // --- ১৭. অ্যাক্টিভিটি ও অডিট লগ ---
-A.logPage = 1; A.logPerPage = 20;
+A.logPage = 1; A.logPerPage = 20; A.lq = '';
 P.log = function () {
   return load(['log'], true).then(function () {
-    return ah('অ্যাক্টিভিটি লগ', 'শেষ ৩০০টি অ্যাক্টিভিটি') + '<div id="loglist"></div>';
+    return ah('অ্যাক্টিভিটি লগ', '<span class="desk-view">শেষ ৩০০টি অ্যাক্টিভিটি</span>') + '<div id="loglist"></div>';
   });
 };
 AF.log = function () { drawLogs(); };
+window.openLogDateSheet = function () {
+  openDateSheet('l', 'logPage', drawLogs);
+};
 function drawLogs() {
   var el = $('loglist'); if (!el) return;
-  var L = ((A.data && A.data.log) || []).filter(function (l) { return matchDateFilter(l.time || l.at, 'l'); });
+  var lq = String(A.lq || '').trim().toLowerCase();
+  var L = ((A.data && A.data.log) || [])
+    .filter(function (l) { return matchDateFilter(l.time || l.at, 'l'); })
+    .filter(function (l) { return !lq || (String(l.action || '') + ' ' + String(l.detail || '')).toLowerCase().indexOf(lq) > -1; });
   A.logPage = Number(A.logPage) || 1;
   A.logPerPage = Number(A.logPerPage) || 20;
   var total = L.length;
@@ -5796,10 +5857,31 @@ function drawLogs() {
   if (A.logPage < 1) A.logPage = 1;
   var start = (A.logPage - 1) * A.logPerPage;
   var slice = L.slice(start, start + A.logPerPage);
+  var dateLbl = datePresetLabel(A.df.l);
 
-  el.innerHTML = renderDateFilterBar('l', 'drawLogs', 'logPage') + '<div class="pn tw">' +
-    (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' +
-      slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+  var deskRows = slice.map(function (l) { return '<tr><td style="white-space:nowrap">' + dt(l.time || l.at) + '</td><td>' + esc(l.action) + '</td><td class="mut2">' + esc(l.detail) + '</td></tr>'; }).join('');
+  var mobRows = slice.map(function (l) {
+    return '<div class="mcard-row" style="cursor:default">' +
+      '<div class="mcard-av" style="background:#FEF2F2;color:#C62127">' + esc((l.action || 'L').trim().slice(0, 1).toUpperCase()) + '</div>' +
+      '<div class="mcard-body">' +
+        '<div class="mcard-title">' + esc(l.action) + '</div>' +
+        (l.detail ? '<div class="mcard-sub" style="white-space:normal">' + esc(l.detail) + '</div>' : '') +
+        '<div class="mcard-dtrow"><span>' + dt(l.time || l.at) + '</span></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="desk-view">' +
+      renderDateFilterBar('l', 'drawLogs', 'logPage') +
+      '<div class="pn tw desk-tbl">' + (L.length ? '<table class="tbl"><thead><tr><th>সময়</th><th>কাজ</th><th>বিস্তারিত</th></tr></thead><tbody>' + deskRows + '</tbody></table>' : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+    '</div>' +
+    '<div class="mob-view">' +
+      '<div class="adm-top-srch"><div class="srch2">' + I.search + '<input id="lq_mob" placeholder="কাজ বা বিস্তারিত দিয়ে খুঁজুন" value="' + esc(A.lq || '') + '" oninput="A.logPage=1;A.lq=this.value;drawLogs();var e=$(\'lq_mob\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>' +
+      '<div class="adm-one-btn"><a class="btn sm sec" onclick="openLogDateSheet()">' + I.cal + '<span>' + esc(dateLbl) + ' ▾</span></a></div>' +
+      '<div class="sec-hd"><span>লগ তালিকা</span><span>' + BN(total) + 'টি</span></div>' +
+      '<div class="mob-cards">' + (L.length ? mobRows : '<div class="empty">এখনো কিছু নেই</div>') + '</div>' +
+    '</div>' +
     renderPagination({
       total: total,
       page: A.logPage,

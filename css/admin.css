@@ -1897,6 +1897,20 @@ html,body{overflow-x:hidden;max-width:100%}
     background: #ffffff !important;
     color: #1C1C1C !important;
   }
+  .adm-one-btn { margin-bottom: 12px; }
+  .adm-one-btn .btn {
+    width: 100%;
+    justify-content: center;
+    height: 42px;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.14);
+    gap: 6px;
+  }
+  .adm-one-btn .btn.sec {
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #1C1C1C !important;
+  }
 
   /* Status Chips Clean Wrapped Grid (No horizontal clipping) */
   .mob-view .chips2 {
