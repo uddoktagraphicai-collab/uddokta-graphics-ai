@@ -2025,17 +2025,21 @@ html,body{overflow-x:hidden;max-width:100%}
   }
   .ctx-grab {
     display: block !important;
-    width: 36px;
+    width: 40px;
     height: 4px;
     border-radius: 999px;
     background: #D4D4D8;
     margin: 0 auto 10px;
+    touch-action: none;
+    cursor: grab;
   }
   .ctx-hd {
     background: transparent !important;
     border-bottom: 1px solid #EFEFEF !important;
     padding: 0 0 10px !important;
     margin-bottom: 2px;
+    touch-action: none;
+    cursor: grab;
   }
   .ctx-meta b {
     font-size: 17px !important;
@@ -2152,17 +2156,21 @@ html,body{overflow-x:hidden;max-width:100%}
   animation: ctxSlideUp .2s cubic-bezier(.22,.61,.36,1);
 }
 .bs-handle {
-  width: 36px;
+  width: 40px;
   height: 4px;
   border-radius: 999px;
   background: #D4D4D8;
   margin: 0 auto 10px;
+  touch-action: none;
+  cursor: grab;
 }
 .bs-hd {
   font-size: 18px;
   font-weight: 700;
   color: #1C1C1C;
   margin-bottom: 12px;
+  touch-action: none;
+  cursor: grab;
 }
 .bs-sec-lbl {
   font-size: 13px;
