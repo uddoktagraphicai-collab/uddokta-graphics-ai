@@ -1575,11 +1575,11 @@ select.in{padding:0 12px;cursor:pointer}
 
 
 /* --- মোবাইল রেসপনসিভ ওভারফ্লো ও সাইডবার ফিক্স (Admin) --- */
-html,body{overflow-x:hidden;max-width:100%}
+html,body{overflow-x:clip;max-width:100%}
 .am,.pn,.g2 > *,.g2b > *{min-width:0;max-width:100%}
 .pn .tw,.pn > table{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:899px){
-  .am{padding:16px 12px 40px;overflow-x:hidden}
+  .am{padding:16px 12px 40px;overflow-x:clip}
   .mtop + .am{padding-top:calc(78px + env(safe-area-inset-top,0px))}
   .pn{padding:14px 12px;overflow-x:auto}
   body.adm .side{visibility:hidden}
@@ -1950,6 +1950,7 @@ html,body{overflow-x:hidden;max-width:100%}
     padding: 13px 14px;
     border-bottom: 1px solid #EFEFEF !important;
     background: #ffffff !important;
+    cursor: default !important;
   }
   .mcard-row:last-child { border-bottom: 0 !important; }
   .mcard-av { width: 38px; height: 38px; border-radius: 50%; border: 0; font-size: 14px; font-weight: 700; }
@@ -2180,7 +2181,8 @@ html,body{overflow-x:hidden;max-width:100%}
   }
 
   /* Pull-to-Refresh Indicator (Mobile / PWA / APK) */
-  html, body.adm { overscroll-behavior-y: contain; }
+  html { overscroll-behavior-y: contain; }
+  body.adm { overflow-y: visible; }
   .top-progress-bar {
     height: 2px !important;
     background: #C62127 !important;
