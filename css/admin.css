@@ -2178,6 +2178,33 @@ html,body{overflow-x:hidden;max-width:100%}
   .mob-view .btn:active, .mob-view .dash-qbtn:active {
     transform: scale(.985);
   }
+
+  /* Pull-to-Refresh Indicator (Mobile / PWA / APK) */
+  html, body.adm { overscroll-behavior-y: contain; }
+  .ptr-wrap {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translate(-50%, -76px) scale(.85);
+    opacity: 0;
+    z-index: 240;
+    pointer-events: none;
+    transition: transform .22s cubic-bezier(.22,1,.36,1), opacity .2s ease;
+  }
+  .ptr-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 3px 12px rgba(0,0,0,.18);
+    display: grid;
+    place-items: center;
+    color: #C62127;
+    border: 1px solid #F1F1F1;
+  }
+  .ptr-circle svg { width: 20px; height: 20px; }
+  .ptr-wrap.ready .ptr-circle { background: #FFF5F5; border-color: #FECACA; }
+  .ptr-wrap.loading .ptr-circle svg { animation: spin .7s linear infinite; }
 }
 
 /* Bottom Sheet (Date & Filter) */

@@ -6022,8 +6022,107 @@ window.changeLogPerPage = function (pp) {
   drawLogs();
 };
 
+function initPullToRefresh() {
+  if (window._ptrInit) return;
+  window._ptrInit = 1;
+  var ptrWrap = document.createElement('div');
+  ptrWrap.className = 'ptr-wrap';
+  var arrowSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+  var spinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  ptrWrap.innerHTML = '<div class="ptr-circle">' + arrowSvg + '</div>';
+  document.body.appendChild(ptrWrap);
+
+  var startY = 0, pull = 0, active = false, refreshing = false;
+  var THRESH = 60;
+
+  function canStart(e) {
+    if (refreshing || window.innerWidth > 760) return false;
+    if (!e.touches || e.touches.length !== 1) return false;
+    if (A.page === 'login' || A.page === 'style') return false;
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return false;
+    if ($('bsov') || $('ctxov') || $('calov')) return false;
+    if (document.body.classList.contains('navon') || document.body.classList.contains('zv-on')) return false;
+    var mov = document.querySelector('.mov:not([hidden])');
+    if (mov && mov.style.display !== 'none') return false;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, .chips2, .pag-right, .bs-sheet, .ctx-menu, .cal-sheet')) return false;
+    return true;
+  }
+
+  function resetPtr() {
+    active = false;
+    pull = 0;
+    ptrWrap.classList.remove('ready', 'loading');
+    ptrWrap.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+    ptrWrap.style.transform = 'translate(-50%, -76px) scale(.85)';
+    ptrWrap.style.opacity = '0';
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    if (!canStart(e)) { active = false; return; }
+    startY = e.touches[0].clientY;
+    pull = 0;
+    active = true;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!active || refreshing || !e.touches || e.touches.length !== 1) return;
+    var dy = e.touches[0].clientY - startY;
+    if (dy <= 10) {
+      if (pull > 0) resetPtr();
+      return;
+    }
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) {
+      active = false;
+      resetPtr();
+      return;
+    }
+    pull = Math.min(92, (dy - 10) * 0.5);
+    var prog = Math.min(1, pull / THRESH);
+    ptrWrap.style.transition = 'none';
+    ptrWrap.style.transform = 'translate(-50%, ' + Math.round(pull - 22) + 'px) scale(' + (0.85 + prog * 0.18).toFixed(2) + ')';
+    ptrWrap.style.opacity = String(Math.min(1, prog * 1.15).toFixed(2));
+    var svg = ptrWrap.querySelector('svg');
+    if (svg) svg.style.transform = 'rotate(' + Math.round(prog * 270) + 'deg)';
+    if (pull >= THRESH) ptrWrap.classList.add('ready');
+    else ptrWrap.classList.remove('ready');
+  }, { passive: true });
+
+  function onEnd() {
+    if (!active || refreshing) return;
+    active = false;
+    if (pull >= THRESH) {
+      refreshing = true;
+      var circle = ptrWrap.querySelector('.ptr-circle');
+      if (circle) circle.innerHTML = spinSvg;
+      ptrWrap.classList.remove('ready');
+      ptrWrap.classList.add('loading');
+      ptrWrap.style.transition = 'transform .2s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+      ptrWrap.style.transform = 'translate(-50%, 52px) scale(1)';
+      ptrWrap.style.opacity = '1';
+      var t0 = Date.now();
+      Promise.resolve(render(A.page || 'dash', A.arg || '')).then(function () {
+        if (A.page === 'dash' && typeof loadDashHealth === 'function') return loadDashHealth(true);
+      }).catch(function () {}).then(function () {
+        var wait = Math.max(0, 420 - (Date.now() - t0));
+        setTimeout(function () {
+          refreshing = false;
+          resetPtr();
+          setTimeout(function () {
+            if (circle) circle.innerHTML = arrowSvg;
+          }, 220);
+        }, wait);
+      });
+    } else {
+      resetPtr();
+    }
+  }
+  document.addEventListener('touchend', onEnd, { passive: true });
+  document.addEventListener('touchcancel', onEnd, { passive: true });
+}
+
 // --- ১৮. অ্যাপ্লিকেশন ইনিশিয়ালাইজেশন ও বুট ---
 (function () {
+  initPullToRefresh();
   A.tok = LSg('ug_adm') || '';
   A.role = LSg('ug_adm_role') || (A.tok.startsWith('sup_') ? 'super_admin' : (A.tok.startsWith('adm_') ? 'admin' : 'super_admin'));
   var h = getAdminRoute();
