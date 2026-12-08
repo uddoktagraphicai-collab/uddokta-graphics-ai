@@ -2672,39 +2672,94 @@ function exportWithdrawals(type) {
 }
 
 // --- ১০. স্টাইল তালিকা ও গ্রিড ভিউ ---
-A.sf = 'all';
+A.sf = 'all'; A.sq = ''; A.sPage = 1; A.sPerPage = 20;
 P.styles = function () {
-  return load(['styles', 'fields', 'cats'], true).then(function () {
+  return load(['styles', 'fields', 'cats', 'settings'], true).then(function () {
     return ah('স্টাইল ও ঘর', '', '<a class="btn sm" data-go="style" data-arg="new">' + I.plus + 'নতুন স্টাইল</a>') + '<div id="slist"></div>';
   });
 };
 AF.styles = function () { drawStyles(); };
 function catName(id) { var c = (A.data.cats || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : id; }
+function styleBaseName(sid, sMap, baseMap) {
+  var bid = sMap[sid] || '';
+  return bid && baseMap[bid] ? baseMap[bid] : 'ডিফল্ট';
+}
 A.sel = {};
 function drawStyles() {
   var S = A.data.styles.slice().sort(function (a, b) { return (+a.order || 999) - (+b.order || 999); }), F = A.data.fields;
-  var list = S.filter(function (s) { return A.sf === 'all' || s.cat === A.sf || (A.sf === 'draft' && s.status !== 'পাবলিশড'); });
+  var sq = String(A.sq || '').trim().toLowerCase();
+  var sMap = {}, baseMap = {};
+  try { sMap = JSON.parse(kv('settings').style_base_map || '{}') || {}; } catch (e) {}
+  getBaseCmdList().forEach(function (b) { if (b && b.id) baseMap[b.id] = b.name || b.id; });
+  var list = S.filter(function (s) {
+    if (!(A.sf === 'all' || s.cat === A.sf || (A.sf === 'draft' && s.status !== 'পাবলিশড'))) return false;
+    if (!sq) return true;
+    var hay = [s.name, s.id, catName(s.cat), styleBaseName(s.id, sMap, baseMap)].join(' ').toLowerCase();
+    return hay.indexOf(sq) > -1;
+  });
   var cats = A.data.cats.slice().sort(function (a, b) { return (+a.order || 0) - (+b.order || 0); });
   var ex = {}; S.forEach(function (s) { ex[s.id] = 1; }); Object.keys(A.sel).forEach(function (k) { if (!ex[k]) delete A.sel[k]; });
   var nsel = Object.keys(A.sel).length, allOn = list.length && list.every(function (s) { return A.sel[s.id]; });
   var bar = nsel ? '<div class="bulk"><b>' + BN(nsel) + 'টা বাছা হয়েছে</b>' +
     '<a onclick="bulkDo(\'publish\')">পাবলিশ করুন</a><a onclick="bulkDo(\'draft\')">হাইড (ড্রাফট)</a><a onclick="bulkDo(\'pop\')">জনপ্রিয়-এ যোগ</a><a onclick="bulkDo(\'unpop\')">জনপ্রিয় থেকে সরান</a><a onclick="bulkCat()">ক্যাটাগরি বদলান</a><a class="dng" onclick="bulkDo(\'delete\')">ডিলিট</a><a class="x" onclick="A.sel={};drawStyles()">বাতিল</a></div>' : '';
-  $('slist').innerHTML = '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
-    cats.map(function (c) { return '<a class="chip' + (A.sf === c.id ? ' on' : '') + '" onclick="A.sf=\'' + esc(c.id) + '\';drawStyles()">' + esc(c.name) + ' <b>' + BN(S.filter(function (s) { return s.cat === c.id; }).length) + '</b></a>'; }).join('') +
-    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>' + bar +
-    '<div class="pn tw"><table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
-    list.map(function (s) {
-      var i = S.indexOf(s);
-      var rm = regRowMenu([
-        { label: 'স্টাইল এডিট করুন', fn: function () { render('style', s.id); } },
-        { label: 'উপরে নিন', fn: function () { moveStyle(i, -1); } },
-        { label: 'নিচে নিন', fn: function () { moveStyle(i, 1); } }
-      ], { title: s.name, sub: catName(s.cat) });
-      return '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '</td><td class="r">' + BN(F.filter(function (f) { return f.sid === s.id; }).length) + '</td><td>' + (s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট')) + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
-        '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
-    }).join('') + '</tbody></table>' + (list.length ? '' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>';
+
+  A.sPage = Number(A.sPage) || 1;
+  A.sPerPage = Number(A.sPerPage) || 20;
+  var total = list.length;
+  var totalPages = Math.max(1, Math.ceil(total / A.sPerPage));
+  if (A.sPage > totalPages) A.sPage = totalPages;
+  if (A.sPage < 1) A.sPage = 1;
+  var start = (A.sPage - 1) * A.sPerPage;
+  var slice = list.slice(start, start + A.sPerPage);
+
+  var rows = slice.map(function (s) {
+    var i = S.indexOf(s);
+    var fCnt = F.filter(function (f) { return f.sid === s.id; }).length;
+    var bName = styleBaseName(s.id, sMap, baseMap);
+    var stBadge = s.status === 'পাবলিশড' ? stp('g', 'পাবলিশড') : stp('m', 'ড্রাফট');
+    var rm = regRowMenu([
+      { label: 'স্টাইল এডিট করুন', fn: function () { render('style', s.id); } },
+      { label: 'উপরে নিন', fn: function () { moveStyle(i, -1); } },
+      { label: 'নিচে নিন', fn: function () { moveStyle(i, 1); } }
+    ], { title: s.name, sub: catName(s.cat) });
+    var desk = '<tr' + (A.sel[s.id] ? ' class="sel"' : '') + ' data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')"><td class="ck"><input type="checkbox" ' + (A.sel[s.id] ? 'checked ' : '') + 'onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)"></td><td><div class="th">' + (s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="">' : '<span class="noimg"></span>') + '<div><b>' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</b><small>' + esc(s.id) + '</small></div></div></td><td>' + esc(catName(s.cat)) + '<small class="mut2">বেস: ' + esc(bName) + '</small></td><td class="r">' + BN(fCnt) + '</td><td>' + stBadge + '</td><td class="r">' + BN(s.used || 0) + '</td>' +
+      '<td><div class="ord"><a onclick="moveStyle(' + i + ',-1)" title="উপরে">' + I.up + '</a><a onclick="moveStyle(' + i + ',1)" title="নিচে">' + I.down + '</a></div></td><td class="r">' + rowMenuCell(rm) + '</td></tr>';
+    var thumb = s.img ? '<img src="' + esc(imgUrl(s.img)) + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;border:1px solid #e2e8f0">' : '<div class="mcard-av" style="background:#f1f5f9;color:#475569">' + esc((s.name || 'S').slice(0, 1)) + '</div>';
+    var mob = '<div class="mcard-row' + (A.sel[s.id] ? ' ctx-active' : '') + '" data-rowmenu="' + rm + '" oncontextmenu="openRowMenu(event,\'' + rm + '\')" onclick="render(\'style\',\'' + esc(s.id) + '\')">' +
+      '<input type="checkbox" style="width:18px;height:18px;margin-top:4px;accent-color:#c52127;flex:none" ' + (A.sel[s.id] ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="bulkTick(\'' + esc(s.id) + '\',this.checked)">' +
+      thumb +
+      '<div class="mcard-body">' +
+        '<div class="mcard-top">' +
+          '<div class="mcard-title">' + esc(s.name) + (yes(s.pop) ? ' <span class="popb">জনপ্রিয়</span>' : '') + '</div>' +
+          '<div class="mcard-acts" onclick="event.stopPropagation()">' + rowMenuCell(rm) + '</div>' +
+        '</div>' +
+        '<div class="mcard-sub">' + esc(s.id) + ' · ' + esc(catName(s.cat)) + '</div>' +
+        '<div class="mcard-badges">' + stBadge + '<span class="mcard-pill">বেস: ' + esc(bName) + '</span><span class="mcard-pill">ঘর: ' + BN(fCnt) + ' · ব্যবহার: ' + BN(s.used || 0) + '</span></div>' +
+      '</div>' +
+    '</div>';
+    return { desk: desk, mob: mob };
+  });
+
+  $('slist').innerHTML =
+    '<div class="filt"><div class="srch2">' + I.search + '<input id="sq" placeholder="স্টাইলের নাম, ID বা ক্যাটাগরি দিয়ে খুঁজুন..." value="' + esc(A.sq || '') + '" oninput="A.sPage=1;A.sq=this.value;drawStyles();var e=$(\'sq\');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div><span class="sp"></span></div>' +
+    '<div class="chips2"><a class="chip' + (A.sf === 'all' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'all\';drawStyles()">সব <b>' + BN(S.length) + '</b></a>' +
+    cats.map(function (c) { return '<a class="chip' + (A.sf === c.id ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'' + esc(c.id) + '\';drawStyles()">' + esc(c.name) + ' <b>' + BN(S.filter(function (s) { return s.cat === c.id; }).length) + '</b></a>'; }).join('') +
+    '<a class="chip' + (A.sf === 'draft' ? ' on' : '') + '" onclick="A.sPage=1;A.sf=\'draft\';drawStyles()">ড্রাফট <b>' + BN(S.filter(function (s) { return s.status !== 'পাবলিশড'; }).length) + '</b></a></div>' + bar +
+    '<div class="pn tw desk-tbl">' + (list.length ? '<table class="tbl"><thead><tr><th class="ck"><input type="checkbox" title="সব বাছুন" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"></th><th>স্টাইল</th><th>ক্যাটাগরি</th><th class="r">ঘর</th><th>অবস্থা</th><th class="r">ব্যবহার</th><th>ক্রম</th><th></th></tr></thead><tbody>' +
+    rows.map(function (r) { return r.desk; }).join('') + '</tbody></table>' : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    '<div class="mob-cards"><div class="mcard-hd"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" style="width:16px;height:16px;accent-color:#c52127" ' + (allOn ? 'checked ' : '') + 'onchange="bulkAll(this.checked)"><span>স্টাইল তালিকা</span></label><span>' + BN(total) + 'টি</span></div>' +
+    (list.length ? rows.map(function (r) { return r.mob; }).join('') : '<div class="empty">এখানে কোনো স্টাইল নেই</div>') + '</div>' +
+    renderPagination({
+      total: total,
+      page: A.sPage,
+      perPage: A.sPerPage,
+      onPageChange: 'changeStylePage',
+      onPerPageChange: 'changeStylePerPage'
+    });
   initAdminImgSkeletons($('slist'));
 }
+window.changeStylePage = function (p) { A.sPage = Number(p) || 1; drawStyles(); };
+window.changeStylePerPage = function (pp) { A.sPerPage = Number(pp) || 20; A.sPage = 1; drawStyles(); };
 function bulkTick(id, on) { if (on) A.sel[id] = 1; else delete A.sel[id]; drawStyles(); }
 function bulkAll(on) {
   A.data.styles.filter(function (s) { return A.sf === 'all' || s.cat === A.sf || (A.sf === 'draft' && s.status !== 'পাবলিশড'); }).forEach(function (s) { if (on) A.sel[s.id] = 1; else delete A.sel[s.id]; });
