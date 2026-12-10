@@ -1270,19 +1270,19 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
 .ov:has(.payp) {
   align-items: center !important;
   justify-content: center !important;
-  padding: 16px !important;
-  background: rgba(0, 0, 0, .58);
+  padding: 20px !important;
+  background: rgba(0, 0, 0, .62);
 }
 @media (min-width: 900px) {
   .ov:has(.payp) { padding-left: 264px !important; }
-  body.bare .ov:has(.payp) { padding-left: 16px !important; }
+  body.bare .ov:has(.payp) { padding-left: 20px !important; }
 }
 .sheet:has(.payp) {
   width: 100% !important;
-  max-width: 396px !important;
+  max-width: 356px !important;
   border-radius: 22px !important;
   border: 0 !important;
-  padding: 18px 20px 22px !important;
+  padding: 16px 18px 20px !important;
   box-shadow: 0 22px 54px rgba(0, 0, 0, .28) !important;
   background: #ffffff !important;
   max-height: 92dvh;
@@ -1294,12 +1294,14 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 34px;
-  margin-bottom: 4px;
+  min-height: 30px;
+  margin-bottom: -6px;
+  position: relative;
+  z-index: 2;
 }
 .pp3-nav-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: #F4F4F5;
   color: #1C1C1C;
@@ -1309,7 +1311,7 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
   text-decoration: none;
   border: 0;
 }
-.pp3-nav-btn svg { width: 17px; height: 17px; }
+.pp3-nav-btn svg { width: 16px; height: 16px; }
 .pp3-nav-btn:active { background: #E4E4E7; }
 
 /* ৩-ধাপের স্টেপার */
@@ -1317,7 +1319,7 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin: 4px 4px 18px;
+  margin: 0 10px 16px;
   position: relative;
 }
 .pp3-st {
@@ -1374,14 +1376,14 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
 /* ধাপ ১: মেম্বারশিপ নিন */
 .pp3-h2 {
   text-align: center;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   color: #1C1C1C;
   margin: 0 0 16px;
 }
 .pp3-lbl {
   display: block;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #1C1C1C;
   margin-bottom: 8px;
@@ -1393,10 +1395,10 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
   border: 1.5px solid #D4D4D8;
   border-radius: 12px;
   background: #ffffff;
-  height: 46px;
+  height: 45px;
   padding: 0 12px;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 .pp3-inwrap:focus-within { border-color: #C62127; }
 .pp3-inwrap svg { width: 18px; height: 18px; color: #71717A; flex: none; }
@@ -1406,49 +1408,68 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 15px;
+  font-size: 14.5px;
   color: #1C1C1C;
 }
 .pp3-opt {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 14px;
-  border-radius: 14px;
+  padding: 12px 13px;
+  border-radius: 13px;
   border: 1.5px solid #E4E4E7;
   background: #ffffff;
   text-decoration: none;
   cursor: pointer;
   margin-top: 10px;
+  color: #1C1C1C;
+  line-height: normal;
   transition: transform .12s ease, border-color .15s ease;
 }
 .pp3-opt:active { transform: scale(.985); }
-.pp3-opt.auto { border-color: #C62127; background: #FFFDFD; }
+.pp3-opt.auto {
+  border-color: #C62127;
+  background: #FFF5F5;
+  margin-top: 10px;
+  align-items: center;
+  gap: 12px;
+  color: #1C1C1C;
+}
 .pp3-ic {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   flex: none;
   color: #ffffff;
 }
-.pp3-ic svg { width: 20px; height: 20px; }
+.pp3-opt .pp3-ic svg {
+  width: 19px;
+  height: 19px;
+  color: #ffffff !important;
+  margin-top: 0 !important;
+}
 .pp3-opt.auto .pp3-ic { background: #C62127; }
 .pp3-opt.man .pp3-ic { background: #18181B; }
 .pp3-tx { flex: 1; min-width: 0; }
-.pp3-tx b { display: block; font-size: 15.5px; font-weight: 700; color: #1C1C1C; line-height: 1.25; }
-.pp3-tx small { display: block; font-size: 12.5px; color: #71717A; margin-top: 2px; }
+.pp3-tx b { display: block; font-size: 15px; font-weight: 700; color: #1C1C1C; line-height: 1.25; }
+.pp3-tx small { display: block; font-size: 12px; color: #71717A; margin-top: 2px; }
 .pp3-go {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
   display: grid;
   place-items: center;
   flex: none;
   color: #ffffff;
 }
-.pp3-go svg { width: 16px; height: 16px; }
+.pp3-opt .pp3-go svg {
+  width: 15px;
+  height: 15px;
+  color: #ffffff !important;
+  margin-top: 0 !important;
+}
 .pp3-opt.auto .pp3-go { background: #C62127; }
 .pp3-opt.man .pp3-go { background: #18181B; }
 
