@@ -359,7 +359,16 @@ function getRoute() {
 }
 window.addEventListener('popstate', function (e) {
   if ($('zv')) { closeZoom(); history.pushState({ v: CUR }, '', routeUrl(CUR)); return; }
-  if (!$('ov').hidden) { closeSheet(); history.pushState({ v: CUR }, '', routeUrl(CUR)); return; }
+  if (!$('ov').hidden) {
+    if ($('payp') && e.state && e.state.payp) {
+      PAYP.mode = e.state.payp;
+      savePayPopupState();
+      renderPayPopup(true);
+      return;
+    }
+    closeSheet(true);
+    return;
+  }
   if (document.body.classList.contains('drawer-on')) { drawer(false); history.pushState({ v: CUR }, '', routeUrl(CUR)); return; }
   var v = (e.state && e.state.v) || getRoute() || 'home';
   if (NOHIST.indexOf(CUR) > -1 && v !== CUR && !S.phone && CUR === 'login') { go(v, true); return; }
@@ -1198,19 +1207,57 @@ function payUtm() {
   return { utm_source: utm.utm_source || '', utm_campaign: utm.utm_campaign || '', utm_content: utm.utm_content || '', fbclid: utm.fbclid || '', fbp: fbp, fbc: fbc, source_url: location.href };
 }
 
-// ১টা ইনপুট + ২টা বড় কার্ড-বাটন
+function savePayPopupState() {
+  try {
+    LS.set('eds_pay_popup', {
+      open: true,
+      mode: PAYP.mode || 'choose',
+      id: PAYP.id || '',
+      method: PAYP.method || '',
+      sender: PAYP.sender || '',
+      at: Date.now()
+    });
+  } catch (e) {}
+}
+function clearPayPopupState() {
+  LS.del('eds_pay_popup');
+}
+function restorePayPopupIfSaved() {
+  if (paid() || !$('ov').hidden) return;
+  var st = LS.get('eds_pay_popup');
+  if (!st || !st.open || !st.at || (Date.now() - st.at > 30 * 60 * 1000)) return;
+  if (st.mode === 'done' && !manualOrder()) return;
+  PAYP.mode = st.mode || 'choose';
+  PAYP.id = st.id || '';
+  PAYP.method = st.method || '';
+  PAYP.sender = st.sender || '';
+  renderPayPopup(true);
+  try {
+    if (!history.state || !history.state.payp) {
+      history.pushState({ v: CUR || 'home', payp: PAYP.mode }, '', routeUrl(CUR || 'home'));
+    }
+  } catch (e) {}
+}
 function openPayPopup() {
   PAYP.mode = 'choose';
+  PAYP.sender = '';
   if (!PAYP.id) {
     var cur = normPayInput(S.phone);
     PAYP.id = cur.type ? cur.val : (LS.get('eds_pay_id') || '');
   }
-  renderPayPopup();
+  savePayPopupState();
+  try {
+    if (!history.state || !history.state.payp) {
+      history.pushState({ v: CUR || 'home', payp: 'choose' }, '', routeUrl(CUR || 'home'));
+    }
+  } catch (e) {}
+  renderPayPopup(true);
   var pc = payCalc();
   fbTrack('ViewContent', { content_name: 'Annual Membership', content_type: 'product', value: pc.base, currency: 'BDT' });
-  refreshPaySettings(true).then(function () { if (!$('ov').hidden && $('payp') && PAYP.mode === 'choose') renderPayPopup(); });
+  refreshPaySettings(true).then(function () { if (!$('ov').hidden && $('payp') && PAYP.mode === 'choose') renderPayPopup(true); });
 }
-function ppKeepInput() { var el = $('ppid'); if (el) PAYP.id = el.value.trim(); }
+function ppKeepInput() { var el = $('ppid'); if (el) { PAYP.id = el.value.trim(); savePayPopupState(); } }
+function ppSenderInput(el) { if (el) { PAYP.sender = el.value; savePayPopupState(); } ppErr(''); }
 // ধাপের অগ্রগতি (✓ শেষ, ● এখন, ○ বাকি) — নন-টেক ইউজার যেন বোঝে কোথায় আছে
 function nProg(list, cur) {
   return '<ol class="nprog">' + list.map(function (t, i) {
@@ -1252,46 +1299,71 @@ function ppHelpWa() {
   var t = 'আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ নিতে চাই, একটু সাহায্য দরকার।' + (PAYP.id ? ' আমার নম্বর/Gmail: ' + PAYP.id : '');
   return '<a class="pp-help-wa" href="' + esc(waLink(t)) + '" target="_blank" rel="noopener">' + I.wa + 'বুঝতে সমস্যা? WhatsApp-এ জিজ্ঞেস করুন</a>';
 }
-function renderPayPopup() {
+function ppStepper(idx) {
+  var steps = ['নম্বর দিন', 'টাকা পাঠান', 'মেসেজ পাঠান'];
+  return '<div class="pp3-steps">' + steps.map(function (lbl, i) {
+    var cls = i < idx ? 'done' : (i === idx ? 'now' : '');
+    var dot = i < idx ? I.chk : BN(i + 1);
+    return '<div class="pp3-st ' + cls + '"><div class="pp3-dot">' + dot + '</div><span>' + lbl + '</span></div>';
+  }).join('') + '</div>';
+}
+function ppDoneHtml() {
+  var o = manualOrder() || { id: '', who: PAYP.id, method: PAYP.method || 'bKash', sender: PAYP.sender || '', amount: payCalc().base };
+  var payLine = o.trx ? ('TrxID: ' + o.trx) : ('প্রেরকের নম্বর: ' + o.sender);
+  var msg = 'আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপের জন্য সেন্ড মানি করেছি।\n\n' +
+    'অর্ডার আইডি: #' + o.id + '\n' +
+    'আমার অ্যাকাউন্ট: ' + o.who + '\n' +
+    'পেমেন্ট মাধ্যম: ' + (o.method || 'সেন্ড মানি') + '\n' +
+    payLine + '\n' +
+    'টাকা: ৳' + o.amount + '\n\n' +
+    'অনুগ্রহ করে যাচাই করে আমার মেম্বারশিপটা চালু করে দিন, ধন্যবাদ।';
+  return '<div class="payp pp3" id="payp">' +
+    '<div class="pp3-nav"><span></span><a class="pp3-nav-btn" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a></div>' +
+    ppStepper(2) +
+    '<div class="pp3-done">' +
+      '<div class="pp3-done-ic">' + I.chk + '</div>' +
+      '<h3>পেমেন্ট জমা হয়েছে!</h3>' +
+      '<p class="pp3-done-sub">হোয়াটসঅ্যাপে কনফার্মেশন মেসেজ পাঠান</p>' +
+      '<div class="pp3-wabox">' +
+        '<p>এই মেসেজটা পাঠালে টিম ভেরিফাই করে আপনাকে অ্যাক্সেস দিবে।</p>' +
+        '<small>(অটোমেটিক মেসেজ জেনারেট হয়েছে)</small>' +
+        '<a class="pp3-wabtn" href="' + esc(waLink(msg)) + '" target="_blank" rel="noopener" onclick="clearPayPopupState()">' + PI.sms + '<span>মেসেজ পাঠান</span></a>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+function renderPayPopup(skipSave) {
   var pc = payCalc();
+  if (!skipSave) savePayPopupState();
   var h;
-  if (PAYP.mode === 'manual') {
+  if (PAYP.mode === 'done') {
+    h = ppDoneHtml();
+  } else if (PAYP.mode === 'manual') {
     h = ppManualHtml(pc);
   } else {
-    var autoAmt = pc.total, manAmt = pc.base;
-    var cur = String(PAYP.id || ''), curOk = !!normPayInput(cur).type;
-        h = '<div class="payp pp-v4" id="payp">' +
-      '<div class="pp-top"><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>মেম্বারশিপ নিন</h3><span class="pp-price">৳' + BN(pc.base) + '<small>/বছর</small></span></div>' +
-      '<div class="pp-body">' +
-      '<div class="pp-step" style="margin-top:14px"><span class="pp-sn">১</span><b>আপনার মোবাইল নম্বর বা Gmail লিখুন</b></div>' +
-      '<div class="pp-inw' + (curOk ? ' ok' : '') + '"><span class="pp-iic">' + (cur.indexOf('@') > -1 ? PI.mail : (cur ? PI.phone : PI.user)) + '</span>' +
-        '<input class="in pp-in" id="ppid" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="01XXXXXXXXX বা Gmail" value="' + esc(PAYP.id) + '" oninput="ppLive(this)">' +
-        '<span class="pp-okic">' + PI.ok + '</span></div>' +
-      '<p class="pp-help">' + PI.info + 'ওটিপি লাগবে না · এই নম্বর/Gmail দিয়েই পরে ঢুকবেন।</p>' +
+    h = '<div class="payp pp3" id="payp">' +
+      '<div class="pp3-nav"><span></span><a class="pp3-nav-btn" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a></div>' +
+      ppStepper(0) +
+      '<h2 class="pp3-h2">মেম্বারশিপ নিন</h2>' +
+      '<label class="pp3-lbl" for="ppid">আপনার নম্বর অথবা জিমেইল লিখুন</label>' +
+      '<div class="pp3-inwrap">' + PI.user +
+        '<input id="ppid" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="01XXXXXXXXX বা Gmail" value="' + esc(PAYP.id) + '" oninput="ppLive(this)">' +
+      '</div>' +
       '<div class="pp-err" id="pperr" role="alert"></div>' +
-      '<div class="pp-step" style="margin-top:14px"><span class="pp-sn">২</span><b>টাকা দেওয়ার উপায় বেছে নিন (চাপুন)</b></div>' +
-      '<div class="pp-cards">' +
-        '<a class="pp-card pp-auto" onclick="payAuto()" role="button">' +
-          '<span class="pp-badge">' + PI.ok + 'সবচেয়ে সহজ</span>' +
-          '<span class="pp-ic">' + PI.bolt + '</span>' +
-          '<span class="pp-tx"><b>অটোমেটিক পেমেন্ট</b><small>বিকাশ, নগদ, রকেট বা কার্ডে পে করলেই সাথে সাথে চালু</small></span>' +
-          '<span class="pp-cta">৳' + BN(autoAmt) + I.arr + '</span>' +
-        '</a>' +
-        '<a class="pp-card pp-man" onclick="payManualOpen()" role="button">' +
-          (pc.fee > 0 ? '<span class="pp-badge gr">' + PI.nofee + 'চার্জ নেই</span>' : '') +
-          '<span class="pp-ic">' + PI.send + '</span>' +
-          '<span class="pp-tx"><b>সেন্ড মানি করে দিন</b><small>আমাদের বিকাশ/নগদ নম্বরে টাকা পাঠালে চালু করে দেব</small></span>' +
-          '<span class="pp-cta">৳' + BN(manAmt) + I.arr + '</span>' +
-        '</a>' +
-      '</div>' +
-      '<div class="pp-foot">' +
-        (pc.fee > 0 ? '<span class="pp-note">অটো পেমেন্টে গেটওয়ে চার্জ (' + BN(pc.pct) + '%) যুক্ত</span>' : '') +
-        '<a class="pp-wa-mini" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ নিতে চাই, একটু সাহায্য দরকার।' + (PAYP.id ? ' আমার নম্বর/Gmail: ' + PAYP.id : ''))) + '" target="_blank" rel="noopener">' + I.wa + 'সাহায্য লাগলে WhatsApp করুন</a>' +
-      '</div>' +
-      '</div>' +
-    '</div>';  }
+      '<a class="pp3-opt auto" onclick="payAuto()" role="button">' +
+        '<span class="pp3-ic">' + PI.bolt + '</span>' +
+        '<span class="pp3-tx"><b>অটোমেটিক পেমেন্ট</b><small>ইনস্ট্যান্ট অ্যাক্সেস</small></span>' +
+        '<span class="pp3-go">' + I.arr + '</span>' +
+      '</a>' +
+      '<a class="pp3-opt man" onclick="payManualOpen()" role="button">' +
+        '<span class="pp3-ic">' + PI.send + '</span>' +
+        '<span class="pp3-tx"><b>সেন্ড মানি</b><small>ম্যানুয়াল অ্যাক্সেস</small></span>' +
+        '<span class="pp3-go">' + I.arr + '</span>' +
+      '</a>' +
+    '</div>';
+  }
   openSheet(h);
-  var shp = $('sheet'); if (shp) { shp.scrollTop = 0; var pb = shp.querySelector('.pp-body'); if (pb) pb.scrollTop = 0; }
+  var shp = $('sheet'); if (shp) { shp.scrollTop = 0; }
 }
 function ppErr(msg, focusId) {
   var e = $('pperr');
@@ -1330,15 +1402,29 @@ function payManualOpen() {
   PAYP.mode = 'manual';
   var f = PF();
   if (!PAYP.method) PAYP.method = f.bkash ? 'bkash' : f.nagad ? 'nagad' : f.rocket ? 'rocket' : '';
-  renderPayPopup();
+  savePayPopupState();
+  try { history.pushState({ v: CUR || 'home', payp: 'manual' }, '', routeUrl(CUR || 'home')); } catch (e) {}
+  renderPayPopup(true);
   if (window.innerWidth >= 900) setTimeout(function () { var s = $('ppsender'); if (s) s.focus({ preventScroll: true }); }, 80);
 }
-function ppBack() { PAYP.mode = 'choose'; renderPayPopup(); }
-function ppMethod(m) { var v = $('ppsender') ? $('ppsender').value : ''; PAYP.method = m; renderPayPopup(); var s = $('ppsender'); if (s) { s.value = v; s.focus(); } }
+function ppBack() {
+  if (history.state && history.state.payp === 'manual') {
+    history.back();
+  } else {
+    PAYP.mode = 'choose';
+    renderPayPopup();
+  }
+}
+function ppMethod(m) {
+  var v = $('ppsender') ? $('ppsender').value : (PAYP.sender || '');
+  PAYP.method = m;
+  PAYP.sender = v;
+  renderPayPopup();
+}
 function ppCopy(num, el) {
   copyText(num, function () {
     toast('নম্বর কপি হয়েছে: ' + num);
-    if (el) { el.classList.add('ok'); el.innerHTML = I.chk + 'কপি হয়েছে'; setTimeout(function () { if (el) { el.classList.remove('ok'); el.innerHTML = PI.copy + '<span class="ppc-l">কপি করুন</span><span class="ppc-s">কপি</span>'; } }, 2500); }
+    if (el) { el.classList.add('ok'); el.innerHTML = I.chk + '<span>কপি হয়েছে</span>'; setTimeout(function () { if (el) { el.classList.remove('ok'); el.innerHTML = PI.copy + '<span>কপি</span>'; } }, 2500); }
   }, function () { toast('কপি হয়নি, নম্বরটা নিজে লিখে নিন', 1); });
 }
 var MFS_LOGO = {
@@ -1350,82 +1436,65 @@ var MFS_LOGO = {
 function ppManualHtml(pc) {
   var f = PF();
   var M3 = [
-    ['bkash', 'বিকাশ', '#e2136e'],
-    ['nagad', 'নগদ', '#f7941d'],
-    ['rocket', 'রকেট', '#8c3494'],
-    ['upay', 'উপায়', '#0066b3']
+    ['bkash', 'bKash', '#e2136e'],
+    ['nagad', 'Nagad', '#f7941d'],
+    ['rocket', 'Rocket', '#8c3494'],
+    ['upay', 'Upay', '#0066b3']
   ].filter(function (x) { return String(f[x[0]] || '').trim(); });
-  // একই নম্বর হলে ১টা কার্ডেই সব লোগো একসাথে দেখানো হবে (অযথা রিপিট হবে না)
   var groups = [], byNum = {};
   M3.forEach(function (x) {
     var n = String(f[x[0]]).trim(), k = n.replace(/[\s-]/g, '');
     if (!byNum[k]) { byNum[k] = { num: n, items: [] }; groups.push(byNum[k]); }
     byNum[k].items.push(x);
   });
-  var nums = groups.map(function (g) {
-    var isOn = g.items.some(function (x) { return PAYP.method === x[0]; });
-    var firstKey = g.items[0][0];
-    var badges = g.items.map(function (x) {
-      return '<span class="pp-mfs-img"><img src="' + esc(MFS_LOGO[x[0]]) + '" alt="' + esc(x[1]) + '"></span>';
-    }).join('');
-    return '<div class="pp-num pp-grp' + (isOn ? ' on' : '') + '" onclick="ppMethod(\'' + firstKey + '\')">' +
-      '<div class="pp-mfs-row">' + badges + '<span class="pp-pers">পার্সোনাল</span></div>' +
-      '<div class="pp-num-row"><b>' + esc(g.num) + '</b>' +
-      '<a class="pp-copy" onclick="event.stopPropagation();ppCopy(\'' + esc(g.num) + '\',this)">' + PI.copy + '<span class="ppc-l">কপি করুন</span><span class="ppc-s">কপি</span></a></div></div>';
+  var activeGrp = groups.filter(function (g) { return g.items.some(function (x) { return PAYP.method === x[0]; }); })[0] || groups[0];
+  var pillsHtml = M3.map(function (x) {
+    var isOn = PAYP.method === x[0];
+    return '<span class="pp3-mfs-pill' + (isOn ? ' on' : '') + '" onclick="ppMethod(\'' + x[0] + '\')"><img src="' + esc(MFS_LOGO[x[0]]) + '" alt="' + esc(x[1]) + '"><span>' + esc(x[1]) + '</span></span>';
   }).join('');
-  if (!nums) {
-    nums = '<a class="btn pp-wa" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ সেন্ড মানি করে নিতে চাই। নম্বরটা দিন।')) + '" target="_blank" rel="noopener">' + I.wa + 'নম্বর পেতে WhatsApp-এ মেসেজ দিন</a>';
-  }
-  var note = stepLines(f.manual_note, [
-    'উপরের যেকোনো নম্বরে ৳' + BN(pc.base) + ' সেন্ড মানি করুন (পার্সোনাল নম্বর)।',
-    'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID নিচের ঘরে লিখুন।',
-    'সাবমিট করার পর WhatsApp-এ কনফার্ম মেসেজ পাঠিয়ে দিন।'
-  ]);
-  return '<div class="payp" id="payp">' +
-    '<div class="pp-top"><a class="pp-bk" onclick="ppBack()" role="button" aria-label="ফিরে যান" title="ফিরে যান">' + I.back + '</a><a class="pp-x" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a><h3>সেন্ড মানি করুন</h3><span class="pp-price">৳' + BN(pc.base) + '</span></div>' +
-    '<div class="pp-body">' +
-    '<p class="pp-acct">' + (String(PAYP.id).indexOf('@') > -1 ? PI.mail : PI.phone) + '<span>অ্যাকাউন্ট: <b>' + esc(idLabel(PAYP.id)) + '</b></span><a onclick="ppBack()">বদলান</a></p>' +
-    '<div class="pp-step"><span class="pp-sn">১</span><span class="pp-si">' + PI.send + '</span><b>এই নম্বরে ৳' + BN(pc.base) + ' সেন্ড মানি করুন</b></div>' +
-    '<div class="pp-nums">' + nums + '</div>' +
-    '<details class="pp-how"><summary>' + PI.info + 'কীভাবে করবেন? (বিস্তারিত দেখুন)</summary>' + nStepsHtml(note) + '</details>' +
-    '<div class="pp-step" style="margin-top:20px"><span class="pp-sn">২</span><span class="pp-si">' + PI.receipt + '</span><b>যে নম্বর থেকে পাঠিয়েছেন সেটা অথবা TrxID লিখুন</b></div>' +
-    '<div class="pp-inw"><span class="pp-iic">' + PI.receipt + '</span>' +
-      '<input class="in pp-in" id="ppsender" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01XXXXXXXXX বা TrxID" oninput="ppErr(\'\')" onkeydown="if(event.key===\'Enter\')payManualSubmit()"></div>' +
-    '<p class="pp-help">' + PI.sms + 'TrxID পাবেন টাকা পাঠানোর পর বিকাশ/নগদের SMS-এ।</p>' +
-    '<div class="pp-err" id="pperr" role="alert"></div>' +
-    '<a class="btn pp-big" onclick="payManualSubmit()">' + PI.ok + 'টাকা পাঠিয়েছি, জমা দিন' + I.arr + '</a>' +
-    '<p class="pp-note pp-note-ic">' + PI.shield + 'কোনো পাসওয়ার্ড বানাতে হবে না। যাচাই হলেই লগইনের তথ্য WhatsApp-এ পাঠিয়ে দেওয়া হবে।</p>' +
-    ppHelpWa() +
+  var numBox = activeGrp ? (
+    '<div class="pp3-numbox"><b>' + esc(activeGrp.num) + '</b>' +
+    '<a class="pp3-copy" onclick="ppCopy(\'' + esc(activeGrp.num) + '\',this)">' + PI.copy + '<span>কপি</span></a></div>'
+  ) : (
+    '<a class="pp3-wabtn" style="margin-bottom:14px" href="' + esc(waLink('আসসালামু আলাইকুম, আমি ' + APPNAME + '-এর মেম্বারশিপ সেন্ড মানি করে নিতে চাই। নম্বরটা দিন।')) + '" target="_blank" rel="noopener">' + I.wa + 'নম্বর পেতে WhatsApp করুন</a>'
+  );
+  return '<div class="payp pp3" id="payp">' +
+    '<div class="pp3-nav"><a class="pp3-nav-btn" onclick="ppBack()" role="button" aria-label="ফিরে যান" title="ফিরে যান">' + I.back + '</a><a class="pp3-nav-btn" onclick="closeSheet()" role="button" aria-label="বন্ধ করুন" title="বন্ধ করুন">' + I.x + '</a></div>' +
+    ppStepper(1) +
+    '<div class="pp3-mhead"><h3>সেন্ড মানি করুন</h3><div class="pp3-mfs-pills">' + pillsHtml + '</div></div>' +
+    numBox +
+    '<label class="pp3-lbl" for="ppsender">কোন নম্বর থেকে টাকা পাঠিয়েছেন</label>' +
+    '<div class="pp3-inwrap" style="margin-bottom:10px">' +
+      '<input id="ppsender" type="tel" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="01XXXXXXXXX" value="' + esc(PAYP.sender || '') + '" oninput="ppSenderInput(this)" onkeydown="if(event.key===\'Enter\')payManualSubmit()">' +
     '</div>' +
+    '<div class="pp-err" id="pperr" role="alert"></div>' +
+    '<a class="pp3-submit" onclick="payManualSubmit()"><span>জমা দিন</span>' + I.arr + '</a>' +
   '</div>';
 }
 function payManualSubmit() {
-  var raw = (($('ppsender') && $('ppsender').value) || '').trim();
-  if (!raw) return ppErr('যে নম্বর থেকে টাকা পাঠিয়েছেন সেটা অথবা TrxID লিখুন', 'ppsender');
-  var d = raw.replace(/[\s-]/g, '');
-  var sender = '', trx = '';
-  var digits = d.replace(/^\+/, '');
-  if (/^\d+$/.test(digits) && /^(88)?01\d{9}$/.test(digits)) {
-    sender = digits.replace(/^88/, '');
-    if (!/^01[3-9]\d{8}$/.test(sender)) return ppErr('প্রেরকের নম্বর সঠিক নয় (১১ ডিজিট, 013–019)', 'ppsender');
-  } else if (/^[A-Za-z0-9]{6,20}$/.test(d)) {
-    trx = d.toUpperCase();
-  } else {
-    return ppErr('সঠিক প্রেরকের নম্বর (১১ ডিজিট) অথবা TrxID দিন', 'ppsender');
+  var raw = (($('ppsender') && $('ppsender').value) || PAYP.sender || '').trim();
+  if (!raw) return ppErr('যে নম্বর থেকে টাকা পাঠিয়েছেন সেই নম্বরটি দিন', 'ppsender');
+  var digits = raw.replace(/[\s\-+]/g, '').replace(/^88/, '');
+  if (!/^01[3-9]\d{8}$/.test(digits)) {
+    return ppErr('সঠিক ১১ ডিজিটের প্রেরক নম্বর দিন (যেমন 017XXXXXXXX)', 'ppsender');
   }
+  var sender = digits;
   var data = payUtm();
-  data.phone = PAYP.id; data.sender = sender; data.trx = trx; data.method = PAYP.method || '';
+  data.phone = PAYP.id; data.sender = sender; data.trx = ''; data.method = PAYP.method || '';
   busy(1, 'পেমেন্ট জমা হচ্ছে…');
   api('manual_pay', data).then(function (r) {
     busy(0);
     if (!r || !r.ok) return ppErr((r && r.err) || 'জমা দেওয়া যায়নি, আবার চেষ্টা করুন');
-    var o = { id: r.id, who: r.phone || PAYP.id, sender: r.sender || sender, trx: r.trx || trx, amount: r.amount, method: r.method, at: Date.now() };
+    var o = { id: r.id, who: r.phone || PAYP.id, sender: r.sender || sender, trx: '', amount: r.amount, method: r.method, at: Date.now() };
     S.manualOrder = o; LS.set('eds_manual_order', o);
     S.epsBack = false;
     S.lastTx = ''; LS.del('eds_last_tx'); LS.del('eds_pay_claim');
     fbTrack('AddPaymentInfo', { content_name: 'Annual Membership', value: Number(r.amount) || 0, currency: 'BDT', payment_type: 'manual' });
-    closeSheet();
-    go('wait');
+    PAYP.mode = 'done';
+    PAYP.sender = sender;
+    savePayPopupState();
+    try { history.pushState({ v: CUR || 'home', payp: 'done' }, '', routeUrl(CUR || 'home')); } catch (e) {}
+    renderPayPopup(true);
   }).catch(function (e) { busy(0); ppErr(errMsg(e)); });
 }
 
@@ -2216,7 +2285,14 @@ V.off = function () { return '<div class="main"><div class="res"><div class="ic 
 
 // --- ১২. বটম শীট মডাল ডায়ালগ ---
 function openSheet(h) { $('sheet').innerHTML = '<div class="grab"></div>' + h; $('ov').hidden = false; }
-function closeSheet() { $('ov').hidden = true; $('sheet').innerHTML = ''; }
+function closeSheet(fromPop) {
+  if ($('payp')) clearPayPopupState();
+  $('ov').hidden = true;
+  $('sheet').innerHTML = '';
+  if (!fromPop && history.state && history.state.payp) {
+    try { history.replaceState({ v: CUR || 'home' }, '', routeUrl(CUR || 'home')); } catch (e) {}
+  }
+}
 function firstTime() {
   openSheet('<div class="sic" style="background:rgba(197,33,39,.1);border:1px solid rgba(197,33,39,.35);color:var(--or)">' + I.play + ('</div><h3>' + T('t47905a16', 'স্বাগতম,') + ' ') + esc(M().brand || '') + ('!</h3><p>' + T('tc363b5b1', 'কীভাবে ব্যবহার করবেন, তার ছোট একটা ভিডিও গাইড পেজে আছে। প্রথমবার একবার দেখে নিন।') + '</p><a class="btn" onclick="closeSheet();go(\'guide\')">' + T('t283c3bdd', 'ভিডিও দেখুন') + '</a><a class="btn sec" onclick="closeSheet()">' + T('tee8d8e09', 'পরে দেখব') + '</a>'));
 }
@@ -2243,7 +2319,7 @@ function boot() {
   else if (!V[start] || (!back && ['ready', 'write', 'wait', 'payfail', 'paid', 'logout', 'setup', 'policy'].indexOf(start) > -1 && !(start === 'wait' && manualOrder()))) start = 'home';
   if (S.c) {
     if (S.c.settings && S.c.settings.meta_pixel_id) initMetaPixel(S.c.settings.meta_pixel_id);
-    go(start); if (entry === 'checkout') nav('member');
+    go(start); if (entry === 'checkout') nav('member'); else restorePayPopupIfSaved();
   } else {
     renderAppBootSkeleton(start);
   }
