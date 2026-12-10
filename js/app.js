@@ -712,33 +712,44 @@ V.login = function () {
   return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + adminBackBtn + '</div></div></div>';
 };
 
-var CP_STATE = { foreign: false, type: 'whatsapp', val: '' };
+var CP_STATE = { foreign: false, val: '' };
 function setCpForeign(f) {
   CP_STATE.val = ($('cp_in') ? $('cp_in').value : CP_STATE.val) || '';
   CP_STATE.foreign = !!f;
-  if (CP_STATE.foreign) CP_STATE.type = 'whatsapp';
   rerender();
 }
-function setCpType(t) {
-  CP_STATE.val = ($('cp_in') ? $('cp_in').value : CP_STATE.val) || '';
-  CP_STATE.type = t === 'contact' ? 'contact' : 'whatsapp';
-  rerender();
+function onCpInput(el) {
+  if (!el) return;
+  if (!CP_STATE.foreign) {
+    var d = String(el.value || '').replace(/\D/g, '').slice(0, 11);
+    if (el.value !== d) el.value = d;
+    var c = $('cp_cnt');
+    if (c) c.textContent = BN(d.length) + '/১১';
+  }
+  CP_STATE.val = el.value;
 }
 function saveContactPhone() {
   var inp = $('cp_in');
   var raw = (inp ? inp.value : CP_STATE.val || '').trim();
-  if (!raw) return toast(CP_STATE.foreign ? 'দেশের কোডসহ WhatsApp নম্বর দিন' : 'আপনার মোবাইল বা WhatsApp নম্বর দিন', 1);
+  if (!CP_STATE.foreign) {
+    var digits = raw.replace(/\D/g, '');
+    if (!/^01\d{9}$/.test(digits)) return toast('১১ ডিজিটের সঠিক বাংলাদেশি নম্বর দিন (01XXXXXXXXX)', 1);
+    raw = digits;
+  } else {
+    var intlDigits = raw.replace(/\D/g, '');
+    if (intlDigits.length < 7 || intlDigits.length > 15) return toast('সঠিক প্রবাসী হোয়াটসঅ্যাপ নম্বর দিন', 1);
+  }
   busy(1);
   api('save_contact_phone', {
     phone: S.phone,
     contact_phone: raw,
-    contact_type: CP_STATE.foreign ? 'whatsapp' : CP_STATE.type,
+    contact_type: 'whatsapp',
     is_foreign: CP_STATE.foreign
   }).then(function (r) {
     busy(0);
     if (!r.ok) return toast(r.err || 'সেভ করা যায়নি', 1);
     setMember(r.member);
-    CP_STATE = { foreign: false, type: 'whatsapp', val: '' };
+    CP_STATE = { foreign: false, val: '' };
     toast('নম্বর সেভ হয়েছে ✓');
     go(M().brand ? 'home' : 'setup');
   }).catch(function (e) {
@@ -747,43 +758,31 @@ function saveContactPhone() {
   });
 }
 V.contactphone = function () {
-  var locBtns = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 10px">' +
-    '<a class="chip' + (!CP_STATE.foreign ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:40px" onclick="setCpForeign(false)">বাংলাদেশ (+880)</a>' +
-    '<a class="chip' + (CP_STATE.foreign ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:40px" onclick="setCpForeign(true)">বিদেশে আছি (Foreign)</a>' +
+  var bdChk = !CP_STATE.foreign;
+  var fgChk = !!CP_STATE.foreign;
+  var boxStyle = function (on) {
+    return 'display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:600;border:1.5px solid ' + (on ? 'var(--or)' : 'var(--line)') + ';background:' + (on ? '#fff5f5' : '#fff') + ';color:' + (on ? 'var(--or)' : 'var(--ink)') + ';user-select:none';
+  };
+  var checks = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">' +
+    '<label style="' + boxStyle(bdChk) + '" onclick="event.preventDefault();setCpForeign(false)"><input type="checkbox" ' + (bdChk ? 'checked ' : '') + 'style="width:18px;height:18px;accent-color:var(--or);pointer-events:none"><span>বাংলাদেশি</span></label>' +
+    '<label style="' + boxStyle(fgChk) + '" onclick="event.preventDefault();setCpForeign(true)"><input type="checkbox" ' + (fgChk ? 'checked ' : '') + 'style="width:18px;height:18px;accent-color:var(--or);pointer-events:none"><span>প্রবাসী</span></label>' +
   '</div>';
 
-  var typePick = !CP_STATE.foreign ? (
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' +
-      '<a class="chip' + (CP_STATE.type === 'whatsapp' ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:36px;font-size:13px" onclick="setCpType(\'whatsapp\')">যোগাযোগ ও WhatsApp</a>' +
-      '<a class="chip' + (CP_STATE.type === 'contact' ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:36px;font-size:13px" onclick="setCpType(\'contact\')">শুধু যোগাযোগ নম্বর</a>' +
-    '</div>'
-  ) : '';
-
-  var lbl = CP_STATE.foreign
-    ? 'আপনার WhatsApp নম্বর (দেশের কোডসহ)'
-    : (CP_STATE.type === 'whatsapp' ? 'মোবাইল / WhatsApp নম্বর' : 'সচল মোবাইল নম্বর');
-  var ph = CP_STATE.foreign ? '+971501234567' : '01XXXXXXXXX';
-  var hint = CP_STATE.foreign
-    ? '<p class="terms" style="margin-top:6px;text-align:left">বিদেশ থেকে ব্যবহার করলে দেশের কোডসহ WhatsApp নম্বর দিন (যেমন: +971..., +966..., +44...)</p>'
-    : '<p class="terms" style="margin-top:6px;text-align:left">১১ সংখ্যার সচল বাংলাদেশি নম্বর দিন (যেমন: 017XXXXXXXX)</p>';
-
+  var ph = CP_STATE.foreign ? '+971XXXXXXXXX' : '01XXXXXXXXX';
+  var curVal = CP_STATE.foreign ? String(CP_STATE.val || '') : String(CP_STATE.val || '').replace(/\D/g, '').slice(0, 11);
+  var cntHtml = !CP_STATE.foreign ? '<small id="cp_cnt">' + BN(curVal.length) + '/১১</small>' : '';
   var isImp = !!LS.get('eds_admin_imp');
   var admSkipHtml = isImp
     ? '<a class="btn sec" style="margin-top:10px" onclick="skipContactPhoneAdmin()">অ্যাডমিন টেস্ট: আপাতত স্কিপ করুন →</a>'
     : '';
 
-  var card = '<div style="max-width:520px;margin:10px auto 24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 20px;box-shadow:0 2px 10px rgba(0,0,0,.04)">' +
-    '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fef2f2;color:var(--or);font-size:12px;font-weight:700;margin-bottom:10px">শেষ ধাপ · সাপোর্ট ও আপডেট</div>' +
-    '<h2 style="font-size:22px;font-weight:700;line-height:1.3;margin:0 0 6px;color:var(--ink)">আপনার সচল নম্বর যোগ করুন</h2>' +
-    '<p style="font-size:14px;line-height:1.6;color:var(--mut);margin:0"><strong style="color:var(--ink);font-weight:600">মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের</strong> জন্য আপনার একটি সচল নম্বর দিন। <strong style="color:var(--ink);font-weight:600">একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</strong></p>' +
-    locBtns +
-    typePick +
-    '<div class="fl" style="margin-top:4px"><label><span>' + lbl + '</span></label><input class="in" id="cp_in" type="tel" inputmode="tel" placeholder="' + ph + '" value="' + esc(CP_STATE.val) + '" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
-    hint +
-    '<div style="height:16px"></div>' +
-    '<a class="btn" onclick="saveContactPhone()">সেভ করে এগিয়ে যান' + I.arr + '</a>' +
+  var card = '<div style="max-width:480px;margin:20px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 20px;box-shadow:0 2px 10px rgba(0,0,0,.04)">' +
+    '<h2 style="font-size:21px;font-weight:700;line-height:1.35;margin:0 0 18px;color:var(--ink)">আপনার হোয়াটসঅ্যাপ নাম্বারটি দিন</h2>' +
+    checks +
+    '<div class="fl" style="margin-top:0"><label><span>হোয়াটসঅ্যাপ নাম্বার</span>' + cntHtml + '</label><input class="in" id="cp_in" type="tel" inputmode="tel" maxlength="' + (CP_STATE.foreign ? '20' : '11') + '" placeholder="' + ph + '" value="' + esc(curVal) + '" oninput="onCpInput(this)" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
+    '<div style="height:18px"></div>' +
+    '<a class="btn" onclick="saveContactPhone()">পরবর্তী ধাপ' + I.arr + '</a>' +
     admSkipHtml +
-    '<p class="terms" style="margin-top:14px">অ্যাকাউন্ট: <b>' + esc(S.phone) + '</b> · <a data-go="logout" style="color:var(--or);cursor:pointer">লগআউট</a></p>' +
   '</div>';
 
   return topm() + '<div class="main">' + card + '</div>';
