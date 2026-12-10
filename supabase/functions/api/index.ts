@@ -546,7 +546,9 @@ function formatPubMember(m: any) {
     fb_joined: Boolean(m.fb_joined),
     fb_joined_at: m.fb_joined_at || '',
     brand_locked: Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]'))),
-    brand_unlocked: !Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]')))
+    brand_unlocked: !Boolean(m.brand_locked || (m.note && m.note.includes('[LOCKED]'))),
+    contact_phone: m.contact_phone || '',
+    contact_type: m.contact_type || ''
   };
 }
 
@@ -1364,6 +1366,43 @@ Deno.serve(async (req: Request) => {
       }));
 
       return json({ ok: true, pays: mapped });
+    }
+
+    if (action === 'save_contact_phone') {
+      let { data: member } = await supabase
+        .from('members')
+        .select('*')
+        .or(`phone.eq.${phone},email.eq.${phone}`)
+        .maybeSingle();
+      if (!member) return json({ ok: false, err: 'আগে লগইন করুন' });
+
+      const raw = String(q.contact_phone || '').trim();
+      const isForeign = Boolean(q.is_foreign);
+      const cType = q.contact_type === 'contact' ? 'contact' : 'whatsapp';
+      const cleaned = raw.replace(/[\s\-().]/g, '');
+      let finalPhone = '';
+
+      if (!isForeign) {
+        const bd = normPhone(cleaned);
+        if (!bd) return json({ ok: false, err: '১১ সংখ্যার সঠিক বাংলাদেশি নম্বর দিন (যেমন 01XXXXXXXXX)' });
+        finalPhone = bd;
+      } else {
+        const intl = cleaned.replace(/^\+?/, '');
+        if (!/^\d{7,15}$/.test(intl)) {
+          return json({ ok: false, err: 'দেশের কোডসহ সঠিক WhatsApp নম্বর দিন (যেমন +971...)' });
+        }
+        finalPhone = '+' + intl;
+      }
+
+      const { data: updated, error: upErr } = await supabase
+        .from('members')
+        .update({ contact_phone: finalPhone, contact_type: isForeign ? 'whatsapp' : cType })
+        .eq('phone', member.phone)
+        .select('*')
+        .single();
+
+      if (upErr) return json({ ok: false, err: upErr.message });
+      return json({ ok: true, member: formatPubMember(updated) });
     }
 
     // -----------------------------------------------------------------

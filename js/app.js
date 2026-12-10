@@ -333,9 +333,9 @@ function K() { return (S.c && S.c.contact) || {}; }
 function wa(text) { var n = K().whatsapp || ''; return 'https://wa.me/' + n + (text ? '?text=' + encodeURIComponent(text) : ''); }
 
 // --- ৪. পেজ নেভিগেশন ও রাউটার ---
-var CUR = '', NOHIST = ['login', 'off'];
+var CUR = '', NOHIST = ['login', 'off', 'contactphone'];
 var FLOW = { write: 'style', ready: 'style', fix: 'style', member: 'home', wait: 'home', paid: 'home', setup: 'home', policy: 'acct' };
-var BARE = ['login', 'off'];
+var BARE = ['login', 'off', 'contactphone'];
 function routeUrl(v) {
   if (location.protocol === 'file:') return '#' + (v || 'home');
   var b = '/app';
@@ -366,7 +366,15 @@ window.addEventListener('popstate', function (e) {
   go(v, true);
 });
 function goBack() { if (history.state && history.length > 1) history.back(); else go('home'); }
+function needsContactPhone() {
+  if (!S.phone || !S.tok || !paid()) return false;
+  if (LS.get('eds_admin_imp')) return false;
+  var m = M();
+  if (m && m.contact_phone) return false;
+  return !/^01\d{9}$/.test(String(S.phone || '').trim());
+}
 function go(v, fromHist) {
+  if (needsContactPhone() && ['login', 'logout', 'policy', 'off', 'contactphone'].indexOf(v) < 0) v = 'contactphone';
   if (!V[v]) v = 'home';
   var prevCur = CUR;
   if (!fromHist && v !== CUR) { if (NOHIST.indexOf(v) > -1 || !CUR) history.replaceState({ v: v }, '', routeUrl(v)); else history.pushState({ v: v }, '', routeUrl(v)); }
@@ -696,6 +704,78 @@ V.login = function () {
 
   var adminBackBtn = isFromAdminApp() ? '<a class="btn sec" href="/admin/login?pwa=1" onclick="clearFromAdminApp()" style="margin-top:14px">← অ্যাডমিন লগইনে ফিরুন</a>' : '';
   return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + adminBackBtn + '</div></div></div>';
+};
+
+var CP_STATE = { foreign: false, type: 'whatsapp', val: '' };
+function setCpForeign(f) {
+  CP_STATE.val = ($('cp_in') ? $('cp_in').value : CP_STATE.val) || '';
+  CP_STATE.foreign = !!f;
+  if (CP_STATE.foreign) CP_STATE.type = 'whatsapp';
+  rerender();
+}
+function setCpType(t) {
+  CP_STATE.val = ($('cp_in') ? $('cp_in').value : CP_STATE.val) || '';
+  CP_STATE.type = t === 'contact' ? 'contact' : 'whatsapp';
+  rerender();
+}
+function saveContactPhone() {
+  var inp = $('cp_in');
+  var raw = (inp ? inp.value : CP_STATE.val || '').trim();
+  if (!raw) return toast(CP_STATE.foreign ? 'দেশের কোডসহ WhatsApp নম্বর দিন' : 'আপনার মোবাইল বা WhatsApp নম্বর দিন', 1);
+  busy(1);
+  api('save_contact_phone', {
+    phone: S.phone,
+    contact_phone: raw,
+    contact_type: CP_STATE.foreign ? 'whatsapp' : CP_STATE.type,
+    is_foreign: CP_STATE.foreign
+  }).then(function (r) {
+    busy(0);
+    if (!r.ok) return toast(r.err || 'সেভ করা যায়নি', 1);
+    setMember(r.member);
+    CP_STATE = { foreign: false, type: 'whatsapp', val: '' };
+    toast('নম্বর সেভ হয়েছে ✓');
+    go(M().brand ? 'home' : 'setup');
+  }).catch(function (e) {
+    busy(0);
+    toast(errMsg(e), 1);
+  });
+}
+V.contactphone = function () {
+  var aside = '<aside class="apanel"><div class="brandmark"><img src="' + LOGO + '" alt="" style="width:36px;height:36px"><div>' + APPNAME + '<small>by eCom Design Solution</small></div></div><div><h2>আপনার সাপোর্ট ও <span>আপডেট</span> নিশ্চিত করুন</h2><p>মেম্বারশিপ রিনিউয়াল, জরুরি সাপোর্ট ও নতুন ফিচারের আপডেট পেতে একটি সচল যোগাযোগ নম্বর যুক্ত করুন।</p></div><div class="ag">' +
+    ((S.c && S.c.tpls) || []).filter(function (t) { return t.img; }).slice(0, 4).map(function (t) { return '<img src="' + esc(imgUrl(t.img)) + '" alt="">'; }).join('') + '</div></aside>';
+
+  var locBtns = '<div class="seg" style="margin:14px 0 12px">' +
+    '<a class="' + (!CP_STATE.foreign ? 'on' : '') + '" onclick="setCpForeign(false)">বাংলাদেশ (+880)</a>' +
+    '<a class="' + (CP_STATE.foreign ? 'on' : '') + '" onclick="setCpForeign(true)">বিদেশে আছি (Foreign)</a>' +
+  '</div>';
+
+  var typePick = !CP_STATE.foreign ? (
+    '<div style="display:flex;gap:8px;margin-bottom:12px">' +
+      '<a class="chip' + (CP_STATE.type === 'whatsapp' ? ' on' : '') + '" style="flex:1;justify-content:center;cursor:pointer" onclick="setCpType(\'whatsapp\')">যোগাযোগ ও WhatsApp</a>' +
+      '<a class="chip' + (CP_STATE.type === 'contact' ? ' on' : '') + '" style="flex:1;justify-content:center;cursor:pointer" onclick="setCpType(\'contact\')">শুধু যোগাযোগ নম্বর</a>' +
+    '</div>'
+  ) : '';
+
+  var lbl = CP_STATE.foreign
+    ? 'আপনার WhatsApp নম্বর (দেশের কোডসহ)'
+    : (CP_STATE.type === 'whatsapp' ? 'মোবাইল / WhatsApp নম্বর' : 'সচল মোবাইল নম্বর');
+  var ph = CP_STATE.foreign ? '+971501234567' : '01XXXXXXXXX';
+  var hint = CP_STATE.foreign
+    ? '<p class="terms" style="margin-top:6px;text-align:left">বিদেশ থেকে ব্যবহার করলে দেশের কোডসহ WhatsApp নম্বর দিন (যেমন: +971..., +966..., +44...)</p>'
+    : '<p class="terms" style="margin-top:6px;text-align:left">১১ সংখ্যার সচল বাংলাদেশি নম্বর দিন (যেমন: 017XXXXXXXX)</p>';
+
+  var formBody =
+    '<div class="h1">সচল <em>নম্বর</em> যোগ করুন</div>' +
+    '<div class="sub">আপনার মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের জন্য একটি সচল নম্বর দিন। একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</div>' +
+    locBtns +
+    typePick +
+    '<div class="fl"><label><span>' + lbl + '</span></label><input class="in" id="cp_in" type="tel" inputmode="tel" placeholder="' + ph + '" value="' + esc(CP_STATE.val) + '" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
+    hint +
+    '<div style="height:16px"></div>' +
+    '<a class="btn" onclick="saveContactPhone()">সেভ করে এগিয়ে যান' + I.arr + '</a>' +
+    '<p class="terms" style="margin-top:14px">লগইন করা অ্যাকাউন্ট: <b>' + esc(S.phone) + '</b> · <a data-go="logout" style="color:var(--or);cursor:pointer">লগআউট</a></p>';
+
+  return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + '</div></div></div>';
 };
 
 AFTER.login = function () {
