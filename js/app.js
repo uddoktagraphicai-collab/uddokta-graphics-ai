@@ -775,7 +775,7 @@ V.contactphone = function () {
   var card = '<div style="max-width:520px;margin:10px auto 24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 20px;box-shadow:0 2px 10px rgba(0,0,0,.04)">' +
     '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fef2f2;color:var(--or);font-size:12px;font-weight:700;margin-bottom:10px">শেষ ধাপ · সাপোর্ট ও আপডেট</div>' +
     '<h2 style="font-size:22px;font-weight:700;line-height:1.3;margin:0 0 6px;color:var(--ink)">আপনার সচল নম্বর যোগ করুন</h2>' +
-    '<p style="font-size:14px;line-height:1.55;color:var(--mut);margin:0">মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের জন্য আপনার একটি সচল নম্বর দিন। একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</p>' +
+    '<p style="font-size:14px;line-height:1.6;color:var(--mut);margin:0"><strong style="color:var(--ink);font-weight:600">মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের</strong> জন্য আপনার একটি সচল নম্বর দিন। <strong style="color:var(--ink);font-weight:600">একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</strong></p>' +
     locBtns +
     typePick +
     '<div class="fl" style="margin-top:4px"><label><span>' + lbl + '</span></label><input class="in" id="cp_in" type="tel" inputmode="tel" placeholder="' + ph + '" value="' + esc(CP_STATE.val) + '" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
