@@ -2579,16 +2579,21 @@ function payTimeMs(p) {
   var t = new Date(raw).getTime();
   return isNaN(t) ? 0 : t;
 }
+function payAccountKey(p) {
+  return String((p && p.phone) || '').trim().toLowerCase();
+}
 function buildLaterSuccessChecker(pays) {
   var latestOk = {};
   (pays || []).forEach(function (p) {
-    if (p.status !== 'সফল' || !p.phone) return;
+    var k = payAccountKey(p);
+    if (p.status !== 'সফল' || !k) return;
     var t = payTimeMs(p);
-    if (!latestOk[p.phone] || t > latestOk[p.phone]) latestOk[p.phone] = t;
+    if (!latestOk[k] || t > latestOk[k]) latestOk[k] = t;
   });
   return function (p) {
-    if (!p || !p.phone || p.status === 'সফল') return false;
-    var okT = latestOk[p.phone];
+    var k = payAccountKey(p);
+    if (!p || !k || p.status === 'সফল') return false;
+    var okT = latestOk[k];
     if (okT === undefined) return false;
     var curT = payTimeMs(p);
     return !curT || okT >= curT;
