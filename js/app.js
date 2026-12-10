@@ -334,8 +334,8 @@ function wa(text) { var n = K().whatsapp || ''; return 'https://wa.me/' + n + (t
 
 // --- ৪. পেজ নেভিগেশন ও রাউটার ---
 var CUR = '', NOHIST = ['login', 'off', 'contactphone'];
-var FLOW = { write: 'style', ready: 'style', fix: 'style', member: 'home', wait: 'home', paid: 'home', setup: 'home', policy: 'acct' };
-var BARE = ['login', 'off', 'contactphone'];
+var FLOW = { write: 'style', ready: 'style', fix: 'style', member: 'home', wait: 'home', paid: 'home', setup: 'home', policy: 'acct', contactphone: 'home' };
+var BARE = ['login', 'off'];
 function routeUrl(v) {
   if (location.protocol === 'file:') return '#' + (v || 'home');
   var b = '/app';
@@ -747,18 +747,15 @@ function saveContactPhone() {
   });
 }
 V.contactphone = function () {
-  var aside = '<aside class="apanel"><div class="brandmark"><img src="' + LOGO + '" alt="" style="width:36px;height:36px"><div>' + APPNAME + '<small>by eCom Design Solution</small></div></div><div><h2>আপনার সাপোর্ট ও <span>আপডেট</span> নিশ্চিত করুন</h2><p>মেম্বারশিপ রিনিউয়াল, জরুরি সাপোর্ট ও নতুন ফিচারের আপডেট পেতে একটি সচল যোগাযোগ নম্বর যুক্ত করুন।</p></div><div class="ag">' +
-    ((S.c && S.c.tpls) || []).filter(function (t) { return t.img; }).slice(0, 4).map(function (t) { return '<img src="' + esc(imgUrl(t.img)) + '" alt="">'; }).join('') + '</div></aside>';
-
-  var locBtns = '<div class="seg" style="margin:14px 0 12px">' +
-    '<a class="' + (!CP_STATE.foreign ? 'on' : '') + '" onclick="setCpForeign(false)">বাংলাদেশ (+880)</a>' +
-    '<a class="' + (CP_STATE.foreign ? 'on' : '') + '" onclick="setCpForeign(true)">বিদেশে আছি (Foreign)</a>' +
+  var locBtns = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 10px">' +
+    '<a class="chip' + (!CP_STATE.foreign ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:40px" onclick="setCpForeign(false)">বাংলাদেশ (+880)</a>' +
+    '<a class="chip' + (CP_STATE.foreign ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:40px" onclick="setCpForeign(true)">বিদেশে আছি (Foreign)</a>' +
   '</div>';
 
   var typePick = !CP_STATE.foreign ? (
-    '<div style="display:flex;gap:8px;margin-bottom:12px">' +
-      '<a class="chip' + (CP_STATE.type === 'whatsapp' ? ' on' : '') + '" style="flex:1;justify-content:center;cursor:pointer" onclick="setCpType(\'whatsapp\')">যোগাযোগ ও WhatsApp</a>' +
-      '<a class="chip' + (CP_STATE.type === 'contact' ? ' on' : '') + '" style="flex:1;justify-content:center;cursor:pointer" onclick="setCpType(\'contact\')">শুধু যোগাযোগ নম্বর</a>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' +
+      '<a class="chip' + (CP_STATE.type === 'whatsapp' ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:36px;font-size:13px" onclick="setCpType(\'whatsapp\')">যোগাযোগ ও WhatsApp</a>' +
+      '<a class="chip' + (CP_STATE.type === 'contact' ? ' on' : '') + '" style="justify-content:center;cursor:pointer;height:36px;font-size:13px" onclick="setCpType(\'contact\')">শুধু যোগাযোগ নম্বর</a>' +
     '</div>'
   ) : '';
 
@@ -772,22 +769,24 @@ V.contactphone = function () {
 
   var isImp = !!LS.get('eds_admin_imp');
   var admSkipHtml = isImp
-    ? ('<a class="btn sec" style="margin-top:10px" onclick="skipContactPhoneAdmin()">অ্যাডমিন টেস্ট: আপাতত স্কিপ করুন →</a>' +
-       '<p class="terms" style="margin-top:10px"><a onclick="exitAdminImp()" style="color:var(--or);font-weight:600;cursor:pointer">অ্যাডমিন প্যানেলে ফিরুন ↩</a></p>')
+    ? '<a class="btn sec" style="margin-top:10px" onclick="skipContactPhoneAdmin()">অ্যাডমিন টেস্ট: আপাতত স্কিপ করুন →</a>'
     : '';
-  var formBody =
-    '<div class="h1">সচল <em>নম্বর</em> যোগ করুন</div>' +
-    '<div class="sub">আপনার মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের জন্য একটি সচল নম্বর দিন। একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</div>' +
+
+  var card = '<div style="max-width:520px;margin:10px auto 24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 20px;box-shadow:0 2px 10px rgba(0,0,0,.04)">' +
+    '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fef2f2;color:var(--or);font-size:12px;font-weight:700;margin-bottom:10px">শেষ ধাপ · সাপোর্ট ও আপডেট</div>' +
+    '<h2 style="font-size:22px;font-weight:700;line-height:1.3;margin:0 0 6px;color:var(--ink)">আপনার সচল নম্বর যোগ করুন</h2>' +
+    '<p style="font-size:14px;line-height:1.55;color:var(--mut);margin:0">মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের জন্য আপনার একটি সচল নম্বর দিন। একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</p>' +
     locBtns +
     typePick +
-    '<div class="fl"><label><span>' + lbl + '</span></label><input class="in" id="cp_in" type="tel" inputmode="tel" placeholder="' + ph + '" value="' + esc(CP_STATE.val) + '" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
+    '<div class="fl" style="margin-top:4px"><label><span>' + lbl + '</span></label><input class="in" id="cp_in" type="tel" inputmode="tel" placeholder="' + ph + '" value="' + esc(CP_STATE.val) + '" onkeydown="if(event.key===\'Enter\')saveContactPhone()"></div>' +
     hint +
     '<div style="height:16px"></div>' +
     '<a class="btn" onclick="saveContactPhone()">সেভ করে এগিয়ে যান' + I.arr + '</a>' +
     admSkipHtml +
-    '<p class="terms" style="margin-top:14px">লগইন করা অ্যাকাউন্ট: <b>' + esc(S.phone) + '</b> · <a data-go="logout" style="color:var(--or);cursor:pointer">লগআউট</a></p>';
+    '<p class="terms" style="margin-top:14px">অ্যাকাউন্ট: <b>' + esc(S.phone) + '</b> · <a data-go="logout" style="color:var(--or);cursor:pointer">লগআউট</a></p>' +
+  '</div>';
 
-  return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + '</div></div></div>';
+  return topm() + '<div class="main">' + card + '</div>';
 };
 
 AFTER.login = function () {
