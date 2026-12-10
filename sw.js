@@ -1,5 +1,5 @@
 // EDS অ্যাপ: ইনস্টল আর অফলাইনের জন্য (অপ্টিমাইজড ও নিরাপদ ক্যাশিং)
-var C = 'ug-v50';
+var C = 'ug-v51';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
     var urls = [

@@ -1486,19 +1486,16 @@ img.sk-img-ready{animation:none;background:transparent;opacity:1}
 .pp3-mfs-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid #E4E4E7;
+  justify-content: center;
+  height: 30px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1.5px solid #E4E4E7;
   background: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1C1C1C;
   cursor: pointer;
 }
-.pp3-mfs-pill.on { border-color: #C62127; background: #FFF5F5; }
-.pp3-mfs-pill img { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; }
+.pp3-mfs-pill.on { border-color: #C62127; background: #ffffff; box-shadow: 0 0 0 2px rgba(198, 33, 39, .08); }
+.pp3-mfs-pill img { height: 20px; width: auto; max-width: 68px; object-fit: contain; display: block; }
 .pp3-numbox {
   display: flex;
   align-items: center;

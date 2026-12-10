@@ -1450,7 +1450,7 @@ function ppManualHtml(pc) {
   var activeGrp = groups.filter(function (g) { return g.items.some(function (x) { return PAYP.method === x[0]; }); })[0] || groups[0];
   var pillsHtml = M3.map(function (x) {
     var isOn = PAYP.method === x[0];
-    return '<span class="pp3-mfs-pill' + (isOn ? ' on' : '') + '" onclick="ppMethod(\'' + x[0] + '\')"><img src="' + esc(MFS_LOGO[x[0]]) + '" alt="' + esc(x[1]) + '"><span>' + esc(x[1]) + '</span></span>';
+    return '<span class="pp3-mfs-pill' + (isOn ? ' on' : '') + '" onclick="ppMethod(\'' + x[0] + '\')" title="' + esc(x[1]) + '"><img src="' + esc(MFS_LOGO[x[0]]) + '" alt="' + esc(x[1]) + '"></span>';
   }).join('');
   var numBox = activeGrp ? (
     '<div class="pp3-numbox"><b>' + esc(activeGrp.num) + '</b>' +
