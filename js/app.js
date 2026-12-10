@@ -366,12 +366,18 @@ window.addEventListener('popstate', function (e) {
   go(v, true);
 });
 function goBack() { if (history.state && history.length > 1) history.back(); else go('home'); }
+var CP_ADMIN_SKIP = false;
 function needsContactPhone() {
   if (!S.phone || !S.tok || !paid()) return false;
-  if (LS.get('eds_admin_imp')) return false;
+  if (CP_ADMIN_SKIP && LS.get('eds_admin_imp')) return false;
   var m = M();
   if (m && m.contact_phone) return false;
   return !/^01\d{9}$/.test(String(S.phone || '').trim());
+}
+function skipContactPhoneAdmin() {
+  if (!LS.get('eds_admin_imp')) return;
+  CP_ADMIN_SKIP = true;
+  go(M().brand ? 'home' : 'setup');
 }
 function go(v, fromHist) {
   if (needsContactPhone() && ['login', 'logout', 'policy', 'off', 'contactphone'].indexOf(v) < 0) v = 'contactphone';
@@ -764,6 +770,11 @@ V.contactphone = function () {
     ? '<p class="terms" style="margin-top:6px;text-align:left">বিদেশ থেকে ব্যবহার করলে দেশের কোডসহ WhatsApp নম্বর দিন (যেমন: +971..., +966..., +44...)</p>'
     : '<p class="terms" style="margin-top:6px;text-align:left">১১ সংখ্যার সচল বাংলাদেশি নম্বর দিন (যেমন: 017XXXXXXXX)</p>';
 
+  var isImp = !!LS.get('eds_admin_imp');
+  var admSkipHtml = isImp
+    ? ('<a class="btn sec" style="margin-top:10px" onclick="skipContactPhoneAdmin()">অ্যাডমিন টেস্ট: আপাতত স্কিপ করুন →</a>' +
+       '<p class="terms" style="margin-top:10px"><a onclick="exitAdminImp()" style="color:var(--or);font-weight:600;cursor:pointer">অ্যাডমিন প্যানেলে ফিরুন ↩</a></p>')
+    : '';
   var formBody =
     '<div class="h1">সচল <em>নম্বর</em> যোগ করুন</div>' +
     '<div class="sub">আপনার মেম্বারশিপ সাপোর্ট, পেমেন্ট আপডেট ও জরুরি যোগাযোগের জন্য একটি সচল নম্বর দিন। একবার সেভ করলেই আপনার সব ডিজাইন চালু হয়ে যাবে।</div>' +
@@ -773,6 +784,7 @@ V.contactphone = function () {
     hint +
     '<div style="height:16px"></div>' +
     '<a class="btn" onclick="saveContactPhone()">সেভ করে এগিয়ে যান' + I.arr + '</a>' +
+    admSkipHtml +
     '<p class="terms" style="margin-top:14px">লগইন করা অ্যাকাউন্ট: <b>' + esc(S.phone) + '</b> · <a data-go="logout" style="color:var(--or);cursor:pointer">লগআউট</a></p>';
 
   return '<div class="auth">' + aside + '<div class="aform"><div class="alogo"><img src="' + LOGO + '" alt="">' + APPNAME + '</div><div class="abox">' + formBody + '</div></div></div>';
