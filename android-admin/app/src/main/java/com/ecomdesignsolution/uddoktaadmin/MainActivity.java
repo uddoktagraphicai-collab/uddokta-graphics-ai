@@ -40,7 +40,7 @@ import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
 
-    private static final String START_URL = "https://www.ecomdesignsolution.com/admin/login?pwa=1";
+    private static final String START_URL = "https://www.ecomdesignsolution.com/admin/dash?pwa=1";
     private static final int FILE_CHOOSER_REQ = 1001;
 
     private WebView webView;
@@ -339,6 +339,26 @@ public class MainActivity extends Activity {
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                CookieManager.getInstance().flush();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                CookieManager.getInstance().flush();
+            }
+        } catch (Exception ignored) {}
+        super.onDestroy();
     }
 
     @Override

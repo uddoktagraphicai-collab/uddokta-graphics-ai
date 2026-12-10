@@ -2189,6 +2189,7 @@ html,body{overflow-x:clip;max-width:100%}
     box-shadow: none !important;
   }
   .ptr-wrap {
+    display: block;
     position: fixed;
     top: calc(12px + env(safe-area-inset-top, 0px));
     left: 50%;
@@ -2475,3 +2476,5 @@ html.bs-lock, body.bs-lock { overflow: hidden !important; }
 .bs-foot .btn:active {
   transform: scale(.985);
 }
+.ptr-wrap { display: none; }
+.ptr-circle svg { width: 20px; height: 20px; }

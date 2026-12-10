@@ -1009,6 +1009,10 @@ function adminSkeletonHtml(p) {
 window.addEventListener('beforeunload', function (e) { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function render(p, arg) {
   if (!A.tok) p = 'login';
+  else if (p === 'login') {
+    p = 'dash';
+    try { history.replaceState({ p: 'dash', a: '' }, '', routeAdmin('dash')); } catch (e) {}
+  }
   if (p !== 'login' && !isSuperAdmin() && (p === 'payments' || p === 'payflow' || p === 'withdraws' || p === 'settings')) {
     toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
     p = 'dash';
@@ -6141,6 +6145,7 @@ function initPullToRefresh() {
   A.role = LSg('ug_adm_role') || (A.tok.startsWith('sup_') ? 'super_admin' : (A.tok.startsWith('adm_') ? 'admin' : 'super_admin'));
   var h = getAdminRoute();
   var p0 = h.p || 'dash';
+  if (A.tok && p0 === 'login') p0 = 'dash';
   if (!isSuperAdmin() && (p0 === 'payments' || p0 === 'withdraws' || p0 === 'settings')) {
     p0 = 'dash';
   }
