@@ -166,7 +166,7 @@ footer a:hover{color:var(--red)}
 @media(min-width:761px){.bar{display:none}}
 
 /* live chat */
-.fab{position:fixed;right:20px;bottom:24px;z-index:35;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(180deg,#E8343B,var(--red-d));color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px -6px rgba(213,38,45,.8)}
+.fab{position:fixed;right:20px;bottom:24px;z-index:45;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(180deg,#E8343B,var(--red-d));color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px -6px rgba(213,38,45,.8)}
 .fab svg{width:26px;height:26px}
 .fab .dot{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;background:#22C55E;border:2px solid #fff}
 .fab::before,.fab::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,90,70,.9);background:rgba(213,38,45,.35);z-index:-1;animation:ring 2.2s ease-out infinite}
@@ -180,7 +180,7 @@ footer a:hover{color:var(--red)}
 .fab.open{animation:none}.fab.open::before,.fab.open::after{display:none}
 .fab.open .x{display:block}.fab.open .c,.fab.open .dot{display:none}
 @media(max-width:760px){.fab{right:14px;bottom:calc(90px + env(safe-area-inset-bottom));width:54px;height:54px}}
-.chat{position:fixed;right:20px;bottom:96px;z-index:36;width:370px;height:min(560px,calc(100vh - 130px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px -10px rgba(43,0,0,.3);display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(14px) scale(.98);transform-origin:bottom right;transition:.2s}
+.chat{position:fixed;right:20px;bottom:96px;z-index:50;width:370px;height:min(560px,calc(100vh - 170px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px -10px rgba(43,0,0,.3);display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(14px) scale(.98);transform-origin:bottom right;transition:.2s}
 .chat.on{opacity:1;pointer-events:auto;transform:none}
 .ch-top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#FFF3EB;border-bottom:1px solid var(--line)}
 .ch-top .mark{width:40px;height:40px}

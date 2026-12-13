@@ -418,204 +418,22 @@
     if (vid) openVideoModal(vid, false);
   });
 
-  // --- Live Chat (with Pre-chat Form & Backend Sync) ---
-  var chat = $('chat'), fab = $('fab'), msgs = $('msgs'), quick = $('quick');
-  var CHAT_STORAGE_KEY = 'ug_live_chat_session';
-  var chatSession = null;
-  try { chatSession = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || 'null'); } catch (e) { chatSession = null; }
-  var started = !!(chatSession && chatSession.name && chatSession.phone);
-  var lastMsgCount = 0;
-  var pollTimer = null;
-
-  var quickAnswers = {
-    'মেম্বারশিপ কীভাবে নেব?': '“মেম্বারশিপ নিন” বাটনে চাপ দিয়ে বিকাশ, নগদ বা কার্ডে ৳৩৯৯ পেমেন্ট করলেই সাথে সাথে চালু হয়ে যাবে।',
-    'কেনার আগে দেখা যাবে?': 'জি, “অ্যাপ ঘুরে দেখুন” থেকে বিনা খরচে সব স্টাইল দেখে নিতে পারবেন।',
-    'মোবাইলে চলবে?': 'জি, মোবাইল আর কম্পিউটার দুটোতেই চলে। এক মেম্বারশিপে ২টা ডিভাইস।'
-  };
-
-  function nowTime() {
-    try { return new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' }); }
-    catch (e) { return ''; }
+  // --- Live Chat (Alap AI Widget Trigger) ---
+  function openAlapChat() {
+    try {
+      if (window.AlapWidget && typeof window.AlapWidget.open === 'function') { window.AlapWidget.open(); return; }
+      var btns = document.querySelectorAll('[id*="alap" i] button, [class*="alap" i] button, button[aria-label*="chat" i]');
+      for (var i = 0; i < btns.length; i++) { btns[i].click(); return; }
+    } catch (err) {}
   }
-  function appendMsg(text, who, timeLabel) {
-    if (!msgs) return;
-    var m = document.createElement('div');
-    m.className = 'm ' + (who === 'admin' || who === 'a' ? 'a' : 'u');
-    m.textContent = text;
-    var s = document.createElement('small');
-    s.textContent = timeLabel || nowTime();
-    m.appendChild(s);
-    msgs.appendChild(m);
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  function renderChatMessages(list) {
-    if (!msgs || !Array.isArray(list)) return;
-    if (list.length === lastMsgCount) return;
-    msgs.innerHTML = '';
-    list.forEach(function (item) {
-      var t = '';
-      if (item.created_at) {
-        try { t = new Date(item.created_at).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' }); } catch (e) {}
-      }
-      appendMsg(item.message || '', item.sender === 'admin' ? 'a' : 'u', t);
-    });
-    lastMsgCount = list.length;
-  }
-
-  function pollChat() {
-    if (!started || !chatSession || !chatSession.chat_id || !U) return;
-    fetch(U + '?q=' + encodeURIComponent(JSON.stringify({ action: 'chat_messages', chat_id: chatSession.chat_id })))
-      .then(function (r) { return r.json(); })
-      .then(function (r) {
-        if (r && r.ok && Array.isArray(r.messages) && r.messages.length) {
-          renderChatMessages(r.messages);
-        }
-      }).catch(function () {});
-  }
-
-  function showChatBody() {
-    if ($('pre')) $('pre').hidden = true;
-    if (msgs) msgs.hidden = false;
-    if ($('chForm')) $('chForm').hidden = false;
-    if (msgs && !msgs.children.length && chatSession) {
-      var first = String(chatSession.name || '').split(' ')[0];
-      appendMsg('আসসালামু আলাইকুম, ' + first + '! উদ্যোক্তা গ্রাফিক্স এআই-তে স্বাগতম। কীভাবে সাহায্য করতে পারি?', 'a');
-      if (quick) {
-        quick.innerHTML = Object.keys(quickAnswers).map(function (q) {
-          return '<button type="button">' + esc(q) + '</button>';
-        }).join('');
-      }
-    }
-    pollChat();
-    if (!pollTimer) pollTimer = setInterval(function () { if (chat && chat.classList.contains('on')) pollChat(); }, 4000);
-  }
-
-  if (started) showChatBody();
-
-  function openChat() {
-    if (!chat || !fab) return;
-    chat.classList.add('on');
-    fab.classList.add('open');
-    fab.setAttribute('aria-label', 'লাইভ চ্যাট বন্ধ করুন');
-    if (started) pollChat();
-    setTimeout(function () {
-      var target = started ? $('chIn') : $('pName');
-      if (target) target.focus();
-    }, 200);
-  }
-  function closeChat() {
-    if (!chat || !fab) return;
-    chat.classList.remove('on');
-    fab.classList.remove('open');
-    fab.setAttribute('aria-label', 'লাইভ চ্যাট খুলুন');
-  }
-
-  var bnDigits = '০১২৩৪৫৬৭৮৯';
-  function normPhone(v) {
-    var d = String(v || '').replace(/[০-৯]/g, function (c) { return String(bnDigits.indexOf(c)); }).replace(/\D/g, '');
-    if (d.indexOf('880') === 0) d = d.slice(2);
-    return d;
-  }
-  function setErr(inp, el, msg) {
-    if (el) el.textContent = msg;
-    if (inp) {
-      inp.classList.toggle('bad', !!msg);
-      inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
-    }
-  }
-
-  if ($('pre')) {
-    $('pre').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var n = $('pName'), p = $('pPhone');
-      var name = n ? n.value.trim() : '';
-      var phone = normPhone(p ? p.value : '');
-      setErr(n, $('eName'), name.length < 2 ? 'আপনার নাম লিখুন' : '');
-      setErr(p, $('ePhone'), !phone ? 'মোবাইল নম্বর দিন' : (/^01[3-9]\d{8}$/.test(phone) ? '' : 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)'));
-      if (name.length < 2) { if (n) n.focus(); return; }
-      if (!/^01[3-9]\d{8}$/.test(phone)) { if (p) p.focus(); return; }
-
-      chatSession = { name: name, phone: phone, chat_id: '' };
-      started = true;
-      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatSession)); } catch (err) {}
-      showChatBody();
-      setTimeout(function () { if ($('chIn')) $('chIn').focus(); }, 100);
-
-      if (U) {
-        fetch(U, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'chat_start', name: name, phone: phone })
-        }).then(function (r) { return r.json(); }).then(function (r) {
-          if (r && r.ok && r.chat_id) {
-            chatSession.chat_id = r.chat_id;
-            try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatSession)); } catch (err) {}
-            if (Array.isArray(r.messages) && r.messages.length) renderChatMessages(r.messages);
-          }
-        }).catch(function () {});
-      }
+  if ($('footChat')) {
+    $('footChat').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      openAlapChat();
     });
   }
-
-  ['pName', 'pPhone'].forEach(function (id) {
-    var el = $(id);
-    if (!el) return;
-    el.addEventListener('input', function () {
-      el.classList.remove('bad');
-      var errEl = $(id === 'pName' ? 'eName' : 'ePhone');
-      if (errEl) errEl.textContent = '';
-    });
-  });
-
-  function sendChatMessage(text, isQuick) {
-    appendMsg(text, 'u');
-    if (quick) quick.innerHTML = '';
-    if (U && chatSession) {
-      fetch(U, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'chat_send',
-          chat_id: chatSession.chat_id || '',
-          name: chatSession.name,
-          phone: chatSession.phone,
-          message: text
-        })
-      }).then(function (r) { return r.json(); }).then(function (r) {
-        if (r && r.ok && r.chat_id && !chatSession.chat_id) {
-          chatSession.chat_id = r.chat_id;
-          try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatSession)); } catch (err) {}
-        }
-      }).catch(function () {});
-    }
-    if (isQuick && quickAnswers[text]) {
-      setTimeout(function () { appendMsg(quickAnswers[text], 'a'); }, 700);
-    }
-  }
-
-  if (fab) fab.addEventListener('click', function () { chat && chat.classList.contains('on') ? closeChat() : openChat(); });
-  if ($('chX')) $('chX').addEventListener('click', closeChat);
-  if ($('footChat')) $('footChat').addEventListener('click', function (e) { e.preventDefault(); openChat(); });
-  if (quick) {
-    quick.addEventListener('click', function (e) {
-      var b = e.target && e.target.closest ? e.target.closest('button') : null;
-      if (!b) return;
-      sendChatMessage(b.textContent, true);
-    });
-  }
-  if ($('chForm')) {
-    $('chForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var inp = $('chIn');
-      var v = inp ? inp.value.trim() : '';
-      if (!v) return;
-      if (inp) inp.value = '';
-      sendChatMessage(v, false);
-    });
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { lbClose(); closeVideoModal(); closeChat(); }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { lbClose(); closeVideoModal(); }
   });
 
   // --- Recent Joiner Toast (Real Member Data + Realistic Fallback) ---
@@ -650,10 +468,6 @@
       return;
     }
     toastRunning = true;
-    if (chat && chat.classList.contains('on')) {
-      setTimeout(showToast, 2500);
-      return;
-    }
     var item = joiners[ti++ % joiners.length];
     var fn = String(item.first_name || 'সদস্য').trim();
     var dist = String(item.district || '').trim();
