@@ -436,31 +436,10 @@
     if (ev.key === 'Escape') { lbClose(); closeVideoModal(); }
   });
 
-  // --- Recent Joiner Toast (Real Member Data + Realistic Fallback) ---
+  // --- Recent Joiner Toast (Live Dynamic: Today's Last 20 Paid Members Only) ---
   var toast = $('toast'), tBar = $('tBar');
-  var FALLBACK_JOINERS = [
-    { first_name: 'রাকিব', district: 'বগুড়া', time_ago: '২ মিনিট আগে' },
-    { first_name: 'সাইফুল', district: 'কুমিল্লা', time_ago: '৫ মিনিট আগে' },
-    { first_name: 'তানভীর', district: 'সিলেট', time_ago: '৮ মিনিট আগে' },
-    { first_name: 'মাহমুদ', district: 'খুলনা', time_ago: '১২ মিনিট আগে' },
-    { first_name: 'আরিফ', district: 'রাজশাহী', time_ago: '১৫ মিনিট আগে' },
-    { first_name: 'নাঈম', district: 'ময়মনসিংহ', time_ago: '১৯ মিনিট আগে' },
-    { first_name: 'হাসান', district: 'চট্টগ্রাম', time_ago: '২৪ মিনিট আগে' },
-    { first_name: 'ফারহান', district: 'ঢাকা', time_ago: '২৯ মিনিট আগে' },
-    { first_name: 'ইমরান', district: 'বরিশাল', time_ago: '৩৩ মিনিট আগে' },
-    { first_name: 'শাকিল', district: 'রংপুর', time_ago: '৩৮ মিনিট আগে' },
-    { first_name: 'মেহেদী', district: 'গাজীপুর', time_ago: '৪২ মিনিট আগে' },
-    { first_name: 'জাহিদ', district: 'নারায়ণগঞ্জ', time_ago: '৪৭ মিনিট আগে' },
-    { first_name: 'সাব্বির', district: 'যশোর', time_ago: '৫৩ মিনিট আগে' },
-    { first_name: 'আশরাফুল', district: 'নোয়াখালী', time_ago: '৫৮ মিনিট আগে' },
-    { first_name: 'নাজমুল', district: 'টাঙ্গাইল', time_ago: '১ ঘণ্টা আগে' },
-    { first_name: 'কামরুল', district: 'ফেনী', time_ago: '১ ঘণ্টা আগে' },
-    { first_name: 'মাসুদ', district: 'দিনাজপুর', time_ago: '২ ঘণ্টা আগে' },
-    { first_name: 'রিফাত', district: 'কক্সবাজার', time_ago: '২ ঘণ্টা আগে' }
-  ];
-  var joiners = FALLBACK_JOINERS.slice();
-  var ti = 0, SHOW = 5000, toastRunning = false;
-  function nextToastGap() { return 6500 + Math.floor(Math.random() * 5000); }
+  var joiners = [];
+  var ti = 0, SHOW = 5000, GAP = 7000, toastRunning = false;
 
   function showToast() {
     if (!toast || !tBar || !joiners.length || activeCfg.floating.toast_enabled === false) {
@@ -482,11 +461,9 @@
     toast.classList.add('on');
     setTimeout(function () {
       toast.classList.remove('on');
-      setTimeout(showToast, nextToastGap());
+      setTimeout(showToast, GAP);
     }, SHOW);
   }
-
-  setTimeout(showToast, 3500);
 
   function loadRecentJoiners() {
     if (!U) return;
@@ -497,6 +474,10 @@
           joiners = r.joiners;
           ti = 0;
           if (!toastRunning) setTimeout(showToast, 2500);
+        } else {
+          joiners = [];
+          toastRunning = false;
+          if (toast) toast.classList.remove('on');
         }
       }).catch(function () {});
   }

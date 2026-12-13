@@ -818,16 +818,16 @@ Deno.serve(async (req: Request) => {
         const mins = Math.max(1, Math.floor(ms / 60000));
         if (mins < 60) return `${toBnNum(mins)} মিনিট আগে`;
         const hrs = Math.floor(mins / 60);
-        if (hrs < 24) return `${toBnNum(hrs)} ঘণ্টা আগে`;
-        const days = Math.floor(hrs / 24);
-        return `${toBnNum(days)} দিন আগে`;
+        return `${toBnNum(hrs)} ঘণ্টা আগে`;
       };
+      const todayStartIso = new Date(`${todayDhaka()}T00:00:00+06:00`).toISOString();
       const { data: pays } = await supabase
         .from('payments')
         .select('done_at,created_at,members!inner(brand,biz)')
         .in('status', ['success', 'সফল'])
+        .gte('created_at', todayStartIso)
         .order('created_at', { ascending: false })
-        .limit(10);
+        .limit(20);
 
       const joiners = (pays || []).map((p: any) => {
         const m = p.members || {};
@@ -838,7 +838,7 @@ Deno.serve(async (req: Request) => {
         return { first_name: firstName, district, time_ago: relBn(ts) };
       });
       return json({ ok: true, joiners }, 200, {
-        'Cache-Control': 'public, max-age=60, s-maxage=120'
+        'Cache-Control': 'public, max-age=30, s-maxage=60'
       });
     }
 
