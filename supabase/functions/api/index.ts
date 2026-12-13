@@ -3224,7 +3224,7 @@ Deno.serve(async (req: Request) => {
           const encrypted = await encryptIpnData({ TestPing: true, Timestamp: Date.now() }, ipnSecret);
           const dec = await decryptIpnData(encrypted, ipnSecret);
           if (!dec || dec.TestPing !== true) throw new Error('ডিক্রিপশন মেলেনি');
-          const selfUrl = `${url.origin}${url.pathname.replace(/\/+$/, '')}/IPNReceive`;
+          const selfUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/api/IPNReceive`;
           const res = await fetch(selfUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
