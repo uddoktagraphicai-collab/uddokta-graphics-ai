@@ -876,7 +876,7 @@ function side() {
   var isSup = isSuperAdmin();
   var filteredNav = NAV.filter(function (n) {
     if (n[0] === 'grp') return true;
-    if (!isSup && (n[0] === 'payments' || n[0] === 'payflow' || n[0] === 'withdraws' || n[0] === 'settings')) return false;
+    if (!isSup && n[0] === 'settings') return false;
     return true;
   });
   var roleLabel = isSup ? 'সুপার অ্যাডমিন' : 'অ্যাডমিন';
@@ -924,7 +924,7 @@ function getAdminRoute() {
 }
 function nav(p, arg) {
   if (A.dirty) return confirmBox('সেভ না করে চলে যাবেন?', 'এই পেজে যে পরিবর্তন করেছেন, সেটা সেভ হয়নি।', 'সেভ ছাড়াই যান', function () { A.dirty = false; nav(p, arg); }, 1);
-  if (!isSuperAdmin() && (p === 'payments' || p === 'payflow' || p === 'withdraws' || p === 'settings')) {
+  if (!isSuperAdmin() && p === 'settings') {
     return toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
   }
   history.pushState({ p: p, a: arg }, '', routeAdmin(p, arg));
@@ -1013,7 +1013,7 @@ function render(p, arg) {
     p = 'dash';
     try { history.replaceState({ p: 'dash', a: '' }, '', routeAdmin('dash')); } catch (e) {}
   }
-  if (p !== 'login' && !isSuperAdmin() && (p === 'payments' || p === 'payflow' || p === 'withdraws' || p === 'settings')) {
+  if (p !== 'login' && !isSuperAdmin() && p === 'settings') {
     toast('এই সেকশনটি শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত', 1);
     p = 'dash';
     history.replaceState({ p: 'dash', a: '' }, '', routeAdmin('dash'));
@@ -1107,7 +1107,7 @@ function doLogin() {
     LSs('ug_adm_role', A.role);
     var h = getAdminRoute();
     var p0 = h.p && h.p !== 'login' ? h.p : 'dash';
-    if (!isSuperAdmin() && (p0 === 'payments' || p0 === 'withdraws' || p0 === 'settings')) {
+    if (!isSuperAdmin() && p0 === 'settings') {
       p0 = 'dash';
     }
     history.replaceState({ p: p0, a: h.a || '' }, '', routeAdmin(p0, h.a));
@@ -2855,7 +2855,7 @@ function credMsg(r) {
   var L = [
     'অভিনন্দন! আপনার উদ্যোক্তা গ্রাফিক্স AI প্রিমিয়াম মেম্বারশিপ চালু হয়েছে।',
     '',
-    'অ্যাপ লিংক: ' + (r.app_link || 'https://www.ecomdesignsolution.com/app'),
+    'অ্যাপ লিংক: ' + (r.app_link || 'https://ecomdesignsolution.com/app/login'),
     (isMail ? 'Gmail: ' : 'মোবাইল নম্বর: ') + id,
     r.password ? ('পাসওয়ার্ড: ' + r.password) : 'পাসওয়ার্ড: আপনার আগের পাসওয়ার্ড (মনে না থাকলে লগইন পেজে "পাসওয়ার্ড ভুলে গেছেন?" চাপুন)'
   ];
@@ -2895,6 +2895,11 @@ function showCredModal(r) {
 function regenCred(ph) {
   confirmBox('নতুন পাসওয়ার্ড তৈরি করবেন?', '<b>' + esc(ph) + '</b>-এর জন্য নতুন ৬ ডিজিটের পাসওয়ার্ড তৈরি হবে। আগের পাসওয়ার্ড আর কাজ করবে না।', 'হ্যাঁ, নতুন তৈরি করুন', function () {
     call('a_member_gen_pass', { phone: ph }, 'নতুন পাসওয়ার্ড তৈরি হয়েছে ✓').then(function (r) {
+      if (A.data && Array.isArray(A.data.members)) {
+        var m = A.data.members.find(function (x) { return x.phone === ph; });
+        if (m) { m.verified = true; m.hasPassword = true; }
+      }
+      rer();
       setTimeout(function () { showCredModal(r); }, 300);
     }).catch(function () {});
   });
@@ -4086,7 +4091,7 @@ var DEFAULT_LANDING_CONFIG = {
     request_title: 'আমাদের একটা অনুরোধ',
     request_text: 'পুরো ভিডিও না দেখে দয়া করে মেম্বারশিপ নেবেন না। আমরা চাই আপনি বুঝে-শুনে সিদ্ধান্ত নিন।',
     try_text: 'অ্যাপ ঘুরে দেখুন',
-    try_url: '/app/home',
+    try_url: '/app/style',
     cta_text: 'মেম্বারশিপ নিন',
     cta_url: '#price',
     bg_images: [
@@ -4123,7 +4128,7 @@ var DEFAULT_LANDING_CONFIG = {
       { img: 'images/landing/sample-jewelry.jpg', alt: 'গহনার হালাল বিজ্ঞাপন' }
     ],
     try_text: 'অ্যাপ ঘুরে দেখুন',
-    try_url: '/app/home',
+    try_url: '/app/style',
     cta_text: 'মেম্বারশিপ নিন',
     cta_url: '#price'
   },
@@ -4160,7 +4165,7 @@ var DEFAULT_LANDING_CONFIG = {
     pay_note: 'বিকাশ, নগদ বা কার্ডে পেমেন্ট, সাথে সাথে চালু',
     pay_img: 'images/landing/pay-banner.webp',
     try_text: 'কেনার আগে অ্যাপটা ঘুরে দেখুন',
-    try_url: '/app/home'
+    try_url: '/app/style'
   },
   footer: {
     brand_name: 'উদ্যোক্তা গ্রাফিক্স এআই',
@@ -5317,7 +5322,7 @@ P.payflow = function () {
       '</div>' +
       '<div class="pn" style="padding:18px;margin-bottom:14px"><div class="h3">অনুমোদনের পর লগইন মেসেজ</div>' +
         '<div class="g2">' +
-          f('app_link', 'অ্যাপ লিংক', 'খালি থাকলে সেটিংসের অ্যাপ URL', 'https://www.ecomdesignsolution.com/app') +
+          f('app_link', 'অ্যাপ লিংক (লগইন)', 'খালি থাকলে সরাসরি /app/login যাবে', 'https://ecomdesignsolution.com/app/login') +
           f('cred_video', 'লগইন গাইড ভিডিও URL', 'খালি = মেসেজে যোগ হবে না', 'https://youtu.be/...') +
         '</div>' +
       '</div>' +

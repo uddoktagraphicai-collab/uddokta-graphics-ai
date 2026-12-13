@@ -2305,14 +2305,14 @@ function boot() {
     if (S.phone && !S.tok) { ['eds_phone', 'eds_m'].forEach(LS.del); }
     S.phone = ''; S.tok = ''; S.member = null;
   }
-  var start = getRoute() || 'home', back = /[?&]pay=back/.test(location.search), backFail = /[?&]st=fail/.test(location.search);
+  var start = getRoute() || 'home', back = /[?&]pay=back/.test(location.search), backOk = /[?&]st=ok/.test(location.search), backFail = /[?&]st=fail/.test(location.search);
   if (start === 'login' && S.phone && S.tok) {
     start = 'home';
     try { history.replaceState(null, '', routeUrl('home')); } catch (e) {}
   }
   var backTxMatch = location.search.match(/[?&]tx=([^&]+)/);
   if (backTxMatch && backTxMatch[1]) { try { S.lastTx = decodeURIComponent(backTxMatch[1]); LS.set('eds_last_tx', S.lastTx); } catch (e) {} }
-  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = backFail ? 'payfail' : 'wait'; S.epsBack = true; }
+  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = backFail ? 'payfail' : (backOk ? 'paid' : 'wait'); S.epsBack = true; }
     var entry = '';
   if (start === 'checkout') { entry = 'checkout'; start = 'home'; }
   if (['terms', 'privacy', 'refund'].indexOf(start) > -1) { S.policy = start; start = 'policy'; }
@@ -2344,7 +2344,11 @@ function boot() {
     else if (['home', 'style', 'guide', 'member', 'login', 'acct'].indexOf(CUR) > -1) rerender();
   }).catch(function (e) { if (!S.c) go('off'); else toast(errMsg(e), 1); });
   // লগইন ছাড়া EPS পেমেন্ট করে ফিরলে: claim টোকেন দিয়ে অটো-লগইন
-  if (back && !(S.phone && S.tok)) tryClaim();
+  if (back && !(S.phone && S.tok)) {
+    tryClaim().then(function (cr) {
+      if (backOk && (!cr || !cr.ok) && CUR !== 'paid') go('paid');
+    });
+  }
   if (S.phone && S.tok) {
     api('me', { phone: S.phone, tok: S.tok }).then(function (r) {
       if (!r || !r.ok) return;

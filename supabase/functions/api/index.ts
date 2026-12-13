@@ -638,9 +638,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: stRow } = await supabase.from('settings').select('value').eq('key', 'app_url').single();
-    let appUrl = stRow?.value || Deno.env.get('APP_URL') || '';
+    let appUrl = String(stRow?.value || Deno.env.get('APP_URL') || '').trim().replace(/\/+$/, '');
     if (!appUrl) {
-      appUrl = 'https://www.ecomdesignsolution.com/app';
+      appUrl = 'https://ecomdesignsolution.com/app';
+    } else if (!/\/app$/i.test(appUrl)) {
+      appUrl = appUrl.replace(/\/app\/.*$/i, '') + '/app';
     }
 
     const isOk = verifyStatus === 'success' || verifyStatus === 'সফল';
@@ -1917,10 +1919,10 @@ Deno.serve(async (req: Request) => {
         });
         const monthRev = curMonthPays.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
 
-        const recent = isSuperAdmin ? (payList || []).slice(0, 6).map((p: any) => ({
+        const recent = (payList || []).slice(0, 6).map((p: any) => ({
           ...formatAdminPayment(p),
           brand: brandOf[p.phone] || ''
-        })) : [];
+        }));
 
         return json({
           ok: true,
@@ -1931,9 +1933,9 @@ Deno.serve(async (req: Request) => {
           soon: soonCount,
           newWeek: newWeekCount,
           made: totalMade,
-          pending: isSuperAdmin ? pendingCount : 0,
-          revMonth: isSuperAdmin ? monthRev : 0,
-          revTotal: isSuperAdmin ? totalRev : 0,
+          pending: pendingCount,
+          revMonth: monthRev,
+          revTotal: totalRev,
           top: stList || [],
           recent
         });
@@ -2312,22 +2314,17 @@ Deno.serve(async (req: Request) => {
       }
 
       if (action === 'a_payments') {
-        if (!isSuperAdmin) {
-          return json({ ok: false, err: 'পেমেন্ট সেকশন শুধুমাত্র সুপার অ্যাডমিনের জন্য সংরক্ষিত' }, 403);
-        }
         const list = await fetchAllRows(supabase, 'payments', 'created_at', false);
         return json({ ok: true, list: (list || []).map(formatAdminPayment) });
       }
 
       if (action === 'a_pay_check') {
-        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const res = await verifyPayment(supabase, q.id);
         return json(res);
       }
 
       // পেমেন্ট ম্যানুয়াল অনুমোদন (অপেক্ষায় থাকা পেমেন্ট ম্যানুয়ালি পেইড ও মেম্বারশিপ সক্রিয় করা)
       if (action === 'a_pay_approve') {
-        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const payId = String(q.id || '').trim();
         if (!payId) return json({ ok: false, err: 'পেমেন্ট আইডি দিন' });
 
@@ -2390,6 +2387,8 @@ Deno.serve(async (req: Request) => {
 
         await logActivity(supabase, 'পেমেন্ট ম্যানুয়াল অনুমোদন', `আইডি: ${payId}, ফোন: ${payRow.phone}, টাকা: ৳${payRow.amount}${newPass ? ' · লগইন পাসওয়ার্ড তৈরি' : ''}`);
         const flowCfg = parsePayFlow(stMap.pay_flow);
+        const loginBase = String(flowCfg.app_link || stMap.app_url || 'https://ecomdesignsolution.com/app').trim().replace(/\/+$/, '');
+        const loginLink = /\/login$/i.test(loginBase) ? loginBase : (loginBase.replace(/\/app\/.*$/i, '/app') + '/login');
         return json({
           ok: true,
           status: 'success',
@@ -2398,7 +2397,7 @@ Deno.serve(async (req: Request) => {
           expiry: mem ? newExpiry : '',
           password: newPass,
           has_password: hasPass,
-          app_link: flowCfg.app_link || stMap.app_url || 'https://www.ecomdesignsolution.com/app',
+          app_link: loginLink,
           cred_video: flowCfg.cred_video || '',
           fb_group: flowCfg.fb_group || ''
         });
@@ -2420,6 +2419,8 @@ Deno.serve(async (req: Request) => {
         const gMap: Record<string, string> = {};
         (gSt || []).forEach((r: any) => (gMap[r.key] = r.value));
         const gFlow = parsePayFlow(gMap.pay_flow);
+        const gLoginBase = String(gFlow.app_link || gMap.app_url || 'https://ecomdesignsolution.com/app').trim().replace(/\/+$/, '');
+        const gLoginLink = /\/login$/i.test(gLoginBase) ? gLoginBase : (gLoginBase.replace(/\/app\/.*$/i, '/app') + '/login');
         await logActivity(supabase, 'মেম্বারের নতুন পাসওয়ার্ড তৈরি', `ফোন/ইমেইল: ${gMem.phone}`);
         return json({
           ok: true,
@@ -2428,7 +2429,7 @@ Deno.serve(async (req: Request) => {
           expiry: gMem.expiry || '',
           password: gPass,
           has_password: true,
-          app_link: gFlow.app_link || gMap.app_url || 'https://www.ecomdesignsolution.com/app',
+          app_link: gLoginLink,
           cred_video: gFlow.cred_video || '',
           fb_group: gFlow.fb_group || ''
         });
@@ -2436,7 +2437,6 @@ Deno.serve(async (req: Request) => {
 
       // মেম্বারের জন্য সরাসরি ম্যানুয়াল পেমেন্ট/অর্ডার এন্ট্রি
       if (action === 'a_pay_add') {
-        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const ph = normPhone(q.phone);
         if (!ph) return json({ ok: false, err: '১১ সংখ্যার সঠিক মোবাইল নম্বর দিন' });
 
@@ -2491,7 +2491,6 @@ Deno.serve(async (req: Request) => {
 
       // পেমেন্ট/অর্ডার রেকর্ড ডিলিট (ড্যাশবোর্ড আয় ও সফল মেম্বারশিপ মেয়াদ রিক্যালকুলেট হবে)
       if (action === 'a_pay_del') {
-        if (!isSuperAdmin) return json({ ok: false, err: 'অননুমোদিত অ্যাকশন (শুধুমাত্র সুপার অ্যাডমিন)' }, 403);
         const payId = String(q.id || '').trim();
         if (!payId) return json({ ok: false, err: 'পেমেন্ট আইডি দিন' });
 
@@ -3615,7 +3614,8 @@ async function verifyPayment(supabase: any, tx: string) {
 
     const { error: mErr } = await supabase.from('members').update({
       expiry: newExpiry,
-      status: 'paid'
+      status: 'paid',
+      verified: true
     }).eq('phone', p.phone);
     if (mErr) return { ok: false, err: 'মেম্বারশিপ আপডেট ব্যর্থ: ' + mErr.message };
 

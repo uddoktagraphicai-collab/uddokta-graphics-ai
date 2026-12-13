@@ -27,6 +27,7 @@
     if (location.protocol === 'file:' && s.charAt(0) === '/') {
       if (s.indexOf('/app/login') === 0) return 'app/login/index.html';
       if (s.indexOf('/app/checkout') === 0) return 'app/checkout/index.html';
+      if (s.indexOf('/app/style') === 0) return 'app/style/index.html';
       if (s.indexOf('/app/home') === 0) return 'app/home/index.html';
       if (s.indexOf('/app') === 0) return 'app.html';
     }
@@ -71,7 +72,7 @@
       request_title: 'আমাদের একটা অনুরোধ',
       request_text: 'পুরো ভিডিও না দেখে দয়া করে মেম্বারশিপ নেবেন না। আমরা চাই আপনি বুঝে-শুনে সিদ্ধান্ত নিন।',
       try_text: 'অ্যাপ ঘুরে দেখুন',
-      try_url: '/app/home',
+      try_url: '/app/style',
       cta_text: 'মেম্বারশিপ নিন',
       cta_url: '#price',
       bg_images: [
@@ -108,7 +109,7 @@
         { img: 'images/landing/sample-jewelry.jpg', alt: 'গহনার হালাল বিজ্ঞাপন' }
       ],
       try_text: 'অ্যাপ ঘুরে দেখুন',
-      try_url: '/app/home',
+      try_url: '/app/style',
       cta_text: 'মেম্বারশিপ নিন',
       cta_url: '#price'
     },
@@ -145,7 +146,7 @@
       pay_note: 'বিকাশ, নগদ বা কার্ডে পেমেন্ট, সাথে সাথে চালু',
       pay_img: 'images/landing/pay-banner.webp',
       try_text: 'কেনার আগে অ্যাপটা ঘুরে দেখুন',
-      try_url: '/app/home'
+      try_url: '/app/style'
     },
     footer: {
       brand_name: 'উদ্যোক্তা গ্রাফিক্স এআই',
