@@ -668,7 +668,7 @@ Deno.serve(async (req: Request) => {
         return json({ ok: false, err: 'ভুল রিকোয়েস্ট' }, 400);
       }
       const getAct = String(q.action || '');
-      if (getAct !== 'lp' && getAct !== 'content') {
+      if (getAct !== 'lp' && getAct !== 'content' && getAct !== 'recent_joiners' && getAct !== 'chat_messages') {
         return json({ ok: false, err: 'এই অ্যাকশনের জন্য POST মেথড ব্যবহার করুন' }, 405);
       }
     } else {
@@ -807,6 +807,113 @@ Deno.serve(async (req: Request) => {
       }, 200, {
         'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
       });
+    }
+
+    if (action === 'recent_joiners') {
+      const toBnNum = (n: number) => String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+      const relBn = (iso: string) => {
+        const ms = Date.now() - new Date(iso).getTime();
+        const mins = Math.max(1, Math.floor(ms / 60000));
+        if (mins < 60) return `${toBnNum(mins)} মিনিট আগে`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `${toBnNum(hrs)} ঘণ্টা আগে`;
+        const days = Math.floor(hrs / 24);
+        return `${toBnNum(days)} দিন আগে`;
+      };
+      const { data: pays } = await supabase
+        .from('payments')
+        .select('done_at,created_at,members!inner(brand,biz)')
+        .in('status', ['success', 'সফল'])
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      const joiners = (pays || []).map((p: any) => {
+        const m = p.members || {};
+        const rawBrand = String(m.brand || '').trim();
+        const firstName = rawBrand ? rawBrand.split(/\s+/)[0] : 'নতুন উদ্যোক্তা';
+        const district = String(m.biz || '').trim();
+        const ts = p.done_at || p.created_at || new Date().toISOString();
+        return { first_name: firstName, district, time_ago: relBn(ts) };
+      });
+      return json({ ok: true, joiners }, 200, {
+        'Cache-Control': 'public, max-age=60, s-maxage=120'
+      });
+    }
+
+    if (action === 'chat_start') {
+      const name = String(q.name || '').trim();
+      const bnD = '০১২৩৪৫৬৭৮৯';
+      let ph = String(q.phone || '').replace(/[০-৯]/g, (c) => String(bnD.indexOf(c))).replace(/\D/g, '');
+      if (ph.startsWith('880')) ph = ph.slice(2);
+      if (name.length < 2) return json({ ok: false, err: 'আপনার নাম লিখুন' }, 400);
+      if (!/^01[3-9]\d{8}$/.test(ph)) return json({ ok: false, err: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন' }, 400);
+
+      const { data: existing } = await supabase
+        .from('live_chats')
+        .select('id')
+        .eq('phone', ph)
+        .eq('status', 'open')
+        .order('last_message_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      let chatId = existing?.id;
+      if (!chatId) {
+        const { data: created, error: cErr } = await supabase
+          .from('live_chats')
+          .insert({ name, phone: ph, status: 'open', unread_admin: 0 })
+          .select('id')
+          .single();
+        if (cErr || !created) return json({ ok: false, err: cErr?.message || 'চ্যাট শুরু করা যায়নি' }, 500);
+        chatId = created.id;
+      }
+      const { data: msgs } = await supabase
+        .from('live_chat_messages')
+        .select('sender,message,created_at')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true });
+      return json({ ok: true, chat_id: chatId, messages: msgs || [] });
+    }
+
+    if (action === 'chat_send') {
+      const message = String(q.message || '').trim();
+      let chatId = String(q.chat_id || '').trim();
+      if (!message) return json({ ok: false, err: 'মেসেজ লিখুন' }, 400);
+      if (!chatId) {
+        const name = String(q.name || '').trim() || 'ভিজিটর';
+        const bnD = '০১২৩৪৫৬৭৮৯';
+        let ph = String(q.phone || '').replace(/[০-৯]/g, (c) => String(bnD.indexOf(c))).replace(/\D/g, '');
+        if (ph.startsWith('880')) ph = ph.slice(2);
+        if (!/^01[3-9]\d{8}$/.test(ph)) return json({ ok: false, err: 'সঠিক মোবাইল নম্বর দিন' }, 400);
+        const { data: created } = await supabase
+          .from('live_chats')
+          .insert({ name, phone: ph, status: 'open', unread_admin: 1 })
+          .select('id')
+          .single();
+        chatId = created?.id || '';
+      }
+      if (!chatId) return json({ ok: false, err: 'চ্যাট সেশন পাওয়া যায়নি' }, 400);
+      const { error: mErr } = await supabase
+        .from('live_chat_messages')
+        .insert({ chat_id: chatId, sender: 'user', message });
+      if (mErr) return json({ ok: false, err: mErr.message }, 500);
+      const { data: curChat } = await supabase.from('live_chats').select('unread_admin').eq('id', chatId).maybeSingle();
+      await supabase
+        .from('live_chats')
+        .update({ last_message_at: new Date().toISOString(), unread_admin: (curChat?.unread_admin || 0) + 1 })
+        .eq('id', chatId);
+      return json({ ok: true, chat_id: chatId });
+    }
+
+    if (action === 'chat_messages') {
+      const chatId = String(q.chat_id || '').trim();
+      if (!chatId) return json({ ok: false, err: 'chat_id প্রয়োজন' }, 400);
+      const { data: msgs } = await supabase
+        .from('live_chat_messages')
+        .select('sender,message,created_at')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true });
+      return json({ ok: true, messages: msgs || [] });
     }
 
     // -----------------------------------------------------------------
@@ -3294,6 +3401,44 @@ Deno.serve(async (req: Request) => {
         if (stMirrorErr) return json({ ok: false, err: stMirrorErr.message });
 
         await logActivity(supabase, 'ল্যান্ডিং পেজ কন্ট্রোল (CMS)', 'ল্যান্ডিং পেজের সেকশন ও কনটেন্ট পরিবর্তন করা হয়েছে');
+        return json({ ok: true });
+      }
+
+      if (action === 'a_chats') {
+        const { data: chats, error } = await supabase
+          .from('live_chats')
+          .select('id,name,phone,status,unread_admin,created_at,last_message_at')
+          .order('last_message_at', { ascending: false })
+          .limit(100);
+        if (error) return json({ ok: false, err: error.message });
+        return json({ ok: true, chats: chats || [] });
+      }
+
+      if (action === 'a_chat_messages') {
+        const chatId = String(q.chat_id || '').trim();
+        if (!chatId) return json({ ok: false, err: 'chat_id প্রয়োজন' });
+        await supabase.from('live_chats').update({ unread_admin: 0 }).eq('id', chatId);
+        const { data: msgs, error } = await supabase
+          .from('live_chat_messages')
+          .select('id,sender,message,created_at')
+          .eq('chat_id', chatId)
+          .order('created_at', { ascending: true });
+        if (error) return json({ ok: false, err: error.message });
+        return json({ ok: true, messages: msgs || [] });
+      }
+
+      if (action === 'a_chat_reply') {
+        const chatId = String(q.chat_id || '').trim();
+        const message = String(q.message || '').trim();
+        if (!chatId || !message) return json({ ok: false, err: 'chat_id এবং message প্রয়োজন' });
+        const { error } = await supabase
+          .from('live_chat_messages')
+          .insert({ chat_id: chatId, sender: 'admin', message });
+        if (error) return json({ ok: false, err: error.message });
+        await supabase
+          .from('live_chats')
+          .update({ last_message_at: new Date().toISOString(), unread_admin: 0 })
+          .eq('id', chatId);
         return json({ ok: true });
       }
 

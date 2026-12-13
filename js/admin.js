@@ -831,7 +831,7 @@ function typeConfirmBox(title, text, targetPhrase, yesTxt, fn, danger) {
 var NAV = [
   ['grp', 'পরিচালনা'], ['dash', 'ড্যাশবোর্ড', 'dash'], ['members', 'মেম্বার', 'users'], ['payments', 'পেমেন্ট', 'pay'], ['payflow', 'পেমেন্ট ফ্লো', 'pay'], ['withdraws', 'উইথড্র ও ব্যালেন্স', 'wallet'],
   ['grp', 'স্টাইল ও কমান্ড'], ['styles', 'স্টাইল ও ঘর', 'grid'], ['base', 'বেস কমান্ড', 'cmd'], ['cats', 'ক্যাটাগরি', 'tag'], ['biz', 'ব্যবসার ধরন', 'biz'],
-  ['grp', 'ওয়েবসাইট ও কন্টেন্ট'], ['landing', 'ল্যান্ডিং পেজ কন্ট্রোল', 'globe'], ['texts', 'অ্যাপের সব লেখা', 'text'], ['posts', 'আপডেট পোস্ট', 'post'], ['contact', 'গাইড ও যোগাযোগ', 'help'], ['policies', 'পলিসি', 'doc'], ['fixes', 'ঠিক করার লাইন', 'fix'],
+  ['grp', 'ওয়েবসাইট ও কন্টেন্ট'], ['landing', 'ল্যান্ডিং পেজ কন্ট্রোল', 'globe'], ['livechat', 'লাইভ চ্যাট ইনবক্স', 'help'], ['texts', 'অ্যাপের সব লেখা', 'text'], ['posts', 'আপডেট পোস্ট', 'post'], ['contact', 'গাইড ও যোগাযোগ', 'help'], ['policies', 'পলিসি', 'doc'], ['fixes', 'ঠিক করার লাইন', 'fix'],
   ['grp', 'সিস্টেম'], ['settings', 'সেটিংস', 'gear'], ['log', 'অ্যাক্টিভিটি লগ', 'hist']
 ];
 var OWNER = { member: 'members', style: 'styles' };
@@ -4067,189 +4067,119 @@ function lSave() {
   call('a_save', { tab: E.t, rows: rows }, 'সেভ হয়েছে ✓').then(function () { A.dirty = false; A.data[E.t] = null; render(E.t); }).catch(function () {});
 }
 
-// --- ১৩.৫ ল্যান্ডিং পেজ সেকশন কন্ট্রোল (Landing Page CMS) ---
+// --- ১৩.৫ ল্যান্ডিং পেজ সেকশন কন্ট্রোল (Landing Page CMS v2) ---
 var DEFAULT_LANDING_CONFIG = {
-  "header": {
-    "logo": "images/logo-wordmark.png",
-    "logo_alt": "উদ্যোক্তা গ্রাফিক্স AI লোগো",
-    "favicon": "images/logo-icon.png",
-    "login_text": "লগইন",
-    "login_url": "https://www.ecomdesignsolution.com/app/login",
-    "try_text": "ঘুরে দেখুন",
-    "try_url": "/app/home"
+  version: 2,
+  header: {
+    logo: 'images/landing/logo-mark.webp',
+    logo_alt: 'উদ্যোক্তা গ্রাফিক্স এআই লোগো',
+    login_text: 'লগইন',
+    login_url: '/app/login',
+    cta_text: 'মেম্বারশিপ নিন',
+    cta_url: '#price'
   },
-  "hero": {
-    "title_pre": "এক ",
-    "title_hl": "টাকায়",
-    "sub_line": "প্রফেশনাল গ্রাফিক্স",
-    "tag": "উদ্যোক্তাদের জন্য",
-    "btn_text": "মেম্বারশিপ নিন",
-    "btn_link": "#price",
-    "try_text": "আগে ফ্রি ঘুরে দেখুন →",
-    "try_url": "/app/home",
-    "trust_text": "কোনো ডিজাইন স্কিল লাগবে না · মোবাইলেই ১ মিনিটে",
-    "video_btn_top": "মেম্বারশিপ নেওয়ার",
-    "video_btn_bold": "ভিডিও দেখুন",
-    "video_mob_text": "মেম্বারশিপ নেওয়ার ভিডিও দেখুন",
-    "video_id": "9reRzmlS6Tw",
-    "img_left": "images/WhatsApp_Image_2026-10-29_at_2_40_20_PM.jpg",
-    "img_right": "images/699479716_953024277650243_4535624584844698246_n_51qr7.jpg",
-    "img_center": "images/WhatsApp_Image_2026-10-29_at_2_40_21_PM.jpg"
-  },
-  "notice": {
-    "title": "জেনে রাখুন:",
-    "text": "এটা ডিজাইনারের বিকল্প না। নতুন উদ্যোক্তার প্রতিদিনের পোস্ট সহজ করতেই এটা বানানো।"
-  },
-  "compare": {
-    "title_pre": "পার্থক্যটা ",
-    "title_hl": "নিজেই দেখুন",
-    "items": [
-      {
-        "back_img": "images/compare-honey-chatgpt.jpg",
-        "back_alt": "মধুর বিজ্ঞাপন, সাধারণ ChatGPT-তে বানানো",
-        "back_label": "সাধারণ ChatGPT",
-        "front_img": "images/compare-honey-system.jpg",
-        "front_alt": "মধুর বিজ্ঞাপন, উদ্যোক্তা গ্রাফিক্স AI দিয়ে বানানো",
-        "front_label": "উদ্যোক্তা গ্রাফিক্স AI"
-      },
-      {
-        "back_img": "images/compare-meril-chatgpt.jpg",
-        "back_alt": "সাবানের বিজ্ঞাপন, সাধারণ ChatGPT-তে বানানো",
-        "back_label": "সাধারণ ChatGPT",
-        "front_img": "images/compare-meril-system.jpg",
-        "front_alt": "সাবানের বিজ্ঞাপন, উদ্যোক্তা গ্রাফিক্স AI দিয়ে বানানো",
-        "front_label": "উদ্যোক্তা গ্রাফিক্স AI"
-      }
+  hero: {
+    tagline: 'হালাল গ্রাফিক্সে বারাকাপূর্ণ ব্যবসার সহযোগী',
+    title: 'উদ্যোক্তা গ্রাফিক্স এআই',
+    video_id: '',
+    video_btn_text: 'ভিডিওটা চালু করুন',
+    request_title: 'আমাদের একটা অনুরোধ',
+    request_text: 'পুরো ভিডিও না দেখে দয়া করে মেম্বারশিপ নেবেন না। আমরা চাই আপনি বুঝে-শুনে সিদ্ধান্ত নিন।',
+    try_text: 'অ্যাপ ঘুরে দেখুন',
+    try_url: '/app/home',
+    cta_text: 'মেম্বারশিপ নিন',
+    cta_url: '#price',
+    bg_images: [
+      'images/landing/sample-oil.jpg',
+      'images/landing/compare-halal-honey.jpg',
+      'images/landing/sample-jewelry.jpg',
+      'images/landing/sample-denim.jpg'
     ]
   },
-  "features": [
-    { "title": "মোবাইল বা কম্পিউটার", "desc": "যেকোনোটাতেই চলবে" },
-    { "title": "কোনো স্কিল লাগবে না", "desc": "জীবনে ডিজাইন না করলেও পারবেন" },
-    { "title": "ফ্রিতেই দিনে ২–৩টা", "desc": "ChatGPT-এর ফ্রি অ্যাকাউন্টেই" },
-    { "title": "সময় মাত্র ১ মিনিট", "desc": "স্টাইল বাছুন, লিখুন, ডিজাইন রেডি" },
-    { "title": "যেকোনো প্রোডাক্টে", "desc": "খাবার, পোশাক, কসমেটিকস, সবকিছুতে" },
-    { "title": "২টা ডিভাইসে এক্সেস", "desc": "এক মেম্বারশিপে দুই ডিভাইস" }
-  ],
-  "howto": {
-    "title_pre": "দেখুন ",
-    "title_hl": "কীভাবে কাজ করে",
-    "subtitle": "মোবাইলে পুরো প্রক্রিয়া, শুরু থেকে ডিজাইন পর্যন্ত",
-    "thumb": "images/howto-thumb.jpg",
-    "caption": "ভিডিও দেখুন",
-    "video_id": "9wIIBjkVdpo"
-  },
-  "gallery": {
-    "title_pre": "এরকম ডিজাইন ",
-    "title_hl": "আপনিও",
-    "title_post": " বানাবেন",
-    "subtitle_html": "<b>মোবাইল</b> দিয়েই হবে, সময় লাগবে মাত্র <b>১ মিনিট</b>",
-    "btn_text": "মেম্বারশিপ নিন",
-    "btn_link": "#price",
-    "items": [
-      { "img": "images/699479716_953024277650243_4535624584844698246_n_3xd0b.jpg", "alt": "প্রিমিয়াম প্রেজেন্টেশন" },
-      { "img": "images/WhatsApp_Image_2026-10-29_at_2_40_20_PM-2.jpg", "alt": "গিফট এন্ড পার্সেপশন" },
-      { "img": "images/WhatsApp_Image_2026-10-29_at_2_40_22_PM.jpg", "alt": "এন্টারটেইনমেন্ট এন্ড ইমোশন" },
-      { "img": "images/Sundarban-Honey-web.jpg", "alt": "প্রিমিয়াম এনভায়রনমেন্ট" },
-      { "img": "images/Moringa-Powder-Supermarket-web.jpg", "alt": "সেলিং উইথ সুপারশপ" },
-      { "img": "images/Natural-Beetroot-Freshness-Ad.jpg", "alt": "অর্গানিক লাইফ স্টাইল" },
-      { "img": "images/Premium_Ghee_Splash_Product_Ad.jpg", "alt": "প্রোডাক্ট এনভায়রনমেন্ট" },
-      { "img": "images/WhatsApp_Image_2026-10-29_at_2_40_21_PM.jpg", "alt": "আরও অনেক স্টাইল" }
+  compare: {
+    title_pre: 'হালাল মানে ',
+    title_hl: 'কোয়ালিটিতে',
+    title_post: ' ছাড় নয়',
+    subtitle: 'বাজারে সচরাচর যে ডিজাইন দেখা যায়, আর একই পণ্যে আমাদের হালাল ডিজাইন। পাশাপাশি রেখে নিজেই বিচার করুন।',
+    left_label: 'বাজারের সাধারণ ডিজাইন',
+    left_img: 'images/landing/compare-ordinary-honey.jpg',
+    left_alt: 'মধুর বিজ্ঞাপন, বাজারের সাধারণ ধাঁচে',
+    right_label: 'আমাদের হালাল ডিজাইন',
+    right_img: 'images/landing/compare-halal-honey.jpg',
+    right_alt: 'মধুর বিজ্ঞাপন, উদ্যোক্তা গ্রাফিক্স এআই দিয়ে বানানো',
+    points: [
+      { title: 'হালাল পথে প্রচার', text: 'কোনো মুখ, নারী বা শরীর ছাড়াই আপনার পণ্য তুলে ধরা হয়, যেন প্রচার করেও থাকতে পারেন নিশ্চিন্ত।' },
+      { title: 'কোয়ালিটিতে আপস নেই', text: 'প্রিমিয়াম পরিবেশ, আলো আর সাজানো লেখায় আপনার পণ্যই হয়ে ওঠে মূল আকর্ষণ।' },
+      { title: 'ব্যবসায় বারাকা', text: 'হালাল উপার্জনের নিয়তে করা প্রতিটা প্রচার হোক আপনার ব্যবসার বারাকার উসিলা।' }
     ]
   },
-  "reviews": {
-    "title_pre": "কাস্টমাররা ",
-    "title_hl": "কী বলছেন",
-    "subtitle": "আসল কাস্টমারদের ভিডিও",
-    "swipe_hint": "← সোয়াইপ করে দেখুন →",
-    "items": [
-      { "id": "9wIIBjkVdpo", "name": "ডেমো কাস্টমার ১", "biz": "ডেমো ভিডিও · পরে আসল ভিডিও বসবে" },
-      { "id": "9wIIBjkVdpo", "name": "ডেমো কাস্টমার ২", "biz": "ডেমো ভিডিও · পরে আসল ভিডিও বসবে" },
-      { "id": "9wIIBjkVdpo", "name": "ডেমো কাস্টমার ৩", "biz": "ডেমো ভিডিও · পরে আসল ভিডিও বসবে" },
-      { "id": "9wIIBjkVdpo", "name": "ডেমো কাস্টমার ৪", "biz": "ডেমো ভিডিও · পরে আসল ভিডিও বসবে" },
-      { "id": "9wIIBjkVdpo", "name": "ডেমো কাস্টমার ৫", "biz": "ডেমো ভিডিও · পরে আসল ভিডিও বসবে" }
-    ]
-  },
-  "pricing": {
-    "title_line1": "একটা ডিজাইনের খরচে",
-    "title_hl": "১ বছরের ডিজাইন",
-    "plan_name": "বার্ষিক মেম্বারশিপ",
-    "price": "৳৩৯৯",
-    "period": "/ ১ বছর",
-    "per_pre": "প্রতিটা ডিজাইনের খরচ ",
-    "per_hl": "১ টাকার",
-    "per_post": " চেয়েও কম",
-    "features": [
-      "সব স্টাইল এক্সেস",
-      "ডেডিকেটেড ব্র্যান্ড ভিজ্যুয়াল ডিরেকশন",
-      "ধাপে ধাপে ভিডিও গাইডলাইন",
-      "নতুন স্টাইল আসলে সাথে সাথে পাবেন"
+  samples: {
+    title_pre: 'প্রতিটা পণ্যে ',
+    title_hl: 'একই মান',
+    subtitle: 'খাবার, পোশাক, গহনা, সব ধরনের পণ্যের জন্য হালাল, প্রিমিয়াম উপস্থাপন।',
+    items: [
+      { img: 'images/landing/sample-oil.jpg', alt: 'সরিষার তেলের হালাল বিজ্ঞাপন' },
+      { img: 'images/landing/sample-denim.jpg', alt: 'ডেনিমের হালাল বিজ্ঞাপন' },
+      { img: 'images/landing/sample-jewelry.jpg', alt: 'গহনার হালাল বিজ্ঞাপন' }
     ],
-    "btn_text": "মেম্বারশিপ নিন →",
-    "btn_link": "https://www.ecomdesignsolution.com/app/checkout",
-    "pay_title": "অটোমেটিক পেমেন্ট:",
-    "pay_text": "বিকাশ, নগদ বা কার্ড। পেমেন্ট হলেই সাথে সাথে চালু।",
-    "banner_img": "images/pay-light-mobile.png",
-    "try_pre": "কেনার আগে ",
-    "try_link_text": "অ্যাপটা ঘুরে দেখুন",
-    "try_link_url": "https://www.ecomdesignsolution.com/app/home"
+    try_text: 'অ্যাপ ঘুরে দেখুন',
+    try_url: '/app/home',
+    cta_text: 'মেম্বারশিপ নিন',
+    cta_url: '#price'
   },
-  "faqs": {
-    "title": "কমন জিজ্ঞাসা",
-    "btn_text": "মেম্বারশিপ নিন",
-    "btn_link": "#price",
-    "items": [
-      { "q": "পেমেন্ট কীভাবে করব?", "a": "বিকাশ, নগদ বা কার্ড দিয়ে অ্যাপেই। পেমেন্ট হলেই সাথে সাথে চালু।" },
-      { "q": "কেনার আগে দেখে নিতে পারব?", "a": "হ্যাঁ। সব স্টাইল ঘুরে দেখতে পারবেন। কমান্ড বানাতে মেম্বারশিপ লাগবে।" },
-      { "q": "লোগো আর প্রোডাক্টের ছবি কোথায় দেব?", "a": "কমান্ড পেস্ট করার সময় ChatGPT-তেই ছবি অ্যাটাচ করবেন।" },
-      { "q": "ডিজাইন পছন্দ না হলে?", "a": "অ্যাপে রেডি লাইন আছে। কপি করে একই চ্যাটে দিলেই ঠিক হবে।" },
-      { "q": "এক অ্যাকাউন্টে কয়টা ব্র্যান্ড?", "a": "একটা অ্যাকাউন্টে একটা ব্র্যান্ড।" },
-      { "q": "মোবাইলে চলবে?", "a": "হ্যাঁ। মোবাইলের ব্রাউজারেই পুরো অ্যাপ চলে।" }
+  reviews: {
+    title_pre: 'যাঁরা হালাল পথে ',
+    title_hl: 'প্রচার',
+    title_post: ' করছেন',
+    subtitle: 'আসল কাস্টমারদের ভিডিও রিভিউ',
+    items: [
+      { name: 'শাকিল আহমেদ', city: 'বরিশাল', video_id: 'Nwp1zpcri5s', thumb: 'images/landing/review-shakil.jpg' },
+      { name: 'ওমর ফারুক আরিফ চৌধুরী', city: 'শেরপুর', video_id: '4eO_5BSZjWg', thumb: 'images/landing/review-omar.jpg' },
+      { name: 'বনি ইসরাইল বিহন', city: 'রংপুর', video_id: 'c2y7dpCv2w0', thumb: 'images/landing/review-boni.jpg' }
     ]
   },
-  "footer": {
-    "messenger_text": "WhatsApp",
-    "messenger_url": "https://wa.me/8801978376462",
-    "messenger_show": true,
-    "phone": "01978-376462",
-    "email": "uddoktagraphicai@gmail.com",
-    "address": "ঢাকা, বাংলাদেশ",
-    "terms_text": "শর্তাবলি",
-    "terms_url": "https://www.ecomdesignsolution.com/app/terms",
-    "privacy_text": "প্রাইভেসি পলিসি",
-    "privacy_url": "https://www.ecomdesignsolution.com/app/privacy",
-    "refund_text": "রিফান্ড পলিসি",
-    "refund_url": "https://www.ecomdesignsolution.com/app/refund",
-    "copyright": "উদ্যোক্তা গ্রাফিক্স AI · by eCom Design Solution"
+  price: {
+    title_line1: 'সারা বছরের',
+    title_line2: 'হালাল প্রচার,',
+    title_hl: 'এক মেম্বারশিপে',
+    subtitle: 'এক মেম্বারশিপে সারা বছর আপনার প্রতিদিনের প্রচার হবে হালাল আর প্রিমিয়াম। মোবাইল বা কম্পিউটার, দুই ডিভাইসেই চলবে।',
+    know_label: 'জেনে রাখুন:',
+    know_text: 'এটা ডিজাইনারের বিকল্প না। নতুন উদ্যোক্তার প্রতিদিনের পোস্ট সহজ করতেই এটা বানানো।',
+    card_kicker: 'বার্ষিক মেম্বারশিপ',
+    amount: '৳৩৯৯',
+    period: '/ বছর',
+    features: [
+      'সব স্টাইল এক্সেস',
+      'ডেডিকেটেড ব্র্যান্ড ভিজ্যুয়াল ডিরেকশন',
+      'ধাপে ধাপে ভিডিও গাইডলাইন',
+      'নতুন স্টাইল আসলে সাথে সাথে পাবেন',
+      'এক মেম্বারশিপে ২টা ডিভাইস'
+    ],
+    cta_text: 'মেম্বারশিপ নিন',
+    cta_url: '/app/checkout',
+    pay_note: 'বিকাশ, নগদ বা কার্ডে পেমেন্ট, সাথে সাথে চালু',
+    pay_img: 'images/landing/pay-banner.webp',
+    try_text: 'কেনার আগে অ্যাপটা ঘুরে দেখুন',
+    try_url: '/app/home'
   },
-  "overview": {
-    "title_pre": "অ্যাপের ভেতরে ",
-    "title_hl": "কী আছে দেখুন",
-    "app_name": "উদ্যোক্তা গ্রাফিক্স AI",
-    "app_sub": "by eCom Design Solution",
-    "icon": "images/logo-icon.png",
-    "tags": "ফ্রি ঘুরে দেখা যায়, মোবাইল ও কম্পিউটার, পুরোটা বাংলায়",
-    "desc": "অ্যাপে ঢুকে স্টাইল বাছুন, দুই লাইন লিখুন, কমান্ড কপি করে ChatGPT-তে দিন। কেনার আগে সব স্টাইল ফ্রিতে ঘুরে দেখতে পারবেন।",
-    "btn_text": "ফ্রি ঘুরে দেখুন",
-    "btn_link": "/app/home",
-    "shots": [
-      { "img": "images/app-overview-1.jpg", "alt": "অ্যাপের হোম স্ক্রিন ও ক্যাটাগরি" },
-      { "img": "images/app-overview-2.jpg", "alt": "স্টাইল বাছাইয়ের স্ক্রিন" },
-      { "img": "images/app-overview-3.jpg", "alt": "২-লাইনের সহজ ফর্ম" },
-      { "img": "images/app-overview-4.jpg", "alt": "রেডি কমান্ড ও ChatGPT কপি স্ক্রিন" }
-    ]
+  footer: {
+    brand_name: 'উদ্যোক্তা গ্রাফিক্স এআই',
+    desc: 'হালাল গ্রাফিক্সে বারাকাপূর্ণ ব্যবসার সহযোগী উদ্যোক্তা গ্রাফিক্স এআই।',
+    app_heading: 'অ্যাপ',
+    contact_heading: 'যোগাযোগ',
+    chat_label: 'লাইভ চ্যাট',
+    phone: '+৮৮০ ১৯৭৮-৩৭৬৪৬২',
+    copyright: '© ২০২৬ উদ্যোক্তা গ্রাফিক্স এআই · eCom Design Solution'
   },
-  "visibility": {
-    "hero": true,
-    "overview": true,
-    "notice": true,
-    "compare": true,
-    "features": true,
-    "howto": true,
-    "gallery": true,
-    "reviews": true,
-    "pricing": true,
-    "faqs": true,
-    "footer": true
+  floating: {
+    bar_amount: '৳৩৯৯',
+    bar_label: 'বার্ষিক মেম্বারশিপ',
+    bar_cta_text: 'মেম্বারশিপ নিন',
+    bar_cta_url: '#price',
+    toast_enabled: true,
+    chat_enabled: true,
+    chat_title: 'উদ্যোক্তা গ্রাফিক্স এআই',
+    chat_status: 'অনলাইন · সাধারণত কয়েক মিনিটে উত্তর'
   }
 };
 
@@ -4258,36 +4188,22 @@ A.landingConfig = null;
 
 function mergeLandingConfig(saved) {
   var def = JSON.parse(JSON.stringify(DEFAULT_LANDING_CONFIG));
-  if (!saved || typeof saved !== 'object') return def;
-  if ((saved.pains || saved.steps) && !saved.compare && !saved.features && !saved.header) {
-    return def;
-  }
-  var res = {
-    header: Object.assign({}, def.header, saved.header || {}),
-    hero: Object.assign({}, def.hero, saved.hero || {}),
-    notice: Object.assign({}, def.notice, saved.notice || {}),
-    compare: Object.assign({}, def.compare, saved.compare || {}),
-    features: (Array.isArray(saved.features) && saved.features.length) ? saved.features : def.features,
-    howto: Object.assign({}, def.howto, saved.howto || {}),
-    gallery: Object.assign({}, def.gallery, saved.gallery || {}),
-    overview: Object.assign({}, def.overview, saved.overview || {}),
-    reviews: Object.assign({}, def.reviews, saved.reviews || {}),
-    pricing: Object.assign({}, def.pricing, saved.pricing || {}),
-    faqs: Object.assign({}, def.faqs, saved.faqs || {}),
-    footer: Object.assign({}, def.footer, saved.footer || {}),
-    visibility: Object.assign({}, def.visibility, saved.visibility || {})
-  };
-  if (!Array.isArray(res.compare.items) || !res.compare.items.length) res.compare.items = def.compare.items;
-  if (!Array.isArray(res.gallery.items) || !res.gallery.items.length) res.gallery.items = def.gallery.items;
-  if (!Array.isArray(res.overview.shots)) res.overview.shots = [];
-  if (!Array.isArray(res.reviews.items)) res.reviews.items = def.reviews.items;
-  if (!Array.isArray(res.pricing.features) || !res.pricing.features.length) res.pricing.features = def.pricing.features;
-  if (!Array.isArray(res.faqs.items) || !res.faqs.items.length) res.faqs.items = def.faqs.items;
-  return res;
+  if (!saved || typeof saved !== 'object' || saved.version !== 2) return def;
+  ['header', 'hero', 'compare', 'samples', 'reviews', 'price', 'footer', 'floating'].forEach(function (k) {
+    if (saved[k] && typeof saved[k] === 'object') {
+      Object.keys(saved[k]).forEach(function (sub) {
+        if (saved[k][sub] !== undefined && saved[k][sub] !== null) {
+          def[k][sub] = saved[k][sub];
+        }
+      });
+    }
+  });
+  def.version = 2;
+  return def;
 }
 
 P.landing = function () {
-  if (A.landingConfig && A.landingConfig.hero && A.landingConfig.compare) {
+  if (A.landingConfig && A.landingConfig.version === 2) {
     return Promise.resolve(drawLandingUi());
   }
   var postgrestUrl = 'https://jfrpvijkfcsfewtljnah.supabase.co/rest/v1/landing_config?id=eq.main&select=data';
@@ -4319,18 +4235,14 @@ function drawLandingUi() {
   var cfg = A.landingConfig = mergeLandingConfig(A.landingConfig);
   var tab = A.landingTab || 'hero';
   var TABS = [
-    ['hero', 'হিরো ও জেনে রাখুন'],
-    ['header', 'হেডার ও লোগো'],
-    ['compare', 'তুলনা (' + BN(cfg.compare.items.length) + ')'],
-    ['features', 'পাওয়ার কার্ড (' + BN(cfg.features.length) + ')'],
-    ['overview', 'অ্যাপ ওভারভিউ (' + BN(cfg.overview.shots.length) + ')'],
-    ['howto', 'কীভাবে কাজ করে ভিডিও'],
-    ['gallery', 'গ্যালারি (' + BN(cfg.gallery.items.length) + ')'],
-    ['reviews', 'রিভিউ ভিডিও (' + BN(cfg.reviews.items.length) + ')'],
-    ['pricing', 'দাম ও পেমেন্ট'],
-    ['faqs', 'প্রশ্নোত্তর (' + BN(cfg.faqs.items.length) + ')'],
-    ['footer', 'ফুটার ও Messenger'],
-    ['visibility', 'সেকশন চালু/বন্ধ']
+    ['hero', '১. হিরো ও ভিডিও'],
+    ['header', '২. হেডার ও লোগো'],
+    ['compare', '৩. তুলনা ও পয়েন্ট'],
+    ['samples', '৪. নমুনা (' + BN(cfg.samples.items.length) + ')'],
+    ['reviews', '৫. রিভিউ ভিডিও (' + BN(cfg.reviews.items.length) + ')'],
+    ['price', '৬. মেম্বারশিপ ও দাম'],
+    ['footer', '৭. ফুটার'],
+    ['floating', '৮. চ্যাট ও ভাসমান বার']
   ];
 
   var tabsHtml = '<div class="chips2" style="margin-bottom:16px">' + TABS.map(function (t) {
@@ -4344,17 +4256,13 @@ function drawLandingUi() {
 
 function getLandingTabHtml(t, cfg) {
   if (t === 'header') return landingHeaderHtml(cfg.header);
-  if (t === 'hero') return landingHeroHtml(cfg.hero, cfg.notice);
+  if (t === 'hero') return landingHeroHtml(cfg.hero);
   if (t === 'compare') return landingCompareHtml(cfg.compare);
-  if (t === 'features') return landingFeaturesHtml(cfg.features);
-  if (t === 'overview') return landingOverviewHtml(cfg.overview);
-  if (t === 'howto') return landingHowtoHtml(cfg.howto);
-  if (t === 'gallery') return landingGalleryHtml(cfg.gallery);
+  if (t === 'samples') return landingSamplesHtml(cfg.samples);
   if (t === 'reviews') return landingReviewsHtml(cfg.reviews);
-  if (t === 'pricing') return landingPricingHtml(cfg.pricing);
-  if (t === 'faqs') return landingFaqsHtml(cfg.faqs);
+  if (t === 'price') return landingPriceHtml(cfg.price);
   if (t === 'footer') return landingFooterHtml(cfg.footer);
-  if (t === 'visibility') return landingVisibilityHtml(cfg.visibility);
+  if (t === 'floating') return landingFloatingHtml(cfg.floating);
   return '';
 }
 
@@ -4382,373 +4290,188 @@ function lpImgField(label, imgVal, onUrlInput, onUploadExpr, onResetExpr, size) 
     '<div style="flex:1;min-width:200px"><div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap">' +
     '<label class="btn sm sec" style="cursor:pointer;margin:0">' + I.upl + 'ছবি আপলোড<input type="file" accept="image/*" style="display:none" onchange="' + onUploadExpr + '"></label>' +
     '<button type="button" class="btn sm red" onclick="' + onResetExpr + '">ডিফল্ট রিসেট</button></div>' +
-    '<input class="in" value="' + esc(imgVal || '') + '" placeholder="images/... অথবা https://..." oninput="' + onUrlInput + '"></div></div></div>';
+    '<input class="in" value="' + esc(imgVal || '') + '" placeholder="images/landing/... অথবা https://..." oninput="' + onUrlInput + '"></div></div></div>';
 }
 
 function landingHeaderHtml(hd) {
   hd = hd || {};
-  return '<div class="h3">হেডার ও ব্র্যান্ড লোগো</div>' +
-    lpImgField('হেডার লোগো (wordmark)', hd.logo, 'A.landingConfig.header.logo=this.value;setDirty()', 'uploadLandingFile(\'header\',\'logo\',this,\'landing/brand\')', 'resetLandingFile(\'header\',\'logo\')', 72) +
-    lpImgField('ব্রাউজার ট্যাব আইকন (Favicon)', hd.favicon, 'A.landingConfig.header.favicon=this.value;setDirty()', 'uploadLandingFile(\'header\',\'favicon\',this,\'landing/brand\')', 'resetLandingFile(\'header\',\'favicon\')', 48) +
+  return '<div class="h3">হেডার ও লোগো</div>' +
+    lpImgField('হেডার লোগো (বাম পাশে শুধু লোগো)', hd.logo, 'A.landingConfig.header.logo=this.value;setDirty()', 'uploadLandingFile(\'header\',\'logo\',this,\'landing/brand\')', 'resetLandingFile(\'header\',\'logo\')', 64) +
     '<div class="g2">' +
     '<div class="fl"><label><span>লোগো Alt টেক্সট</span></label><input class="in" value="' + esc(hd.logo_alt || '') + '" oninput="A.landingConfig.header.logo_alt=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>লগইন বাটনের লেখা</span></label><input class="in" value="' + esc(hd.login_text || '') + '" oninput="A.landingConfig.header.login_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লগইন URL</span></label><input class="in" value="' + esc(hd.login_url || '') + '" oninput="A.landingConfig.header.login_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ডান পাশের লাল বাটনের লেখা</span></label><input class="in" value="' + esc(hd.cta_text || '') + '" oninput="A.landingConfig.header.cta_text=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>লগইন বাটনের URL</span></label><input class="in" value="' + esc(hd.login_url || '') + '" oninput="A.landingConfig.header.login_url=this.value;setDirty()"></div>' +
-    '<div class="g2">' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(hd.try_text || '') + '" placeholder="ঘুরে দেখুন" oninput="A.landingConfig.header.try_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের URL</span></label><input class="in" value="' + esc(hd.try_url || '') + '" placeholder="/app/home" oninput="A.landingConfig.header.try_url=this.value;setDirty()"></div>' +
-    '</div>';
+    '<div class="fl"><label><span>লাল বাটনের লিংক</span></label><input class="in" value="' + esc(hd.cta_url || '') + '" oninput="A.landingConfig.header.cta_url=this.value;setDirty()"></div>';
 }
 
-function landingHeroHtml(h, n) {
-  h = h || {}; n = n || {};
-  return '<div class="h3">হিরো সেকশন</div>' +
+function landingHeroHtml(h) {
+  h = h || {};
+  var bgs = Array.isArray(h.bg_images) ? h.bg_images : DEFAULT_LANDING_CONFIG.hero.bg_images;
+  var bgHtml = bgs.map(function (src, i) {
+    return lpImgField('হিরো ব্লার ব্যাকগ্রাউন্ড ছবি ' + BN(i + 1), src, 'A.landingConfig.hero.bg_images[' + i + ']=this.value;setDirty()', 'uploadHeroBg(' + i + ',this)', 'resetHeroBg(' + i + ')', 54);
+  }).join('');
+  return '<div class="h3">প্রথম স্ক্রিন (হিরো, ভিডিও ও অনুরোধ বক্স)</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>বড় শিরোনাম (শুরুর অংশ)</span></label><input class="in" value="' + esc(h.title_pre || '') + '" oninput="A.landingConfig.hero.title_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>বড় শিরোনাম (হাইলাইট অংশ)</span></label><input class="in" value="' + esc(h.title_hl || '') + '" oninput="A.landingConfig.hero.title_hl=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>দ্বিতীয় লাইন</span></label><input class="in" value="' + esc(h.sub_line || '') + '" oninput="A.landingConfig.hero.sub_line=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>হাইলাইট ট্যাগ ("উদ্যোক্তাদের জন্য")</span></label><input class="in" value="' + esc(h.tag || '') + '" oninput="A.landingConfig.hero.tag=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্রাইমারি বাটনের লেখা</span></label><input class="in" value="' + esc(h.btn_text || '') + '" oninput="A.landingConfig.hero.btn_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্রাইমারি বাটনের লিংক</span></label><input class="in" value="' + esc(h.btn_link || '') + '" oninput="A.landingConfig.hero.btn_link=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(h.try_text || '') + '" placeholder="আগে ফ্রি ঘুরে দেখুন →" oninput="A.landingConfig.hero.try_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লিংক</span></label><input class="in" value="' + esc(h.try_url || '') + '" placeholder="/app/home" oninput="A.landingConfig.hero.try_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ট্যাগলাইন (ওপরের ছোট লাইন)</span></label><input class="in" value="' + esc(h.tagline || '') + '" oninput="A.landingConfig.hero.tagline=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মূল শিরোনাম (বড় করে)</span></label><input class="in" value="' + esc(h.title || '') + '" oninput="A.landingConfig.hero.title=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মূল ভিডিও (YouTube ID/লিংক অথবা MP4 URL)</span></label><input class="in" value="' + esc(h.video_id || '') + '" placeholder="খালি রাখলে প্লেসহোল্ডার দেখাবে" oninput="A.landingConfig.hero.video_id=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ভিডিও প্লে বাটনের লেখা</span></label><input class="in" value="' + esc(h.video_btn_text || '') + '" oninput="A.landingConfig.hero.video_btn_text=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>হিরো ট্রাস্ট লাইন (বাটনের নিচে)</span></label><input class="in" value="' + esc(h.trust_text || '') + '" placeholder="কোনো ডিজাইন স্কিল লাগবে না · মোবাইলেই ১ মিনিটে" oninput="A.landingConfig.hero.trust_text=this.value;setDirty()"></div>' +
-    '<div class="h3" style="margin-top:16px">হিরো ভিডিও পপআপ বাটন</div>' +
+    '<div class="h3" style="margin-top:16px">আমাদের একটা অনুরোধ বক্স</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>YouTube ভিডিও ID বা লিংক</span></label><input class="in" value="' + esc(h.video_id || '') + '" placeholder="9reRzmlS6Tw" oninput="A.landingConfig.hero.video_id=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>মোবাইল ভিডিও বাটন লেখা</span></label><input class="in" value="' + esc(h.video_mob_text || '') + '" oninput="A.landingConfig.hero.video_mob_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ল্যাপটপ বাটন উপরের লাইন</span></label><input class="in" value="' + esc(h.video_btn_top || '') + '" oninput="A.landingConfig.hero.video_btn_top=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ল্যাপটপ বাটন বোল্ড লাইন</span></label><input class="in" value="' + esc(h.video_btn_bold || '') + '" oninput="A.landingConfig.hero.video_btn_bold=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>বক্সের শিরোনাম</span></label><input class="in" value="' + esc(h.request_title || '') + '" oninput="A.landingConfig.hero.request_title=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন লিংক লেখা</span></label><input class="in" value="' + esc(h.try_text || '') + '" oninput="A.landingConfig.hero.try_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন URL</span></label><input class="in" value="' + esc(h.try_url || '') + '" oninput="A.landingConfig.hero.try_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাল বাটনের লেখা</span></label><input class="in" value="' + esc(h.cta_text || '') + '" oninput="A.landingConfig.hero.cta_text=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="h3" style="margin-top:16px">হিরো ৩টা ফ্যান ডিজাইন ছবি</div>' +
-    lpImgField('মাঝের প্রধান ছবি (Center)', h.img_center, 'A.landingConfig.hero.img_center=this.value;setDirty()', 'uploadLandingFile(\'hero\',\'img_center\',this,\'landing/hero\')', 'resetLandingFile(\'hero\',\'img_center\')', 70) +
-    lpImgField('বামের ছবি (Left)', h.img_left, 'A.landingConfig.hero.img_left=this.value;setDirty()', 'uploadLandingFile(\'hero\',\'img_left\',this,\'landing/hero\')', 'resetLandingFile(\'hero\',\'img_left\')', 60) +
-    lpImgField('ডানের ছবি (Right)', h.img_right, 'A.landingConfig.hero.img_right=this.value;setDirty()', 'uploadLandingFile(\'hero\',\'img_right\',this,\'landing/hero\')', 'resetLandingFile(\'hero\',\'img_right\')', 60) +
-    '<div class="h3" style="margin-top:16px">জেনে রাখুন বক্স (Notice)</div>' +
-    '<div class="fl"><label><span>শিরোনাম</span></label><input class="in" value="' + esc(n.title || '') + '" oninput="A.landingConfig.notice.title=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>মূল লেখা</span></label><textarea class="in" rows="2" oninput="A.landingConfig.notice.text=this.value;setDirty()">' + esc(n.text || '') + '</textarea></div>';
+    '<div class="fl"><label><span>অনুরোধ বক্সের মূল লেখা</span></label><textarea class="in" rows="2" oninput="A.landingConfig.hero.request_text=this.value;setDirty()">' + esc(h.request_text || '') + '</textarea></div>' +
+    '<div class="fl"><label><span>লাল বাটনের লিংক</span></label><input class="in" value="' + esc(h.cta_url || '') + '" oninput="A.landingConfig.hero.cta_url=this.value;setDirty()"></div>' +
+    '<div class="h3" style="margin-top:16px">ব্যাকগ্রাউন্ড ব্লার টেক্সচার (৪টি ছবি)</div>' + bgHtml;
 }
 
 function landingCompareHtml(cmp) {
-  cmp = cmp || { items: [] };
-  var rows = (cmp.items || []).map(function (it, idx) {
-    return '<div style="padding:14px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:12px;background:var(--bg)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>তুলনা কার্ড ' + BN(idx + 1) + '</b>' +
-      '<button type="button" class="btn sm red" onclick="delCompareItem(' + idx + ')">মুছুন</button></div>' +
+  cmp = cmp || { points: [] };
+  var pts = Array.isArray(cmp.points) ? cmp.points : [];
+  var ptsHtml = pts.map(function (pt, i) {
+    return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
+      '<b style="display:block;margin-bottom:8px">পয়েন্ট কার্ড ' + BN(i + 1) + '</b>' +
       '<div class="g2">' +
-      '<div class="fl"><label><span>বামের লেবেল (সাধারণ)</span></label><input class="in" value="' + esc(it.back_label || '') + '" oninput="A.landingConfig.compare.items[' + idx + '].back_label=this.value;setDirty()"></div>' +
-      '<div class="fl"><label><span>ডানের লেবেল (সিস্টেম)</span></label><input class="in" value="' + esc(it.front_label || '') + '" oninput="A.landingConfig.compare.items[' + idx + '].front_label=this.value;setDirty()"></div>' +
-      '</div>' +
-      lpImgField('বামের ছবি (সাধারণ ChatGPT)', it.back_img, 'A.landingConfig.compare.items[' + idx + '].back_img=this.value;setDirty()', 'uploadCompareImg(' + idx + ',\'back_img\',this)', 'resetCompareImg(' + idx + ',\'back_img\')', 64) +
-      lpImgField('ডানের ছবি (উদ্যোক্তা গ্রাফিক্স AI)', it.front_img, 'A.landingConfig.compare.items[' + idx + '].front_img=this.value;setDirty()', 'uploadCompareImg(' + idx + ',\'front_img\',this)', 'resetCompareImg(' + idx + ',\'front_img\')', 64) +
-      '</div>';
+      '<div class="fl"><label><span>শিরোনাম</span></label><input class="in" value="' + esc(pt.title || '') + '" oninput="A.landingConfig.compare.points[' + i + '].title=this.value;setDirty()"></div>' +
+      '<div class="fl"><label><span>বিবরণ</span></label><input class="in" value="' + esc(pt.text || '') + '" oninput="A.landingConfig.compare.points[' + i + '].text=this.value;setDirty()"></div>' +
+      '</div></div>';
   }).join('');
-  return '<div class="h3">তুলনা সেকশন ("পার্থক্যটা নিজেই দেখুন")</div>' +
-    '<div class="g2" style="margin-bottom:12px">' +
-    '<div class="fl"><label><span>শিরোনাম (শুরুর অংশ)</span></label><input class="in" value="' + esc(cmp.title_pre || '') + '" oninput="A.landingConfig.compare.title_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (হাইলাইট অংশ)</span></label><input class="in" value="' + esc(cmp.title_hl || '') + '" oninput="A.landingConfig.compare.title_hl=this.value;setDirty()"></div>' +
-    '</div>' +
-    rows +
-    '<button type="button" class="btn sm" onclick="addCompareItem()">' + I.plus + 'নতুন তুলনা কার্ড যোগ করুন</button>';
-}
-
-function landingFeaturesHtml(feats) {
-  feats = feats || [];
-  return '<div class="h3">৬টা পাওয়ার কার্ড</div>' +
-    feats.map(function (f, i) {
-      return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
-        '<b style="display:block;margin-bottom:8px">কার্ড ' + BN(i + 1) + '</b>' +
-        '<div class="g2">' +
-        '<div class="fl"><label><span>শিরোনাম</span></label><input class="in" value="' + esc(f.title || '') + '" oninput="A.landingConfig.features[' + i + '].title=this.value;setDirty()"></div>' +
-        '<div class="fl"><label><span>ছোট বিবরণ</span></label><input class="in" value="' + esc(f.desc || '') + '" oninput="A.landingConfig.features[' + i + '].desc=this.value;setDirty()"></div>' +
-        '</div></div>';
-    }).join('');
-}
-
-function landingHowtoHtml(hw) {
-  hw = hw || {};
-  return '<div class="h3">দেখুন কীভাবে কাজ করে (YouTube Shorts)</div>' +
+  return '<div class="h3">তুলনা সেকশন ("হালাল মানে কোয়ালিটিতে ছাড় নয়")</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>শিরোনাম (শুরু)</span></label><input class="in" value="' + esc(hw.title_pre || '') + '" oninput="A.landingConfig.howto.title_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (হাইলাইট)</span></label><input class="in" value="' + esc(hw.title_hl || '') + '" oninput="A.landingConfig.howto.title_hl=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>সাবটাইটেল</span></label><input class="in" value="' + esc(hw.subtitle || '') + '" oninput="A.landingConfig.howto.subtitle=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ভিডিও ক্যাপশন</span></label><input class="in" value="' + esc(hw.caption || '') + '" oninput="A.landingConfig.howto.caption=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (শুরু)</span></label><input class="in" value="' + esc(cmp.title_pre || '') + '" oninput="A.landingConfig.compare.title_pre=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (মেরুন হাইলাইট)</span></label><input class="in" value="' + esc(cmp.title_hl || '') + '" oninput="A.landingConfig.compare.title_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (শেষ)</span></label><input class="in" value="' + esc(cmp.title_post || '') + '" oninput="A.landingConfig.compare.title_post=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>সাবটাইটেল</span></label><input class="in" value="' + esc(cmp.subtitle || '') + '" oninput="A.landingConfig.compare.subtitle=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>বামের ব্যাজ লেখা</span></label><input class="in" value="' + esc(cmp.left_label || '') + '" oninput="A.landingConfig.compare.left_label=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ডানের ব্যাজ লেখা</span></label><input class="in" value="' + esc(cmp.right_label || '') + '" oninput="A.landingConfig.compare.right_label=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>YouTube Shorts ID বা লিংক</span></label><input class="in" value="' + esc(hw.video_id || '') + '" placeholder="9wIIBjkVdpo" oninput="A.landingConfig.howto.video_id=this.value;setDirty()"></div>' +
-    lpImgField('ভিডিও থাম্বনেইল ছবি', hw.thumb, 'A.landingConfig.howto.thumb=this.value;setDirty()', 'uploadLandingFile(\'howto\',\'thumb\',this,\'landing/howto\')', 'resetLandingFile(\'howto\',\'thumb\')', 72);
+    lpImgField('বামের ছবি (বাজারের সাধারণ ডিজাইন)', cmp.left_img, 'A.landingConfig.compare.left_img=this.value;setDirty()', 'uploadLandingFile(\'compare\',\'left_img\',this,\'landing/compare\')', 'resetLandingFile(\'compare\',\'left_img\')', 68) +
+    lpImgField('ডানের ছবি (আমাদের হালাল ডিজাইন)', cmp.right_img, 'A.landingConfig.compare.right_img=this.value;setDirty()', 'uploadLandingFile(\'compare\',\'right_img\',this,\'landing/compare\')', 'resetLandingFile(\'compare\',\'right_img\')', 68) +
+    '<div class="h3" style="margin-top:16px">নিচের ৩টি পয়েন্ট কার্ড</div>' + ptsHtml;
 }
 
-function landingGalleryHtml(gal) {
-  gal = gal || { items: [] };
-  var itemsHtml = (gal.items || []).map(function (it, idx) {
+function landingSamplesHtml(smp) {
+  smp = smp || { items: [] };
+  var itemsHtml = (smp.items || []).map(function (it, idx) {
     return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>ছবি ' + BN(idx + 1) + '</b>' +
-      '<button type="button" class="btn sm red" onclick="delGalleryItem(' + idx + ')">মুছুন</button></div>' +
-      lpImgField('ডিজাইন ছবি', it.img, 'A.landingConfig.gallery.items[' + idx + '].img=this.value;setDirty()', 'uploadGalleryItemImg(' + idx + ',this)', 'resetGalleryItemImg(' + idx + ')', 64) +
-      '<div class="fl"><label><span>ছবির বিবরণ (Alt)</span></label><input class="in" value="' + esc(it.alt || '') + '" oninput="A.landingConfig.gallery.items[' + idx + '].alt=this.value;setDirty()"></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>নমুনা ' + BN(idx + 1) + '</b>' +
+      '<button type="button" class="btn sm red" onclick="delSampleItem(' + idx + ')">মুছুন</button></div>' +
+      lpImgField('নমুনা ছবি', it.img, 'A.landingConfig.samples.items[' + idx + '].img=this.value;setDirty()', 'uploadSampleImg(' + idx + ',this)', 'resetSampleImg(' + idx + ')', 64) +
+      '<div class="fl"><label><span>ছবির বিবরণ (Alt)</span></label><input class="in" value="' + esc(it.alt || '') + '" oninput="A.landingConfig.samples.items[' + idx + '].alt=this.value;setDirty()"></div>' +
       '</div>';
   }).join('');
-  return '<div class="h3">স্টাইল গ্যালারি</div>' +
+  return '<div class="h3">নমুনা সেকশন ("প্রতিটা পণ্যে একই মান")</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>শিরোনাম (শুরু)</span></label><input class="in" value="' + esc(gal.title_pre || '') + '" oninput="A.landingConfig.gallery.title_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (হাইলাইট)</span></label><input class="in" value="' + esc(gal.title_hl || '') + '" oninput="A.landingConfig.gallery.title_hl=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (শেষ)</span></label><input class="in" value="' + esc(gal.title_post || '') + '" oninput="A.landingConfig.gallery.title_post=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>সাবটাইটেল (HTML সাপোর্টেড)</span></label><input class="in" value="' + esc(gal.subtitle_html || '') + '" oninput="A.landingConfig.gallery.subtitle_html=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>নিচের বাটনের লেখা</span></label><input class="in" value="' + esc(gal.btn_text || '') + '" oninput="A.landingConfig.gallery.btn_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>নিচের বাটনের লিংক</span></label><input class="in" value="' + esc(gal.btn_link || '') + '" oninput="A.landingConfig.gallery.btn_link=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লেখা (খালি রাখলে লুকানো থাকবে)</span></label><input class="in" value="' + esc(gal.try_text !== undefined ? gal.try_text : 'আগে সব স্টাইল ফ্রিতে দেখুন →') + '" oninput="A.landingConfig.gallery.try_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ঘুরে দেখুন বাটনের লিংক</span></label><input class="in" value="' + esc(gal.try_url || '/app/style') + '" oninput="A.landingConfig.gallery.try_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (শুরু)</span></label><input class="in" value="' + esc(smp.title_pre || '') + '" oninput="A.landingConfig.samples.title_pre=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (মেরুন হাইলাইট)</span></label><input class="in" value="' + esc(smp.title_hl || '') + '" oninput="A.landingConfig.samples.title_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>সাবটাইটেল</span></label><input class="in" value="' + esc(smp.subtitle || '') + '" oninput="A.landingConfig.samples.subtitle=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন লেখা</span></label><input class="in" value="' + esc(smp.try_text || '') + '" oninput="A.landingConfig.samples.try_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ঘুরে দেখুন URL</span></label><input class="in" value="' + esc(smp.try_url || '') + '" oninput="A.landingConfig.samples.try_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাল বাটনের লেখা</span></label><input class="in" value="' + esc(smp.cta_text || '') + '" oninput="A.landingConfig.samples.cta_text=this.value;setDirty()"></div>' +
     '</div>' +
+    '<div class="fl"><label><span>লাল বাটনের লিংক</span></label><input class="in" value="' + esc(smp.cta_url || '') + '" oninput="A.landingConfig.samples.cta_url=this.value;setDirty()"></div>' +
     itemsHtml +
-    '<button type="button" class="btn sm" onclick="addGalleryItem()">' + I.plus + 'নতুন গ্যালারি ছবি যোগ করুন</button>';
+    '<button type="button" class="btn sm" onclick="addSampleItem()">' + I.plus + 'নতুন নমুনা ছবি যোগ করুন</button>';
 }
 
-// অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল) — স্ক্রিনশট না থাকলে ল্যান্ডিং পেজে সেকশনটা লুকানো থাকে
-function landingOverviewHtml(o) {
-  o = o || { shots: [] };
-  var shots = o.shots || [];
-  var shotsHtml = shots.map(function (it, idx) {
-    return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>স্ক্রিনশট ' + BN(idx + 1) + '</b>' +
-      '<div style="display:flex;gap:6px">' +
-      (idx > 0 ? '<button type="button" class="btn sm sec" onclick="moveOverviewShot(' + idx + ',-1)">↑</button>' : '') +
-      (idx < shots.length - 1 ? '<button type="button" class="btn sm sec" onclick="moveOverviewShot(' + idx + ',1)">↓</button>' : '') +
-      '<button type="button" class="btn sm red" onclick="delOverviewShot(' + idx + ')">মুছুন</button></div></div>' +
-      lpImgField('অ্যাপের স্ক্রিনশট (মোবাইল, লম্বা ছবি ভালো দেখায়)', it.img, 'A.landingConfig.overview.shots[' + idx + '].img=this.value;setDirty()', 'uploadOverviewShot(' + idx + ',this)', 'delOverviewShot(' + idx + ')', 64) +
-      '<div class="fl"><label><span>ছবির বিবরণ (Alt)</span></label><input class="in" value="' + esc(it.alt || '') + '" oninput="A.landingConfig.overview.shots[' + idx + '].alt=this.value;setDirty()"></div>' +
-      '</div>';
-  }).join('');
-  var f = function (k, l, ph) { return '<div class="fl"><label><span>' + l + '</span></label><input class="in" value="' + esc(o[k] || '') + '" placeholder="' + esc(ph || '') + '" oninput="A.landingConfig.overview.' + k + '=this.value;setDirty()"></div>'; };
-  return '<div class="h3">অ্যাপ ওভারভিউ (প্লে স্টোর স্টাইল)</div>' +
-    '<div class="note2" style="margin-bottom:12px"><div>অ্যাপের ভেতরের স্ক্রিনশট যোগ করলেই ল্যান্ডিং পেজে এই সেকশন দেখাবে। কোনো স্ক্রিনশট না থাকলে সেকশনটা নিজে থেকে লুকানো থাকবে।</div></div>' +
-    '<div class="g2">' +
-    f('title_pre', 'শিরোনাম (শুরু)', 'অ্যাপের ভেতরে ') +
-    f('title_hl', 'শিরোনাম (হাইলাইট)', 'কী আছে দেখুন') +
-    f('app_name', 'অ্যাপের নাম', 'উদ্যোক্তা গ্রাফিক্স AI') +
-    f('app_sub', 'নামের নিচের লেখা', 'by eCom Design Solution') +
-    f('tags', 'ছোট ট্যাগ (কমা দিয়ে আলাদা করুন)', 'ফ্রি ঘুরে দেখা যায়, মোবাইল ও কম্পিউটার, পুরোটা বাংলায়') +
-    f('btn_text', 'বাটনের লেখা', 'ফ্রি ঘুরে দেখুন') +
-    f('btn_link', 'বাটনের লিংক', '/app/home') +
-    '</div>' +
-    '<div class="fl"><label><span>বিবরণ</span></label><textarea class="in" rows="3" style="height:auto;padding:10px 12px" oninput="A.landingConfig.overview.desc=this.value;setDirty()">' + esc(o.desc || '') + '</textarea></div>' +
-    lpImgField('অ্যাপ আইকন', o.icon, 'A.landingConfig.overview.icon=this.value;setDirty()', 'uploadLandingFile(\'overview\',\'icon\',this,\'landing/overview\')', 'resetLandingFile(\'overview\',\'icon\')', 56) +
-    '<div class="h3" style="margin-top:18px">স্ক্রিনশট (' + BN(shots.length) + ')</div>' +
-    shotsHtml +
-    '<button type="button" class="btn sm" onclick="addOverviewShot()">' + I.plus + 'নতুন স্ক্রিনশট যোগ করুন</button>';
-}
-function addOverviewShot() {
-  A.landingConfig.overview.shots = A.landingConfig.overview.shots || [];
-  A.landingConfig.overview.shots.push({ img: '', alt: '' });
-  setDirty();
-  setLandingTab('overview');
-}
-function delOverviewShot(idx) {
-  confirmBox('স্ক্রিনশটটি মুছবেন?', 'এই স্ক্রিনশটটি অ্যাপ ওভারভিউ থেকে মুছে ফেলা হবে।', 'হ্যাঁ, মুছুন', function () {
-    var it = A.landingConfig.overview.shots[idx];
-    if (it && it.img && it.img.indexOf('res.cloudinary.com') > -1) api('a_cloudinary_delete', { url: it.img }).catch(function () {});
-    A.landingConfig.overview.shots.splice(idx, 1);
-    setDirty();
-    setLandingTab('overview');
-  }, 1);
-}
-function moveOverviewShot(idx, d) {
-  var L = A.landingConfig.overview.shots, j = idx + d;
-  if (j < 0 || j >= L.length) return;
-  var t = L[idx]; L[idx] = L[j]; L[j] = t;
-  setDirty();
-  setLandingTab('overview');
-}
-function uploadOverviewShot(idx, inp) {
-  var f = inp.files && inp.files[0];
-  if (!f) return;
-  var prev = (A.landingConfig.overview.shots[idx] && A.landingConfig.overview.shots[idx].img) || '';
-  upload(f, function (url) {
-    A.landingConfig.overview.shots[idx].img = url;
-    setDirty();
-    setLandingTab('overview');
-  }, 'landing/overview', prev);
-}
 function landingReviewsHtml(rv) {
   rv = rv || { items: [] };
   var itemsHtml = (rv.items || []).map(function (it, idx) {
     return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>রিভিউ ভিডিও ' + BN(idx + 1) + '</b>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>রিভিউ ' + BN(idx + 1) + '</b>' +
       '<button type="button" class="btn sm red" onclick="delReviewItem(' + idx + ')">মুছুন</button></div>' +
       '<div class="g2">' +
-      '<div class="fl"><label><span>YouTube Shorts ID বা লিংক</span></label><input class="in" value="' + esc(it.id || '') + '" placeholder="যেমন: 9wIIBjkVdpo" oninput="A.landingConfig.reviews.items[' + idx + '].id=this.value;setDirty()"></div>' +
       '<div class="fl"><label><span>কাস্টমারের নাম</span></label><input class="in" value="' + esc(it.name || '') + '" oninput="A.landingConfig.reviews.items[' + idx + '].name=this.value;setDirty()"></div>' +
+      '<div class="fl"><label><span>জেলা</span></label><input class="in" value="' + esc(it.city || '') + '" oninput="A.landingConfig.reviews.items[' + idx + '].city=this.value;setDirty()"></div>' +
       '</div>' +
-      '<div class="fl"><label><span>ব্যবসার ধরন ও জেলা</span></label><input class="in" value="' + esc(it.biz || '') + '" oninput="A.landingConfig.reviews.items[' + idx + '].biz=this.value;setDirty()"></div>' +
+      '<div class="fl"><label><span>YouTube Shorts ID / লিংক (পেজের ভেতরেই চলবে)</span></label><input class="in" value="' + esc(it.video_id || '') + '" placeholder="Nwp1zpcri5s" oninput="A.landingConfig.reviews.items[' + idx + '].video_id=this.value;setDirty()"></div>' +
+      lpImgField('ভিডিও থাম্বনেইল ছবি', it.thumb, 'A.landingConfig.reviews.items[' + idx + '].thumb=this.value;setDirty()', 'uploadReviewThumb(' + idx + ',this)', 'resetReviewThumb(' + idx + ')', 64) +
       '</div>';
   }).join('');
-  return '<div class="h3">কাস্টমার রিভিউ (YouTube Shorts)</div>' +
+  return '<div class="h3">কাস্টমার রিভিউ সেকশন</div>' +
     '<div class="g2" style="margin-bottom:12px">' +
     '<div class="fl"><label><span>শিরোনাম (শুরু)</span></label><input class="in" value="' + esc(rv.title_pre || '') + '" oninput="A.landingConfig.reviews.title_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (হাইলাইট)</span></label><input class="in" value="' + esc(rv.title_hl || '') + '" oninput="A.landingConfig.reviews.title_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (মেরুন হাইলাইট)</span></label><input class="in" value="' + esc(rv.title_hl || '') + '" oninput="A.landingConfig.reviews.title_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (শেষ)</span></label><input class="in" value="' + esc(rv.title_post || '') + '" oninput="A.landingConfig.reviews.title_post=this.value;setDirty()"></div>' +
     '<div class="fl"><label><span>সাবটাইটেল</span></label><input class="in" value="' + esc(rv.subtitle || '') + '" oninput="A.landingConfig.reviews.subtitle=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>মোবাইল সোয়াইপ নোট</span></label><input class="in" value="' + esc(rv.swipe_hint || '') + '" oninput="A.landingConfig.reviews.swipe_hint=this.value;setDirty()"></div>' +
     '</div>' +
     itemsHtml +
-    '<button type="button" class="btn sm" onclick="addReviewItem()">' + I.plus + 'নতুন রিভিউ ভিডিও যোগ করুন</button>';
+    '<button type="button" class="btn sm" onclick="addReviewItem()">' + I.plus + 'নতুন রিভিউ যোগ করুন</button>';
 }
 
-function landingPricingHtml(pr) {
+function landingPriceHtml(pr) {
   pr = pr || { features: [] };
   var fHtml = (pr.features || []).map(function (f, i) {
     return '<div style="display:flex;gap:8px;margin-bottom:8px">' +
-      '<input class="in" value="' + esc(f || '') + '" oninput="A.landingConfig.pricing.features[' + i + ']=this.value;setDirty()">' +
+      '<input class="in" value="' + esc(f || '') + '" oninput="A.landingConfig.price.features[' + i + ']=this.value;setDirty()">' +
       '<button type="button" class="btn sm red" onclick="delLandingFeature(' + i + ')">✕</button></div>';
   }).join('');
-  return '<div class="h3">দাম ও পেমেন্ট সেকশন</div>' +
+  return '<div class="h3">মেম্বারশিপ ও দাম সেকশন</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>শিরোনাম লাইন ১</span></label><input class="in" value="' + esc(pr.title_line1 || '') + '" oninput="A.landingConfig.pricing.title_line1=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শিরোনাম (হাইলাইট)</span></label><input class="in" value="' + esc(pr.title_hl || '') + '" oninput="A.landingConfig.pricing.title_hl=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্যাকেজের নাম</span></label><input class="in" value="' + esc(pr.plan_name || '') + '" oninput="A.landingConfig.pricing.plan_name=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>দাম</span></label><input class="in" value="' + esc(pr.price || '') + '" oninput="A.landingConfig.pricing.price=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>সময়কাল</span></label><input class="in" value="' + esc(pr.period || '') + '" oninput="A.landingConfig.pricing.period=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>CTA বাটনের লেখা</span></label><input class="in" value="' + esc(pr.btn_text || '') + '" oninput="A.landingConfig.pricing.btn_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম লাইন ১</span></label><input class="in" value="' + esc(pr.title_line1 || '') + '" oninput="A.landingConfig.price.title_line1=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম লাইন ২</span></label><input class="in" value="' + esc(pr.title_line2 || '') + '" oninput="A.landingConfig.price.title_line2=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>শিরোনাম (মেরুন হাইলাইট)</span></label><input class="in" value="' + esc(pr.title_hl || '') + '" oninput="A.landingConfig.price.title_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>কার্ড কিকার</span></label><input class="in" value="' + esc(pr.card_kicker || '') + '" oninput="A.landingConfig.price.card_kicker=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>দাম</span></label><input class="in" value="' + esc(pr.amount || '') + '" oninput="A.landingConfig.price.amount=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>সময়কাল</span></label><input class="in" value="' + esc(pr.period || '') + '" oninput="A.landingConfig.price.period=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>চেকআউট বাটনের URL</span></label><input class="in" value="' + esc(pr.btn_link || '') + '" oninput="A.landingConfig.pricing.btn_link=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>বিস্তারিত বিবরণ</span></label><textarea class="in" rows="2" oninput="A.landingConfig.price.subtitle=this.value;setDirty()">' + esc(pr.subtitle || '') + '</textarea></div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>প্রতি ডিজাইন লাইন (শুরু)</span></label><input class="in" value="' + esc(pr.per_pre || '') + '" oninput="A.landingConfig.pricing.per_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্রতি ডিজাইন লাইন (হাইলাইট)</span></label><input class="in" value="' + esc(pr.per_hl || '') + '" oninput="A.landingConfig.pricing.per_hl=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>জেনে রাখুন শিরোনাম</span></label><input class="in" value="' + esc(pr.know_label || '') + '" oninput="A.landingConfig.price.know_label=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>জেনে রাখুন লেখা</span></label><input class="in" value="' + esc(pr.know_text || '') + '" oninput="A.landingConfig.price.know_text=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="fl"><label><span>প্রতি ডিজাইন লাইন (শেষ)</span></label><input class="in" value="' + esc(pr.per_post || '') + '" oninput="A.landingConfig.pricing.per_post=this.value;setDirty()"></div>' +
-    '<div class="h3" style="margin-top:14px">সুবিধার তালিকা</div>' +
+    '<div class="h3" style="margin-top:14px">ফিচার তালিকা</div>' +
     fHtml +
     '<button type="button" class="btn sm sec" style="margin-bottom:14px" onclick="addLandingFeature()">' + I.plus + 'নতুন সুবিধা যোগ করুন</button>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>পেমেন্ট নোট শিরোনাম</span></label><input class="in" value="' + esc(pr.pay_title || '') + '" oninput="A.landingConfig.pricing.pay_title=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>পেমেন্ট নোট বিবরণ</span></label><input class="in" value="' + esc(pr.pay_text || '') + '" oninput="A.landingConfig.pricing.pay_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাল বাটনের লেখা</span></label><input class="in" value="' + esc(pr.cta_text || '') + '" oninput="A.landingConfig.price.cta_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>চেকআউট URL</span></label><input class="in" value="' + esc(pr.cta_url || '') + '" oninput="A.landingConfig.price.cta_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>পেমেন্ট নোট</span></label><input class="in" value="' + esc(pr.pay_note || '') + '" oninput="A.landingConfig.price.pay_note=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>নিচের ট্রাই লিংক লেখা</span></label><input class="in" value="' + esc(pr.try_text || '') + '" oninput="A.landingConfig.price.try_text=this.value;setDirty()"></div>' +
     '</div>' +
-    lpImgField('পেমেন্ট ব্যানার ছবি (EPS)', pr.banner_img, 'A.landingConfig.pricing.banner_img=this.value;setDirty()', 'uploadLandingFile(\'pricing\',\'banner_img\',this,\'landing/pay\')', 'resetLandingFile(\'pricing\',\'banner_img\')', 72) +
-    '<div class="g2">' +
-    '<div class="fl"><label><span>ট্রাই লিংক আগের লেখা</span></label><input class="in" value="' + esc(pr.try_pre || '') + '" oninput="A.landingConfig.pricing.try_pre=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ট্রাই লিংক টেক্সট</span></label><input class="in" value="' + esc(pr.try_link_text || '') + '" oninput="A.landingConfig.pricing.try_link_text=this.value;setDirty()"></div>' +
-    '</div>' +
-    '<div class="fl"><label><span>ট্রাই লিংক URL</span></label><input class="in" value="' + esc(pr.try_link_url || '') + '" oninput="A.landingConfig.pricing.try_link_url=this.value;setDirty()"></div>';
-}
-
-function landingFaqsHtml(fq) {
-  fq = fq || { items: [] };
-  var itemsHtml = (fq.items || []).map(function (it, idx) {
-    return '<div style="padding:12px;border:1px solid var(--bdr);border-radius:10px;margin-bottom:10px;background:var(--bg)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>প্রশ্ন ' + BN(idx + 1) + '</b>' +
-      '<button type="button" class="btn sm red" onclick="delLandingFaq(' + idx + ')">মুছুন</button></div>' +
-      '<div class="fl"><label><span>প্রশ্ন</span></label><input class="in" value="' + esc(it.q || '') + '" oninput="A.landingConfig.faqs.items[' + idx + '].q=this.value;setDirty()"></div>' +
-      '<div class="fl"><label><span>উত্তর</span></label><textarea class="in" rows="2" oninput="A.landingConfig.faqs.items[' + idx + '].a=this.value;setDirty()">' + esc(it.a || '') + '</textarea></div>' +
-      '</div>';
-  }).join('');
-  return '<div class="h3">কমন জিজ্ঞাসা (FAQ)</div>' +
-    '<div class="g2" style="margin-bottom:12px">' +
-    '<div class="fl"><label><span>সেকশন শিরোনাম</span></label><input class="in" value="' + esc(fq.title || '') + '" oninput="A.landingConfig.faqs.title=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>নিচের বাটনের লেখা</span></label><input class="in" value="' + esc(fq.btn_text || '') + '" oninput="A.landingConfig.faqs.btn_text=this.value;setDirty()"></div>' +
-    '</div>' +
-    '<div class="fl"><label><span>নিচের বাটনের লিংক</span></label><input class="in" value="' + esc(fq.btn_link || '') + '" oninput="A.landingConfig.faqs.btn_link=this.value;setDirty()"></div>' +
-    itemsHtml +
-    '<button type="button" class="btn sm" onclick="addLandingFaq()">' + I.plus + 'নতুন প্রশ্ন যোগ করুন</button>';
+    '<div class="fl"><label><span>ট্রাই লিংক URL</span></label><input class="in" value="' + esc(pr.try_url || '') + '" oninput="A.landingConfig.price.try_url=this.value;setDirty()"></div>' +
+    lpImgField('পেমেন্ট লোগো ব্যানার', pr.pay_img, 'A.landingConfig.price.pay_img=this.value;setDirty()', 'uploadLandingFile(\'price\',\'pay_img\',this,\'landing/pay\')', 'resetLandingFile(\'price\',\'pay_img\')', 64);
 }
 
 function landingFooterHtml(ft) {
   ft = ft || {};
-  var curUrl = String(ft.messenger_url || '').trim();
-  var mode = A.ftChatMode || (/wa\.me|whatsapp/i.test(curUrl) ? 'whatsapp' : 'messenger');
-  A.ftChatMode = mode;
-  var rawVal = curUrl;
-  if (mode === 'whatsapp') {
-    rawVal = curUrl.replace(/^https?:\/\/(www\.)?(wa\.me\/|api\.whatsapp\.com\/send\?phone=)/i, '').replace(/[^\d+]/g, '');
-    if (/^8801\d{9}$/.test(rawVal)) rawVal = rawVal.slice(2);
-  } else {
-    rawVal = curUrl.replace(/^https?:\/\/(www\.)?(m\.me|messenger\.com\/t)\//i, '').replace(/\/+$/, '');
-  }
-  return '<div class="h3">ফুটার ও মেসেজ বাটন</div>' +
+  return '<div class="h3">ফুটার</div>' +
     '<div class="g2">' +
-    '<div class="fl"><label><span>মেসেজ মাধ্যম</span></label>' +
-      '<div class="seg" style="margin-top:4px">' +
-        '<a class="' + (mode === 'messenger' ? 'on' : '') + '" onclick="setLandingChatMode(\'messenger\')">Messenger</a>' +
-        '<a class="' + (mode === 'whatsapp' ? 'on' : '') + '" onclick="setLandingChatMode(\'whatsapp\')">WhatsApp</a>' +
-      '</div></div>' +
-    '<div class="fl"><label><span>' + (mode === 'whatsapp' ? 'WhatsApp নম্বর' : 'Messenger পেজ ID / ইউজারনেম') + '</span></label>' +
-      '<input class="in" id="ft_chat_val" value="' + esc(rawVal) + '" placeholder="' + (mode === 'whatsapp' ? 'যেমন: 01712345678' : 'যেমন: 112898561658576') + '" oninput="updateLandingChatUrl(this.value)">' +
-      '<div id="ft_chat_prev" style="font-size:12px;color:var(--mut);margin-top:5px">লিংক: ' + esc(curUrl || 'সেট করা হয়নি') + '</div></div>' +
+    '<div class="fl"><label><span>ব্র্যান্ডের নাম</span></label><input class="in" value="' + esc(ft.brand_name || '') + '" oninput="A.landingConfig.footer.brand_name=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>ফোন নম্বর</span></label><input class="in" value="' + esc(ft.phone || '') + '" oninput="A.landingConfig.footer.phone=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>কলাম ১ শিরোনাম</span></label><input class="in" value="' + esc(ft.app_heading || '') + '" oninput="A.landingConfig.footer.app_heading=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>কলাম ২ শিরোনাম</span></label><input class="in" value="' + esc(ft.contact_heading || '') + '" oninput="A.landingConfig.footer.contact_heading=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাইভ চ্যাট লিংক লেখা</span></label><input class="in" value="' + esc(ft.chat_label || '') + '" oninput="A.landingConfig.footer.chat_label=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>কপিরাইট লেখা</span></label><input class="in" value="' + esc(ft.copyright || '') + '" oninput="A.landingConfig.footer.copyright=this.value;setDirty()"></div>' +
     '</div>' +
-    '<div class="g2">' +
-    '<div class="fl"><label><span>ফুটার মেসেজ লিংক লেখা</span></label><input class="in" id="ft_ms_txt" value="' + esc(ft.messenger_text || '') + '" placeholder="Messenger / WhatsApp / মেসেজ করুন" oninput="A.landingConfig.footer.messenger_text=this.value;setDirty()"></div>' +
-    '<div class="fl" style="display:flex;align-items:center;padding-top:24px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--or)" ' + (ft.messenger_show !== false ? 'checked' : '') + ' onchange="A.landingConfig.footer.messenger_show=this.checked;setDirty()"><span>ডান কিনারায় ভাসমান মেসেজ বাটন দেখাও</span></label></div>' +
-    '</div>' +
-    '<div class="g2">' +
-    '<div class="fl"><label><span>শর্তাবলি লেখা</span></label><input class="in" value="' + esc(ft.terms_text || '') + '" oninput="A.landingConfig.footer.terms_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>শর্তাবলি URL</span></label><input class="in" value="' + esc(ft.terms_url || '') + '" oninput="A.landingConfig.footer.terms_url=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্রাইভেসি পলিসি লেখা</span></label><input class="in" value="' + esc(ft.privacy_text || '') + '" oninput="A.landingConfig.footer.privacy_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>প্রাইভেসি পলিসি URL</span></label><input class="in" value="' + esc(ft.privacy_url || '') + '" oninput="A.landingConfig.footer.privacy_url=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>রিফান্ড পলিসি লেখা</span></label><input class="in" value="' + esc(ft.refund_text || '') + '" oninput="A.landingConfig.footer.refund_text=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>রিফান্ড পলিসি URL</span></label><input class="in" value="' + esc(ft.refund_url || '') + '" oninput="A.landingConfig.footer.refund_url=this.value;setDirty()"></div>' +
-    '</div>' +
-    '<div class="g2">' +
-    '<div class="fl"><label><span>ফোন নম্বর</span></label><input class="in" value="' + esc(ft.phone || '') + '" placeholder="01978-376462" oninput="A.landingConfig.footer.phone=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ইমেইল</span></label><input class="in" value="' + esc(ft.email || '') + '" placeholder="uddoktagraphicai@gmail.com" oninput="A.landingConfig.footer.email=this.value;setDirty()"></div>' +
-    '</div>' +
-    '<div class="fl"><label><span>অফিস ঠিকানা</span></label><input class="in" value="' + esc(ft.address || '') + '" placeholder="ঢাকা, বাংলাদেশ" oninput="A.landingConfig.footer.address=this.value;setDirty()"></div>' +
-    '<div class="fl"><label><span>ফুটার কপিরাইট লেখা</span></label><input class="in" value="' + esc(ft.copyright || '') + '" oninput="A.landingConfig.footer.copyright=this.value;setDirty()"></div>';
+    '<div class="fl"><label><span>ফুটার বিবরণ</span></label><textarea class="in" rows="2" oninput="A.landingConfig.footer.desc=this.value;setDirty()">' + esc(ft.desc || '') + '</textarea></div>';
 }
 
-function setLandingChatMode(m) {
-  A.ftChatMode = m;
-  var ft = A.landingConfig.footer = A.landingConfig.footer || {};
-  var curTxt = String(ft.messenger_text || '').trim();
-  if (m === 'whatsapp' && (!curTxt || /^messenger$/i.test(curTxt))) ft.messenger_text = 'WhatsApp';
-  if (m === 'messenger' && (!curTxt || /^whatsapp$/i.test(curTxt))) ft.messenger_text = 'Messenger';
-  setDirty();
-  setLandingTab('footer');
-}
-
-function updateLandingChatUrl(val) {
-  var v = String(val || '').trim();
-  var ft = A.landingConfig.footer = A.landingConfig.footer || {};
-  var mode = A.ftChatMode || 'messenger';
-  var url = '';
-  if (v) {
-    if (/^https?:\/\//i.test(v)) {
-      url = v;
-    } else if (/^(m\.me|wa\.me)\//i.test(v)) {
-      url = 'https://' + v;
-    } else if (mode === 'whatsapp') {
-      var d = v.replace(/\D/g, '');
-      if (/^01\d{9}$/.test(d)) d = '88' + d;
-      url = d ? ('https://wa.me/' + d) : '';
-    } else {
-      url = 'https://m.me/' + v.replace(/^@+/, '');
-    }
-  }
-  ft.messenger_url = url;
-  var pv = $('ft_chat_prev');
-  if (pv) pv.textContent = 'লিংক: ' + (url || 'সেট করা হয়নি');
-  setDirty();
-}
-
-function landingVisibilityHtml(v) {
-  v = v || {};
-  var list = [
-    ['hero', '১. হিরো সেকশন ও বাটন'],
-    ['notice', '২. জেনে রাখুন বক্স'],
-    ['compare', '৩. তুলনা ("পার্থক্যটা নিজেই দেখুন")'],
-    ['features', '৪. ৬টা পাওয়ার কার্ড'],
-    ['overview', '৪.ক অ্যাপ ওভারভিউ (স্ক্রিনশট)'],
-    ['howto', '৫. দেখুন কীভাবে কাজ করে (ভিডিও)'],
-    ['gallery', '৬. স্টাইল গ্যালারি'],
-    ['reviews', '৭. কাস্টমার রিভিউ (Shorts)'],
-    ['pricing', '৮. দাম ও পেমেন্ট'],
-    ['faqs', '৯. কমন জিজ্ঞাসা'],
-    ['footer', '১০. ফুটার']
-  ];
-  return '<div class="h3">সেকশন চালু / বন্ধ করুন</div>' +
-    '<div class="g2">' + list.map(function (it) {
-      return '<label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);cursor:pointer">' +
-        '<input type="checkbox" ' + (v[it[0]] !== false ? 'checked' : '') + ' onchange="A.landingConfig.visibility[\'' + it[0] + '\']=this.checked;setDirty()">' +
-        '<b>' + it[1] + '</b></label>';
-    }).join('') + '</div>';
+function landingFloatingHtml(fl) {
+  fl = fl || {};
+  return '<div class="h3">মোবাইল ফ্লোটিং বার, লাইভ চ্যাট ও নোটিফিকেশন</div>' +
+    '<div class="g2">' +
+    '<div class="fl"><label><span>মোবাইল বারের দাম</span></label><input class="in" value="' + esc(fl.bar_amount || '') + '" oninput="A.landingConfig.floating.bar_amount=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মোবাইল বারের লেবেল</span></label><input class="in" value="' + esc(fl.bar_label || '') + '" oninput="A.landingConfig.floating.bar_label=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মোবাইল বারের বাটন লেখা</span></label><input class="in" value="' + esc(fl.bar_cta_text || '') + '" oninput="A.landingConfig.floating.bar_cta_text=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>মোবাইল বারের বাটন লিংক</span></label><input class="in" value="' + esc(fl.bar_cta_url || '') + '" oninput="A.landingConfig.floating.bar_cta_url=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাইভ চ্যাট হেডার নাম</span></label><input class="in" value="' + esc(fl.chat_title || '') + '" oninput="A.landingConfig.floating.chat_title=this.value;setDirty()"></div>' +
+    '<div class="fl"><label><span>লাইভ চ্যাট স্ট্যাটাস</span></label><input class="in" value="' + esc(fl.chat_status || '') + '" oninput="A.landingConfig.floating.chat_status=this.value;setDirty()"></div>' +
+    '</div>' +
+    '<div class="g2" style="margin-top:10px">' +
+    '<label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);cursor:pointer">' +
+    '<input type="checkbox" ' + (fl.toast_enabled !== false ? 'checked' : '') + ' onchange="A.landingConfig.floating.toast_enabled=this.checked;setDirty()">' +
+    '<b>"কে যোগ দিয়েছেন" নোটিফিকেশন চালু (আসল মেম্বার ডেটা)</b></label>' +
+    '<label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);cursor:pointer">' +
+    '<input type="checkbox" ' + (fl.chat_enabled !== false ? 'checked' : '') + ' onchange="A.landingConfig.floating.chat_enabled=this.checked;setDirty()">' +
+    '<b>লাইভ চ্যাট বাটন চালু</b></label>' +
+    '</div>';
 }
 
 function uploadLandingFile(sec, key, inp, folder) {
@@ -4770,74 +4493,51 @@ function resetLandingFile(sec, key) {
   setDirty();
   setLandingTab(A.landingTab);
 }
-
-function addCompareItem() {
-  A.landingConfig.compare.items.push({
-    back_img: 'images/compare-honey-chatgpt.jpg',
-    back_alt: 'সাধারণ ChatGPT-তে বানানো',
-    back_label: 'সাধারণ ChatGPT',
-    front_img: 'images/compare-honey-system.jpg',
-    front_alt: 'উদ্যোক্তা গ্রাফিক্স AI দিয়ে বানানো',
-    front_label: 'উদ্যোক্তা গ্রাফিক্স AI'
-  });
-  setDirty();
-  setLandingTab('compare');
-}
-function delCompareItem(idx) {
-  confirmBox('তুলনা কার্ডটি মুছবেন?', 'এই তুলনা কার্ডটি ল্যান্ডিং পেজ থেকে মুছে যাবে।', 'হ্যাঁ, মুছুন', function () {
-    A.landingConfig.compare.items.splice(idx, 1);
-    setDirty();
-    setLandingTab('compare');
-  }, 1);
-}
-function uploadCompareImg(idx, key, inp) {
+function uploadHeroBg(idx, inp) {
   var f = inp.files && inp.files[0];
   if (!f) return;
-  var prev = (A.landingConfig.compare.items[idx] && A.landingConfig.compare.items[idx][key]) || '';
+  var prev = (A.landingConfig.hero.bg_images && A.landingConfig.hero.bg_images[idx]) || '';
   upload(f, function (url) {
-    A.landingConfig.compare.items[idx][key] = url;
+    A.landingConfig.hero.bg_images[idx] = url;
     setDirty();
-    setLandingTab('compare');
-  }, 'landing/compare', prev);
+    setLandingTab('hero');
+  }, 'landing/hero', prev);
 }
-function resetCompareImg(idx, key) {
-  var defItem = DEFAULT_LANDING_CONFIG.compare.items[idx] || DEFAULT_LANDING_CONFIG.compare.items[0];
-  A.landingConfig.compare.items[idx][key] = defItem[key] || '';
+function resetHeroBg(idx) {
+  A.landingConfig.hero.bg_images[idx] = DEFAULT_LANDING_CONFIG.hero.bg_images[idx] || DEFAULT_LANDING_CONFIG.hero.bg_images[0];
   setDirty();
-  setLandingTab('compare');
+  setLandingTab('hero');
 }
-
-function addGalleryItem() {
-  A.landingConfig.gallery.items.push({ img: 'images/Sundarban-Honey-web.jpg', alt: 'নতুন ডিজাইন' });
+function addSampleItem() {
+  A.landingConfig.samples.items.push({ img: 'images/landing/sample-oil.jpg', alt: 'নতুন নমুনা' });
   setDirty();
-  setLandingTab('gallery');
+  setLandingTab('samples');
 }
-function delGalleryItem(idx) {
-  confirmBox('ছবিটি মুছবেন?', 'এই ছবিটি গ্যালারি থেকে মুছে ফেলা হবে।', 'হ্যাঁ, মুছুন', function () {
-    A.landingConfig.gallery.items.splice(idx, 1);
+function delSampleItem(idx) {
+  confirmBox('নমুনা ছবিটি মুছবেন?', 'এই ছবিটি নমুনা সেকশন থেকে মুছে যাবে।', 'হ্যাঁ, মুছুন', function () {
+    A.landingConfig.samples.items.splice(idx, 1);
     setDirty();
-    setLandingTab('gallery');
+    setLandingTab('samples');
   }, 1);
 }
-function uploadGalleryItemImg(idx, inp) {
+function uploadSampleImg(idx, inp) {
   var f = inp.files && inp.files[0];
   if (!f) return;
-  var prev = (A.landingConfig.gallery.items[idx] && A.landingConfig.gallery.items[idx].img) || '';
+  var prev = (A.landingConfig.samples.items[idx] && A.landingConfig.samples.items[idx].img) || '';
   upload(f, function (url) {
-    A.landingConfig.gallery.items[idx].img = url;
+    A.landingConfig.samples.items[idx].img = url;
     setDirty();
-    setLandingTab('gallery');
-  }, 'landing/gallery', prev);
+    setLandingTab('samples');
+  }, 'landing/samples', prev);
 }
-function resetGalleryItemImg(idx) {
-  var defItem = DEFAULT_LANDING_CONFIG.gallery.items[idx] || DEFAULT_LANDING_CONFIG.gallery.items[0];
-  A.landingConfig.gallery.items[idx].img = defItem.img || '';
+function resetSampleImg(idx) {
+  var defItem = DEFAULT_LANDING_CONFIG.samples.items[idx] || DEFAULT_LANDING_CONFIG.samples.items[0];
+  A.landingConfig.samples.items[idx].img = defItem.img || '';
   setDirty();
-  setLandingTab('gallery');
+  setLandingTab('samples');
 }
-
 function addReviewItem() {
-  A.landingConfig.reviews.items.push({ id: '', name: 'নতুন কাস্টমার', biz: 'ব্যবসার ধরন, জেলা' });
+  A.landingConfig.reviews.items.push({ name: 'নতুন কাস্টমার', city: 'জেলা', video_id: '', thumb: 'images/landing/review-shakil.jpg' });
   setDirty();
   setLandingTab('reviews');
 }
@@ -4848,35 +4548,37 @@ function delReviewItem(idx) {
     setLandingTab('reviews');
   }, 1);
 }
-
-function addLandingFaq() {
-  A.landingConfig.faqs.items.push({ q: 'নতুন প্রশ্ন…', a: 'বিস্তারিত উত্তর…' });
-  setDirty();
-  setLandingTab('faqs');
-}
-function delLandingFaq(idx) {
-  confirmBox('প্রশ্নটি মুছবেন?', 'এই FAQ টি ল্যান্ডিং পেজ থেকে মুছে ফেলা হবে।', 'হ্যাঁ, মুছুন', function () {
-    A.landingConfig.faqs.items.splice(idx, 1);
+function uploadReviewThumb(idx, inp) {
+  var f = inp.files && inp.files[0];
+  if (!f) return;
+  var prev = (A.landingConfig.reviews.items[idx] && A.landingConfig.reviews.items[idx].thumb) || '';
+  upload(f, function (url) {
+    A.landingConfig.reviews.items[idx].thumb = url;
     setDirty();
-    setLandingTab('faqs');
-  }, 1);
+    setLandingTab('reviews');
+  }, 'landing/reviews', prev);
 }
-
-function addLandingFeature() {
-  A.landingConfig.pricing = A.landingConfig.pricing || { features: [] };
-  A.landingConfig.pricing.features = A.landingConfig.pricing.features || [];
-  A.landingConfig.pricing.features.push('নতুন সুবিধা');
+function resetReviewThumb(idx) {
+  var defItem = DEFAULT_LANDING_CONFIG.reviews.items[idx] || DEFAULT_LANDING_CONFIG.reviews.items[0];
+  A.landingConfig.reviews.items[idx].thumb = defItem.thumb || '';
   setDirty();
-  setLandingTab('pricing');
+  setLandingTab('reviews');
+}
+function addLandingFeature() {
+  A.landingConfig.price = A.landingConfig.price || { features: [] };
+  A.landingConfig.price.features = A.landingConfig.price.features || [];
+  A.landingConfig.price.features.push('নতুন সুবিধা');
+  setDirty();
+  setLandingTab('price');
 }
 function delLandingFeature(idx) {
-  A.landingConfig.pricing.features.splice(idx, 1);
+  A.landingConfig.price.features.splice(idx, 1);
   setDirty();
-  setLandingTab('pricing');
+  setLandingTab('price');
 }
-
 function saveLandingConfig() {
   if (!A.landingConfig) return;
+  A.landingConfig.version = 2;
   var cfgJson = JSON.stringify(A.landingConfig);
   call('a_landing_save', { config: A.landingConfig }, 'ল্যান্ডিং পেজের সমস্ত পরিবর্তন সফলভাবে সেভ হয়েছে ✓').then(function () {
     try { localStorage.setItem('lp_config', cfgJson); } catch (e) {}
@@ -4884,6 +4586,86 @@ function saveLandingConfig() {
     A.data.settings = null;
     rer();
   }).catch(function () {});
+}
+
+// --- ১৩.৬ লাইভ চ্যাট ইনবক্স (Admin Live Chat) ---
+A.chatList = A.chatList || [];
+A.activeChatId = A.activeChatId || '';
+A.activeChatMsgs = A.activeChatMsgs || [];
+
+P.livechat = function () {
+  return api('a_chats', {}).then(function (r) {
+    A.chatList = (r && r.chats) || [];
+    if (!A.activeChatId && A.chatList.length) A.activeChatId = A.chatList[0].id;
+    if (A.activeChatId) {
+      return api('a_chat_messages', { chat_id: A.activeChatId }).then(function (r2) {
+        A.activeChatMsgs = (r2 && r2.messages) || [];
+        return drawLiveChatUi();
+      }).catch(function () { return drawLiveChatUi(); });
+    }
+    return drawLiveChatUi();
+  }).catch(function () {
+    A.chatList = [];
+    return drawLiveChatUi();
+  });
+};
+
+function drawLiveChatUi() {
+  var list = A.chatList || [];
+  var cur = list.find(function (c) { return c.id === A.activeChatId; }) || null;
+  var listHtml = list.length ? list.map(function (c) {
+    var on = c.id === A.activeChatId;
+    return '<div onclick="selectAdminChat(\'' + esc(c.id) + '\')" style="padding:12px;border:1px solid ' + (on ? 'var(--or)' : 'var(--bdr)') + ';border-radius:10px;margin-bottom:8px;cursor:pointer;background:' + (on ? 'rgba(213,38,45,.06)' : 'var(--bg)') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b>' + esc(c.name || 'ভিজিটর') + '</b>' +
+      (c.unread_admin > 0 ? '<span style="background:var(--or);color:#fff;font-size:11px;padding:2px 7px;border-radius:999px">' + BN(c.unread_admin) + '</span>' : '') + '</div>' +
+      '<div style="font-size:13px;color:var(--mut);margin-top:2px">' + esc(c.phone || '') + '</div>' +
+      '</div>';
+  }).join('') : '<div class="mut" style="padding:20px;text-align:center">এখনো কোনো লাইভ চ্যাট আসেনি</div>';
+
+  var msgsHtml = (A.activeChatMsgs || []).map(function (m) {
+    var isAdmin = m.sender === 'admin';
+    return '<div style="display:flex;justify-content:' + (isAdmin ? 'flex-end' : 'flex-start') + ';margin-bottom:8px">' +
+      '<div style="max-width:78%;padding:9px 13px;border-radius:10px;background:' + (isAdmin ? 'var(--or)' : 'var(--bg)') + ';color:' + (isAdmin ? '#fff' : 'inherit') + ';border:1px solid var(--bdr)">' +
+      esc(m.message || '') + '</div></div>';
+  }).join('') || '<div class="mut" style="padding:20px;text-align:center">কোনো মেসেজ নেই</div>';
+
+  var rightHtml = cur ? (
+    '<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--bdr);margin-bottom:12px">' +
+    '<div><b style="font-size:16px">' + esc(cur.name) + '</b> <span class="mut">· <a href="tel:' + esc(cur.phone) + '" style="color:var(--or);font-weight:600">' + esc(cur.phone) + '</a></span></div>' +
+    '<button type="button" class="btn sm sec" onclick="selectAdminChat(\'' + esc(cur.id) + '\')">রিফ্রেশ</button></div>' +
+    '<div id="adm-chat-msgs" style="height:340px;overflow-y:auto;padding:4px 0;margin-bottom:12px">' + msgsHtml + '</div>' +
+    '<form onsubmit="sendAdminChatReply(event)" style="display:flex;gap:8px">' +
+    '<input class="in" id="adm-chat-in" placeholder="উত্তর লিখুন..." style="flex:1">' +
+    '<button type="submit" class="btn sm">পাঠান</button></form>'
+  ) : '<div class="mut" style="padding:40px;text-align:center">বাম পাশ থেকে একটি চ্যাট নির্বাচন করুন</div>';
+
+  return ah('লাইভ চ্যাট ইনবক্স', '', '<button type="button" class="btn sm sec" onclick="rer()">রিফ্রেশ ↻</button>') +
+    '<div class="g2" style="grid-template-columns:minmax(220px,300px) 1fr;align-items:start">' +
+    '<div class="pn">' + listHtml + '</div>' +
+    '<div class="pn">' + rightHtml + '</div>' +
+    '</div>';
+}
+
+function selectAdminChat(id) {
+  A.activeChatId = id;
+  api('a_chat_messages', { chat_id: id }).then(function (r) {
+    A.activeChatMsgs = (r && r.messages) || [];
+    var c = A.chatList.find(function (x) { return x.id === id; });
+    if (c) c.unread_admin = 0;
+    rer();
+  }).catch(function () { rer(); });
+}
+
+function sendAdminChatReply(e) {
+  e.preventDefault();
+  var inp = $('adm-chat-in');
+  var msg = inp ? inp.value.trim() : '';
+  if (!msg || !A.activeChatId) return;
+  inp.value = '';
+  api('a_chat_reply', { chat_id: A.activeChatId, message: msg }).then(function () {
+    A.activeChatMsgs.push({ sender: 'admin', message: msg });
+    rer();
+  }).catch(function (err) { toast(err.message || 'পাঠানো যায়নি', 1); });
 }
 
 // --- ১৪. অ্যাপ ও ল্যান্ডিং পেজের সব টেক্সট এডিটর ---
