@@ -6,7 +6,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 import { buildCommand, formatFieldDefs, graphemes } from './engine.ts';
 import { uploadToCloudinary, deleteFromCloudinary, extractPublicId, getCloudinaryConfig } from './cloudinary.ts';
-import { getEpsConfig, initializePayment, checkTransactionStatus, clearEpsTokenCache, getEpsToken } from './eps.ts';
+import { getEpsConfig, initializePayment, checkTransactionStatus, clearEpsTokenCache, getEpsToken, decryptIpnData, encryptIpnData } from './eps.ts';
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://www.ecomdesignsolution.com',
@@ -167,6 +167,7 @@ const SECRET_SETTING_KEYS = new Set([
   'staff_admin_password',
   'eps_password',
   'eps_hash_key',
+  'eps_ipn_secret',
   'cloudinary_api_secret',
   'sms_api_token',
   'brevo_api_key'
@@ -618,6 +619,47 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   const url = new URL(req.url);
+
+  // EPS IPN Receiver (/api/IPNReceive বা ?eps=ipn) — AES-256-CBC ডিক্রিপ্ট ও অটো-ভেরিফাই
+  if (req.method === 'POST' && (url.pathname.toLowerCase().endsWith('/ipnreceive') || url.searchParams.get('eps') === 'ipn')) {
+    let body: any = null;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ status: 'ERROR', message: 'Invalid payload' }, 400);
+    }
+    const rawData = String((body && (body.Data ?? body.data)) || '').trim();
+    if (!rawData || !rawData.includes(':')) {
+      return json({ status: 'ERROR', message: 'Invalid payload' }, 400);
+    }
+
+    const { data: ipnRow } = await supabase.from('settings').select('value').eq('key', 'eps_ipn_secret').maybeSingle();
+    const ipnSecret = String((ipnRow && ipnRow.value) || Deno.env.get('EPS_IPN_SECRET') || '').trim();
+    if (!ipnSecret) {
+      return json({ status: 'ERROR', message: 'IPN secret key not configured' }, 500);
+    }
+
+    let decrypted: any = null;
+    try {
+      decrypted = await decryptIpnData(rawData, ipnSecret);
+    } catch {
+      return json({ status: 'ERROR', message: 'Decryption failed or internal error' }, 500);
+    }
+
+    if (decrypted && decrypted.TestPing === true) {
+      return json({ status: 'OK', message: 'IPN test verified successfully' }, 200);
+    }
+
+    const tx = String((decrypted && (decrypted.MerchantTransactionId || decrypted.merchantTransactionId)) || '').trim();
+    const stStr = String((decrypted && (decrypted.Status || decrypted.status)) || '').toLowerCase();
+    if (tx && (stStr === 'success' || /fail|cancel|declin|expire|reject/.test(stStr))) {
+      try {
+        await verifyPayment(supabase, tx);
+      } catch {}
+    }
+    await logActivity(supabase, 'EPS IPN রিসিভড', `Tx: ${tx || '—'}, Status: ${decrypted?.Status || '—'}`);
+    return json({ status: 'OK', message: 'IPN received and saved successfully' }, 200);
+  }
 
   // EPS Redirect Callback (?eps=back) — সর্বদা সার্ভার-সাইডে EPS API যাচাই করে স্ট্যাটাস নির্ধারণ
   if (url.searchParams.get('eps') === 'back') {
@@ -3140,6 +3182,7 @@ Deno.serve(async (req: Request) => {
           user: 'eps_username',
           pass: 'eps_password',
           key: 'eps_hash_key',
+          ipnSecret: 'eps_ipn_secret',
           mode: 'eps_mode'
         };
 
@@ -3169,6 +3212,31 @@ Deno.serve(async (req: Request) => {
           return json({ ok: true });
         } catch (err: any) {
           return json({ ok: false, err: err.message || 'EPS সংযোগ পরীক্ষা ব্যর্থ হয়েছে' });
+        }
+      }
+
+      if (action === 'a_eps_ipn_test') {
+        if (!isSuperAdmin) return json({ ok: false, err: 'এই অ্যাকশনটির জন্য সুপার অ্যাডমিন অনুমতি প্রয়োজন' }, 403);
+        const { data: ipnRow } = await supabase.from('settings').select('value').eq('key', 'eps_ipn_secret').maybeSingle();
+        const ipnSecret = String((ipnRow && ipnRow.value) || Deno.env.get('EPS_IPN_SECRET') || '').trim();
+        if (!ipnSecret) return json({ ok: false, err: 'আগে EPS IPN Secret Key সেভ করুন' });
+        try {
+          const encrypted = await encryptIpnData({ TestPing: true, Timestamp: Date.now() }, ipnSecret);
+          const dec = await decryptIpnData(encrypted, ipnSecret);
+          if (!dec || dec.TestPing !== true) throw new Error('ডিক্রিপশন মেলেনি');
+          const selfUrl = `${url.origin}${url.pathname.replace(/\/+$/, '')}/IPNReceive`;
+          const res = await fetch(selfUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Data: encrypted })
+          });
+          const rj = await res.json().catch(() => null);
+          if (!res.ok || !rj || rj.status !== 'OK') {
+            throw new Error((rj && rj.message) || `IPN এন্ডপয়েন্ট উত্তর দেয়নি (${res.status})`);
+          }
+          return json({ ok: true, msg: 'IPN Secret Key ও রিসিভার এন্ডপয়েন্ট সঠিকভাবে কাজ করছে ✓' });
+        } catch (err: any) {
+          return json({ ok: false, err: err.message || 'IPN টেস্ট ব্যর্থ হয়েছে' });
         }
       }
 

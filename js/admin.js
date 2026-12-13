@@ -5523,9 +5523,11 @@ P.settings = function () {
         '<div class="pn"><h3>EPS পেমেন্ট গেটওয়ে</h3>' +
         stBox(e.ready, e.ready ? I.chk : I.pay, e.ready ? 'EPS সক্রিয় · মোড: <b>' + (live ? 'লাইভ' : 'টেস্ট (sandbox)') + '</b>' : 'EPS তথ্য এখনো সেট করা হয়নি') +
         '<div class="fl"><label><span>মোড</span></label><div class="seg"><a id="em-s" class="' + (live ? '' : 'on') + '" onclick="epsMode(\'sandbox\')">টেস্ট</a><a id="em-l" class="' + (live ? 'on' : '') + '" onclick="epsMode(\'live\')">লাইভ</a></div></div>' +
-        '<div class="fg2">' + ef('e1', 'Merchant ID') + ef('e2', 'Store ID') + ef('e3', 'Username') + ef('e4', 'Password', '', 'password') + '</div>' + ef('e5', 'Hash Key', '', 'password') +
-        '<div class="tacts"><a class="btn sm" onclick="saveEps()">EPS সেভ করুন</a>' + (e.ready ? '<a class="btn sm sec" onclick="testEps()">সংযোগ টেস্ট</a>' : '') + '</div>' +
-        (A.webapp ? '<p class="hint2">Callback URL: <b class="trx" style="color:var(--ink2);word-break:break-all">' + esc(A.webapp) + '?eps=back</b></p>' : '') + '</div>' +
+        '<div class="fg2">' + ef('e1', 'Merchant ID') + ef('e2', 'Store ID') + ef('e3', 'Username') + ef('e4', 'Password', '', 'password') + '</div>' +
+        '<div class="fg2">' + ef('e5', 'Hash Key', '', 'password') + ef('e6', 'IPN Secret Key', '', 'password') + '</div>' +
+        '<div class="tacts"><a class="btn sm" onclick="saveEps()">EPS সেভ করুন</a>' + (e.ready ? '<a class="btn sm sec" onclick="testEps()">সংযোগ টেস্ট</a>' : '') + '<a class="btn sm sec" onclick="testEpsIpn()">IPN টেস্ট</a></div>' +
+        (A.webapp ? '<p class="hint2">Callback URL: <b class="trx" style="color:var(--ink2);word-break:break-all">' + esc(A.webapp) + '?eps=back</b></p>' : '') +
+        '<p class="hint2" style="margin-top:4px">IPN URL: <b class="trx" style="color:var(--ink2);word-break:break-all">https://ecomdesignsolution.com/api/IPNReceive</b></p></div>' +
       '</div>' +
 
       '<div class="g2b" style="margin-top:16px">' +
@@ -5647,12 +5649,13 @@ function saveSettings() {
 A.epsMode = '';
 function epsMode(m) { A.epsMode = m; $('em-s').className = m === 'sandbox' ? 'on' : ''; $('em-l').className = m === 'live' ? 'on' : ''; }
 function saveEps() {
-  var e = { merchantId: $('e1').value, storeId: $('e2').value, user: $('e3').value, pass: $('e4').value, key: $('e5').value, mode: A.epsMode || (A.eps && A.eps.mode) || 'sandbox' };
+  var e = { merchantId: $('e1').value, storeId: $('e2').value, user: $('e3').value, pass: $('e4').value, key: $('e5').value, ipnSecret: ($('e6') && $('e6').value) || '', mode: A.epsMode || (A.eps && A.eps.mode) || 'sandbox' };
   if (!(A.eps && A.eps.ready) && !(e.merchantId && e.storeId && e.user && e.pass && e.key)) return toast('প্রথমবার ৫টা ঘরই পূরণ করুন', 1);
   var go = function () { call('a_eps', { eps: e }, 'EPS তথ্য সেভ হয়েছে ✓').then(function () { render('settings'); }).catch(function () {}); };
   if (e.mode === 'live' && !(A.eps && A.eps.mode === 'live')) confirmBox('লাইভ মোড চালু করবেন?', 'এরপর কাস্টমারের আসল টাকা কাটবে। আগে টেস্ট মোডে একবার পুরো পেমেন্ট করে দেখে নিয়েছেন তো?', 'হ্যাঁ, লাইভ করুন', go); else go();
 }
 function testEps() { call('a_eps_test', {}, 'EPS-এর সাথে সংযোগ ঠিক আছে ✓').catch(function () {}); }
+function testEpsIpn() { call('a_eps_ipn_test', {}, 'IPN Secret Key ও রিসিভার এন্ডপয়েন্ট সঠিকভাবে কাজ করছে ✓').catch(function () {}); }
 function savePass() {
   var p = ($('pn1') && $('pn1').value || '').trim();
   if (p.length < 6) return toast('সুপার অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন', 1);

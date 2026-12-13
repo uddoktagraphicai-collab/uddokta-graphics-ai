@@ -266,3 +266,52 @@ export async function checkTransactionStatus(c: EpsConfig, tx: string) {
 
   return res;
 }
+
+function ipnKeyBytes(secretKey: string): Uint8Array {
+  const raw = new TextEncoder().encode(String(secretKey || ''));
+  const out = new Uint8Array(32);
+  out.set(raw.subarray(0, 32));
+  return out;
+}
+
+function b64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64.trim());
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function bytesToB64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/**
+ * EPS IPN AES-256-CBC ডিক্রিপশন (Format: base64IV:base64CipherText)
+ */
+export async function decryptIpnData(encryptedData: string, secretKey: string): Promise<any> {
+  const parts = String(encryptedData || '').split(':');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    throw new Error('Invalid encrypted data format');
+  }
+  const iv = b64ToBytes(parts[0]);
+  const cipher = b64ToBytes(parts[1]);
+  if (iv.byteLength !== 16) throw new Error('Invalid IV length');
+
+  const key = await crypto.subtle.importKey('raw', ipnKeyBytes(secretKey), { name: 'AES-CBC' }, false, ['decrypt']);
+  const plainBuf = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, key, cipher);
+  const jsonStr = new TextDecoder().decode(plainBuf);
+  return JSON.parse(jsonStr);
+}
+
+/**
+ * EPS IPN টেস্টের জন্য AES-256-CBC এনক্রিপশন
+ */
+export async function encryptIpnData(payload: any, secretKey: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', ipnKeyBytes(secretKey), { name: 'AES-CBC' }, false, ['encrypt']);
+  const plain = new TextEncoder().encode(JSON.stringify(payload));
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, key, plain);
+  return `${bytesToB64(iv)}:${bytesToB64(new Uint8Array(cipherBuf))}`;
+}
