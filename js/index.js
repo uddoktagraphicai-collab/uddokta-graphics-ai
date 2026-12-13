@@ -265,6 +265,23 @@
     setTxt('heroTagline', cfg.hero.tagline);
     setTxt('heroTitle', cfg.hero.title);
     setTxt('playTx', cfg.hero.video_btn_text);
+    var heroPlayer = $('heroPlayer');
+    if (heroPlayer && $('playBtn')) {
+      var ytThumbId = extractYtId(cfg.hero.video_id);
+      var oldThumb = $('heroThumb');
+      if (ytThumbId) {
+        if (!oldThumb) {
+          oldThumb = document.createElement('img');
+          oldThumb.id = 'heroThumb';
+          oldThumb.className = 'player-thumb';
+          oldThumb.alt = cfg.hero.title || 'ভিডিও থাম্বনেইল';
+          heroPlayer.insertBefore(oldThumb, $('playBtn'));
+        }
+        oldThumb.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(ytThumbId) + '/hqdefault.jpg';
+      } else if (oldThumb) {
+        oldThumb.remove();
+      }
+    }
     setTxt('reqTitle', cfg.hero.request_title);
     setTxt('reqText', cfg.hero.request_text);
     setTxt('heroTry', cfg.hero.try_text);
