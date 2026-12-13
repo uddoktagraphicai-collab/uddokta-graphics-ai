@@ -126,12 +126,34 @@ export async function epsFetch(
   }
 
   if (res.status >= 300) {
-    throw new Error(
+    const err: any = new Error(
       `EPS সমস্যা (কোড ${res.status}): ${json.ErrorMessage || json.message || text.slice(0, 120)}`
     );
+    err.status = res.status;
+    throw err;
   }
 
   return json;
+}
+
+async function epsAuthFetch(
+  c: EpsConfig,
+  method: 'GET' | 'POST',
+  path: string,
+  hashData: string,
+  body?: any
+) {
+  let token = await getEpsToken(c);
+  try {
+    return await epsFetch(c, method, path, hashData, body, token);
+  } catch (e: any) {
+    if (e && e.status === 401) {
+      clearEpsTokenCache();
+      token = await getEpsToken(c);
+      return await epsFetch(c, method, path, hashData, body, token);
+    }
+    throw e;
+  }
 }
 
 /**
@@ -177,9 +199,6 @@ export async function initializePayment(
     throw new Error('EPS সেটিংস কনফিগার করা নেই');
   }
 
-  const token = await getEpsToken(c);
-
-  // Gmail দিয়ে আসা ইউজার: ফোনের ঘরে ডিফল্ট নম্বর, ইমেইলের ঘরে ইউজারের নিজের Gmail
   const rawId = String(member.phone || '').trim();
   const isEmailId = rawId.includes('@');
   const memberEmail = String(member.email || (isEmailId ? rawId : '')).trim();
@@ -223,7 +242,7 @@ export async function initializePayment(
     ]
   };
 
-  const res = await epsFetch(c, 'POST', '/v1/EPSEngine/InitializeEPS', tx, body, token);
+  const res = await epsAuthFetch(c, 'POST', '/v1/EPSEngine/InitializeEPS', tx, body);
 
   if (res.ErrorMessage || !res.RedirectURL) {
     throw new Error('EPS পেমেন্ট শুরু হয়নি: ' + (res.ErrorMessage || 'Redirect URL পাওয়া যায়নি'));
@@ -242,9 +261,8 @@ export async function checkTransactionStatus(c: EpsConfig, tx: string) {
     throw new Error('EPS সেটিংস কনফিগার করা নেই');
   }
 
-  const token = await getEpsToken(c);
   const path = `/v1/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(tx)}`;
-  const res = await epsFetch(c, 'GET', path, tx, null, token);
+  const res = await epsAuthFetch(c, 'GET', path, tx, null);
 
   return res;
 }

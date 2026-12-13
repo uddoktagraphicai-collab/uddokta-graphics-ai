@@ -1352,12 +1352,12 @@ function renderPayPopup(skipSave) {
       '<div class="pp-err" id="pperr" role="alert"></div>' +
       '<a class="pp3-opt auto" onclick="payAuto()" role="button">' +
         '<span class="pp3-ic">' + PI.bolt + '</span>' +
-        '<span class="pp3-tx"><b>অটোমেটিক পেমেন্ট</b><small>ইনস্ট্যান্ট অ্যাক্সেস</small></span>' +
+        '<span class="pp3-tx"><b>অটোমেটিক পেমেন্ট (সবচেয়ে সহজ)</b><small>বিকাশ, নগদ বা কার্ড · সাথে সাথে ইনস্ট্যান্ট অ্যাক্সেস</small></span>' +
         '<span class="pp3-go">' + I.arr + '</span>' +
       '</a>' +
       '<a class="pp3-opt man" onclick="payManualOpen()" role="button">' +
         '<span class="pp3-ic">' + PI.send + '</span>' +
-        '<span class="pp3-tx"><b>সেন্ড মানি</b><small>ম্যানুয়াল অ্যাক্সেস</small></span>' +
+        '<span class="pp3-tx"><b>বিকল্প: ম্যানুয়াল সেন্ড মানি</b><small>টাকা পাঠিয়ে TrxID দিন · ম্যানুয়াল ভেরিফাই</small></span>' +
         '<span class="pp3-go">' + I.arr + '</span>' +
       '</a>' +
     '</div>';
@@ -1381,19 +1381,22 @@ function ppReadId() {
   var el = $('ppid'); if (el) el.value = r.val;
   return r;
 }
+var _payAutoLock = false;
 function payAuto() {
+  if (_payAutoLock) return;
   var r = ppReadId(); if (!r) return;
+  _payAutoLock = true;
   var pc = payCalc();
   fbTrack('InitiateCheckout', { content_name: 'Annual Membership', value: pc.total, currency: 'BDT', num_items: 1 });
   var d = payUtm(); d.phone = r.val;
   busy(1, 'পেমেন্ট গেটওয়েতে নিয়ে যাওয়া হচ্ছে…');
   api('pay_init', d).then(function (res) {
-    if (!res || !res.ok) { busy(0); return ppErr((res && res.err) || 'পেমেন্ট শুরু করা যায়নি, আবার চেষ্টা করুন'); }
+    if (!res || !res.ok) { _payAutoLock = false; busy(0); return ppErr((res && res.err) || 'পেমেন্ট শুরু করা যায়নি, আবার চেষ্টা করুন'); }
     if (res.tx) { S.lastTx = res.tx; LS.set('eds_last_tx', res.tx); }
     if (res.claim) LS.set('eds_pay_claim', { tx: res.tx, claim: res.claim, id: res.phone || r.val, at: Date.now() });
-    if (!res.url || !/^https:\/\//i.test(String(res.url))) { busy(0); return ppErr('অবৈধ পেমেন্ট লিংক পাওয়া গেছে'); }
+    if (!res.url || !/^https:\/\//i.test(String(res.url))) { _payAutoLock = false; busy(0); return ppErr('অবৈধ পেমেন্ট লিংক পাওয়া গেছে'); }
     location.href = res.url;
-  }).catch(function (e) { busy(0); ppErr(errMsg(e)); });
+  }).catch(function (e) { _payAutoLock = false; busy(0); ppErr(errMsg(e)); });
 }
 
 // সেন্ড মানি: অ্যাডমিনের নম্বর (কপি বাটনসহ) + নির্দেশনা + প্রেরকের নম্বর/TrxID
@@ -1776,9 +1779,11 @@ V.paid = function () {
     '</div></div>';
   }
   var needPass = needsPass();
-  var go2 = m.brand
-    ? '<a class="btn pp-big" data-go="style">' + T('t622af877', 'ডিজাইন শুরু করুন') + I.arr + '</a>'
-    : '<a class="btn pp-big" data-go="setup">ব্র্যান্ড সেটআপ করে ডিজাইন শুরু করুন' + I.arr + '</a>';
+  var go2 = (!paid() && !(S.phone && S.tok))
+    ? '<a class="btn pp-big" onclick="loginAfterPaid()">লগইন করে শুরু করুন' + I.arr + '</a>'
+    : (m.brand
+      ? '<a class="btn pp-big" data-go="style">' + T('t622af877', 'ডিজাইন শুরু করুন') + I.arr + '</a>'
+      : '<a class="btn pp-big" data-go="setup">ব্র্যান্ড সেটআপ করে ডিজাইন শুরু করুন' + I.arr + '</a>');
   return '<div class="main"><div class="nxt">' +
     '<div class="nhead"><div class="ic g">' + I.chk + '</div><h1>অভিনন্দন! মেম্বারশিপ চালু হয়েছে</h1><p>সব স্টাইল এখন খোলা। নিচের ধাপগুলো শেষ করলেই ডিজাইন শুরু।</p></div>' +
     nProg(['পেমেন্ট সফল', 'পাসওয়ার্ড দিন', 'ব্র্যান্ড সেটআপ', 'ডিজাইন শুরু'], needPass ? 1 : 2) +
@@ -2320,6 +2325,11 @@ function boot() {
   if (S.c) {
     if (S.c.settings && S.c.settings.meta_pixel_id) initMetaPixel(S.c.settings.meta_pixel_id);
     go(start); if (entry === 'checkout') nav('member'); else restorePayPopupIfSaved();
+  } else if (['paid', 'wait', 'payfail'].indexOf(start) > -1) {
+    go(start);
+  } else if (entry === 'checkout') {
+    go('member');
+    openPayPopup();
   } else {
     renderAppBootSkeleton(start);
   }
@@ -2341,7 +2351,7 @@ function boot() {
     }
     LS.set('eds_c3', r);
     if (first && !CUR) { go(start); if (entry === 'checkout') nav('member'); }
-    else if (['home', 'style', 'guide', 'member', 'login', 'acct'].indexOf(CUR) > -1) rerender();
+    else if (['home', 'style', 'guide', 'member', 'login', 'acct', 'paid', 'wait', 'payfail'].indexOf(CUR) > -1) rerender();
   }).catch(function (e) { if (!S.c) go('off'); else toast(errMsg(e), 1); });
   // লগইন ছাড়া EPS পেমেন্ট করে ফিরলে: claim টোকেন দিয়ে অটো-লগইন
   if (back && !(S.phone && S.tok)) {
