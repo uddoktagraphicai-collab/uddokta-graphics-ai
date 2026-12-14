@@ -2010,7 +2010,7 @@ function doInstall() {
   var msg = inapp ? (T('tfcdee2ff', 'ফেসবুকের ভেতরের ব্রাউজারে ইনস্টল হয় না। উপরের ⋮ মেনু থেকে "Chrome-এ খুলুন" চাপুন।'))
     : ios ? (T('tf2be94ed', 'Safari-র শেয়ার বাটন চেপে "Add to Home Screen" চাপুন।'))
     : (T('td2bfe5c7', 'Chrome-এর ⋮ মেনু থেকে "হোম স্ক্রিনে যোগ করুন" বা "ইনস্টল করুন" চাপুন।'));
-  openSheet('<h3>অ্যাপ ইনস্টল করুন</h3><p>' + esc(msg) + '</p><a class="btn" onclick="closeSheet()">বুঝেছি</a>');
+  openSheet('<h3>অ্যাপ ইনস্টল করুন</h3><p>' + msg + '</p><a class="btn" onclick="closeSheet()">বুঝেছি</a>');
 }
 function instCard() {
   if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
