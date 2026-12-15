@@ -45,6 +45,7 @@
   }
   function setHref(id, val) {
     var el = $(id);
+    if (String(val || '').trim() === '#price' && /^(hdrCta|heroCta|smpCta|prcCta|ftrCta|barCta)$/.test(id)) val = '/app/checkout';
     if (el && okUrl(val)) el.setAttribute('href', localLink(val));
   }
   function setImg(id, val, alt) {
@@ -62,7 +63,7 @@
       login_text: 'লগইন',
       login_url: '/app/login',
       cta_text: 'মেম্বারশিপ নিন',
-      cta_url: '#price'
+      cta_url: '/app/checkout'
     },
     hero: {
       tagline: 'হালাল গ্রাফিক্সে বারাকাপূর্ণ ব্যবসার সহযোগী',
@@ -74,7 +75,7 @@
       try_text: 'অ্যাপ ঘুরে দেখুন',
       try_url: '/app/style',
       cta_text: 'মেম্বারশিপ নিন',
-      cta_url: '#price',
+      cta_url: '/app/checkout',
       bg_images: [
         'images/landing/sample-oil.jpg',
         'images/landing/compare-halal-honey.jpg',
@@ -111,7 +112,7 @@
       try_text: 'অ্যাপ ঘুরে দেখুন',
       try_url: '/app/style',
       cta_text: 'মেম্বারশিপ নিন',
-      cta_url: '#price'
+      cta_url: '/app/checkout'
     },
     reviews: {
       title_pre: 'যাঁরা হালাল পথে ',
@@ -161,7 +162,7 @@
       bar_amount: '৳৩৯৯',
       bar_label: 'বার্ষিক মেম্বারশিপ',
       bar_cta_text: 'মেম্বারশিপ নিন',
-      bar_cta_url: '#price',
+      bar_cta_url: '/app/checkout',
       toast_enabled: true,
       chat_enabled: true,
       chat_title: 'উদ্যোক্তা গ্রাফিক্স এআই',
