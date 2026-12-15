@@ -1395,6 +1395,7 @@ function payAuto() {
     if (res.tx) { S.lastTx = res.tx; LS.set('eds_last_tx', res.tx); }
     if (res.claim) LS.set('eds_pay_claim', { tx: res.tx, claim: res.claim, id: res.phone || r.val, at: Date.now() });
     if (!res.url || !/^https:\/\//i.test(String(res.url))) { _payAutoLock = false; busy(0); return ppErr('অবৈধ পেমেন্ট লিংক পাওয়া গেছে'); }
+    clearPayPopupState();
     location.href = res.url;
   }).catch(function (e) { _payAutoLock = false; busy(0); ppErr(errMsg(e)); });
 }
@@ -1509,6 +1510,8 @@ function tryClaim() {
     if (!r || !r.ok) { if (r && r.expired) LS.del('eds_pay_claim'); return r; }
     if (r.status === 'success') {
       LS.del('eds_pay_claim');
+      clearPayPopupState();
+      if ($('payp')) closeSheet();
       if (r.session_token) {
         S.phone = r.phone; S.tok = r.session_token; S.payPending = false;
         LS.set('eds_phone', S.phone); LS.set('eds_tok', S.tok);
@@ -1638,7 +1641,10 @@ V.payfail = function () {
 V.wait = function () {
   var mo = !S.epsBack && !paid() ? manualOrder() : null;
   if (mo) return waitManualHtml(mo);
-  var waText = (T('t823bc87c', 'আসসালামু আলাইকুম, আমি') + ' ') + APPNAME + (T('t0433bd79', '-এর মেম্বারশিপের পেমেন্ট করেছি, কিন্তু চালু হয়নি। আমার নম্বর:') + ' ') + (S.phone || '');
+  var cClaim = !S.phone ? claimFor(S.lastTx) : null;
+  var waWho = S.phone || (cClaim && cClaim.id) || '';
+  var waTx = S.lastTx || (cClaim && cClaim.tx) || '';
+  var waText = (T('t823bc87c', 'আসসালামু আলাইকুম, আমি') + ' ') + APPNAME + (T('t0433bd79', '-এর মেম্বারশিপের পেমেন্ট করেছি, কিন্তু চালু হয়নি। আমার নম্বর:') + ' ') + waWho + (waTx ? ' (অর্ডার: ' + waTx + ')' : '');
   var waUrl = waLink(waText);
   return wtop((T('tddd8a7fa', 'পেমেন্ট'))) + '<div class="main"><div class="res"><div class="ic n">' + I.clock + ('</div><h1>' + T('t56a5f99c', 'পেমেন্ট যাচাই হচ্ছে, ১–২ মিনিট অপেক্ষা করুন') + '</h1><p>' + T('t4451375a', 'আমরা নিজে থেকে যাচাই করছি। পেমেন্ট হয়ে থাকলে কয়েক সেকেন্ডের মধ্যে মেম্বারশিপ চালু হয়ে যাবে।') + '</p><div style="height:26px"></div>') +
     ('<a class="btn" onclick="checkPaid()">' + T('t11571235', 'চালু হয়েছে কিনা দেখুন') + '</a><a class="btn sec" onclick="doPay()">' + T('t3e637f70', 'আবার পেমেন্ট করুন') + '</a><a class="btn sec" href="') + esc(waUrl) + ('" target="_blank" rel="noopener">' + T('t928c6fb1', 'সমস্যা হলে WhatsApp করুন') + '</a></div></div>');
@@ -2317,14 +2323,15 @@ function boot() {
   }
   var backTxMatch = location.search.match(/[?&]tx=([^&]+)/);
   if (backTxMatch && backTxMatch[1]) { try { S.lastTx = decodeURIComponent(backTxMatch[1]); LS.set('eds_last_tx', S.lastTx); } catch (e) {} }
-  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} start = backFail ? 'payfail' : (backOk ? 'paid' : 'wait'); S.epsBack = true; }
+  var waitClaim = back && backOk && !(S.phone && S.tok) && !!claimFor(S.lastTx);
+  if (back) { try { history.replaceState(null, '', routeUrl('home')); } catch (e) {} clearPayPopupState(); start = backFail ? 'payfail' : ((backOk && !waitClaim) ? 'paid' : 'wait'); S.epsBack = true; }
     var entry = '';
   if (start === 'checkout') { entry = 'checkout'; start = 'home'; }
   if (['terms', 'privacy', 'refund'].indexOf(start) > -1) { S.policy = start; start = 'policy'; }
   else if (!V[start] || (!back && ['ready', 'write', 'wait', 'payfail', 'paid', 'logout', 'setup', 'policy'].indexOf(start) > -1 && !(start === 'wait' && manualOrder()))) start = 'home';
   if (S.c) {
     if (S.c.settings && S.c.settings.meta_pixel_id) initMetaPixel(S.c.settings.meta_pixel_id);
-    go(start); if (entry === 'checkout') nav('member'); else restorePayPopupIfSaved();
+    go(start); if (entry === 'checkout') nav('member'); else if (!back) restorePayPopupIfSaved();
   } else if (['paid', 'wait', 'payfail'].indexOf(start) > -1) {
     go(start);
   } else if (entry === 'checkout') {
